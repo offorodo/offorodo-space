@@ -23,12 +23,13 @@ Scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 - Overview with health, counts, recent edits and activity; command palette (⌘K / Ctrl+K) with search; quick capture (C).
 - Projects: duplicate, reorder, public/private, live preview, delete with undo.
 - Trash and restore; password change, active sessions and activity log; light and dark themes.
+- Homepage text sections (add, edit, hide, reorder, remove) with draft and publish.
 
 Needs the matching `offorodo-space-api` branch (including migration 0008).
 
 ## Not implemented yet
 
-Homepage custom sections and draft/publish, file and thumbnail uploads, API key management, widget customisation,
+File and thumbnail uploads, API key management, widget customisation,
 favourites and pins, drag-and-drop, note autosave.
 
 ## Deployment order

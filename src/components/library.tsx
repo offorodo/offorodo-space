@@ -39,7 +39,11 @@ export function useHomepage(kind: Kind, onError: (message: string) => void) {
       const current = await getApi().getHomepageConfig();
       const ids = current[key] ?? [];
       const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-      setConfig(await getApi().updateHomepageConfig({ ...current, [key]: next, ...(next.includes(id) ? { [`show_${kind}s`]: true } : {}) }));
+      const { draft, ...live } = current;
+      const change = { [key]: next, ...(next.includes(id) ? { [`show_${kind}s`]: true } : {}) };
+      setConfig(await getApi().updateHomepageConfig({ ...live, ...change }));
+      // keep a pending draft in step, so publishing it later does not undo this
+      if (draft) await getApi().updateHomepageConfig({ ...draft, ...change, draft: true });
     } catch { onError("Could not update the homepage."); }
   }
   return { has, toggle };

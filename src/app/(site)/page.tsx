@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Art } from "./Art";
+import { DEFAULT_SECTIONS } from "@/lib/sections";
 
-type Config = { title: string; description: string; show_projects: boolean; show_bookmarks: boolean; show_collections: boolean; selected_project_ids?:string[]; selected_bookmark_ids?:string[]; selected_collection_ids?:string[] };
+type Config = { sections?:{id:string;heading:string;body:string}[]; title: string; description: string; show_projects: boolean; show_bookmarks: boolean; show_collections: boolean; selected_project_ids?:string[]; selected_bookmark_ids?:string[]; selected_collection_ids?:string[] };
 type Project = { id:string; title:string; description:string; url:string; category:string; preview_url:string|null; repository_url:string|null };
 type Bookmark = { id:string; title:string; description:string; url:string; category:string };
 type Collection = { id:string; title:string; description:string };
@@ -74,14 +75,10 @@ export default function Home() {
           <h3>{item.title}</h3><p>{item.description}</p>
         </article>)}</div>
       </section>}
-      <section className="story">
-        <h2>The workshop</h2>
-        <p className="drop">Some things begin as a small irritation or a passing curiosity. Here they are given room to become something useful, then tended and revised.</p>
-      </section>
-      <section className="story">
-        <h2>The commonplace book</h2>
-        <p>Readers once copied the lines they could not bear to lose into a single volume. This is that habit, carried on with newer tools.</p>
-      </section>
+      {(config.sections ?? DEFAULT_SECTIONS).map(section=><section className="story" key={section.id}>
+        <h2>{section.heading}</h2>
+        <p style={{whiteSpace:"pre-line"}}>{section.body}</p>
+      </section>)}
     </>
   );
 }
