@@ -19,6 +19,12 @@ export function QuickCapture() {
   const [message,setMessage]=useState("");
 
   useEffect(()=>{
+    function shortcut(event:KeyboardEvent){if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setOpen(true);}}
+    window.addEventListener("keydown",shortcut);
+    return ()=>window.removeEventListener("keydown",shortcut);
+  },[]);
+
+  useEffect(()=>{
     if(!open || kind!=="note") return;
     const controller=new AbortController();
     getApi().getVaults(controller.signal).then(items=>{
@@ -51,12 +57,12 @@ export function QuickCapture() {
   }
 
   return <>
-    <button type="button" className="quick-capture-trigger" onClick={()=>{setOpen(true);setMessage("");}} aria-haspopup="dialog">＋ Quick capture</button>
-    {open && <div className="quick-capture-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget) reset();}}>
-      <section className="quick-capture-dialog" role="dialog" aria-modal="true" aria-labelledby="quick-capture-title">
-        <div className="quick-capture-heading"><div><span className="project-kicker">OFFORODO VAULT</span><h2 id="quick-capture-title">Capture something</h2></div><button type="button" className="quick-capture-close" onClick={reset} aria-label="Close">×</button></div>
-        <div className="quick-capture-tabs" role="group" aria-label="Item type">
-          {(["note","bookmark","project"] as Kind[]).map(value=><button type="button" key={value} aria-pressed={kind===value} onClick={()=>{setKind(value);setMessage("");}}>{value[0].toUpperCase()+value.slice(1)}</button>)}
+    <button type="button" className="button" style={{width:"100%",margin:"10px 0"}} onClick={()=>{setOpen(true);setMessage("");}} aria-haspopup="dialog">＋ Quick capture <span style={{opacity:.65,fontSize:11}}>⌘K</span></button>
+    {open && <div onMouseDown={e=>{if(e.target===e.currentTarget) reset();}} style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(20,18,16,.48)",display:"grid",placeItems:"center",padding:20}}>
+      <section role="dialog" aria-modal="true" aria-labelledby="quick-capture-title" style={{width:"min(100%,560px)",maxHeight:"90vh",overflowY:"auto",background:"var(--surface, #fff)",color:"var(--text, #222)",border:"1px solid var(--border, #ddd)",borderRadius:18,padding:24,boxShadow:"0 24px 80px rgba(0,0,0,.2)"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",gap:12}}><div><span className="project-kicker">OFFORODO VAULT</span><h2 id="quick-capture-title">Capture something</h2></div><button type="button" className="button" onClick={reset} aria-label="Close">×</button></div>
+        <div role="group" aria-label="Item type" style={{display:"flex",gap:8,margin:"18px 0",flexWrap:"wrap"}}>
+          {(["note","bookmark","project"] as Kind[]).map(value=><button type="button" key={value} aria-pressed={kind===value} onClick={()=>{setKind(value);setMessage("");}} className="button" aria-pressed={kind===value} style={{background:kind===value?"var(--surface-2, #eee)":"transparent"}}>{value[0].toUpperCase()+value.slice(1)}</button>)}
         </div>
         <form onSubmit={save}>
           <label className="field"><span>{kind==="project"?"Project name":"Title"}</span><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200} autoFocus/></label>
@@ -64,7 +70,7 @@ export function QuickCapture() {
           {kind==="note" && <label className="field"><span>Save in</span><select className="input" value={vaultId} onChange={e=>setVaultId(e.target.value)}><option value="">Choose a vault</option>{vaults.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>}
           <label className="field"><span>{kind==="note"?"Content":"Description (optional)"}</span><textarea className="input" rows={4} value={content} onChange={e=>setContent(e.target.value)} maxLength={kind==="note"?524288:2000}/></label>
           {message && <p role="status" className="muted">{message}</p>}
-          <div className="quick-capture-actions"><button type="button" className="button" onClick={reset}>Cancel</button><button type="submit" className="button primary" disabled={busy||!title.trim()||(kind==="note"&&!vaultId)||(kind!=="note"&&!url.trim())}>{busy?"Saving…":"Save privately"}</button></div>
+          <div style={{display:"flex",justifyContent:"flex-end",gap:8,marginTop:18}}><button type="button" className="button" onClick={reset}>Cancel</button><button type="submit" className="button primary" disabled={busy||!title.trim()||(kind==="note"&&!vaultId)||(kind!=="note"&&!url.trim())}>{busy?"Saving…":"Save privately"}</button></div>
         </form>
       </section>
     </div>}
