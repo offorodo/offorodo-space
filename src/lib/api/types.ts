@@ -37,7 +37,7 @@ export interface Bookmark { id: string; title: string; url: string; description:
 export type BookmarkInput = { title: string; url: string; description?: string; tags?: string[]; visibility?: "private" | "unlisted" | "public"; category?: string; sort_order?: number };
 export interface Project { id: string; title: string; description: string; url: string; repository_url: string | null; preview_url: string | null; category: string; tags_json: string; visibility: "private" | "unlisted" | "public"; sort_order: number; created_at: string; updated_at: string; }
 export type ProjectInput = { title: string; description: string; url: string; repository_url?: string | null; preview_url?: string | null; category?: string; tags?: string[]; visibility?: "private" | "unlisted" | "public"; sort_order?: number };
-export interface HomepageConfig { title:string; description:string; show_projects:boolean; show_bookmarks:boolean; show_collections:boolean; }
+export interface HomepageConfig { title:string; description:string; show_projects:boolean; show_bookmarks:boolean; show_collections:boolean; selected_project_ids:string[]; selected_bookmark_ids:string[]; selected_collection_ids:string[]; }
 export interface SpaceApi {
   getHomepageConfig(signal?:AbortSignal):Promise<HomepageConfig>;
   updateHomepageConfig(input:HomepageConfig,signal?:AbortSignal):Promise<HomepageConfig>;
