@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { DashboardData, Session, SpaceApi } from "./types";
+import type { DashboardData, Project, ProjectInput, Session, SpaceApi } from "./types";
 
 type Envelope<T> = { data: T };
 type NoteSummary = { id: string; path: string; updated_at: string };
@@ -54,6 +54,21 @@ export const realApi: SpaceApi = {
       bookmarks: [], tasksDue: [], storage: null, activity: [], jobs: null,
       backup: { status: "unknown", lastSuccessAt: null },
     };
+  },
+  async getProjects(signal): Promise<Project[]> {
+    const result = await apiFetch<Envelope<Project[]>>("/api/v1/projects", { signal });
+    return result.data;
+  },
+  async createProject(input: ProjectInput, signal) {
+    const result = await apiFetch<Envelope<Project>>("/api/v1/projects", { method: "POST", headers: await csrf(signal), body: input, signal });
+    return result.data;
+  },
+  async updateProject(id, input, signal) {
+    const result = await apiFetch<Envelope<Project>>(`/api/v1/projects/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(signal), body: input, signal });
+    return result.data;
+  },
+  async deleteProject(id, signal) {
+    await apiFetch<void>(`/api/v1/projects/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });
   },
   async getVaults(signal) {
     const result = await apiFetch<Envelope<{ id: string; name: string }[]>>("/api/v1/vaults", { signal });
