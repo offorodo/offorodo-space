@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { NAV } from "@/lib/nav";
 import { NotesPanel } from "@/components/NotesPanel";
 
-const sections = NAV.filter((n) => n.href !== "/");
+const sections = NAV.filter((n) => n.href !== "/dashboard");
 export const dynamicParams = false;
 export const generateStaticParams = () => sections.map((n) => ({ section: n.href.slice(1) }));
 
