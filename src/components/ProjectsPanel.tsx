@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Project, ProjectInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
-import { IconButton } from "./icons";
+import { IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
 import { SitePreview } from "./SitePreview";
@@ -122,18 +122,20 @@ export function ProjectsPanel() {
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`tiles ${look.view}`}>
       {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || new URL(project.url).hostname}`} image={project.preview_url}>
-        {look.sort === "default" && look.shown.length === ordered.length && <>
-          <IconButton icon="left" label={`Move ${project.title} earlier`} disabled={busy || ordered.indexOf(project) === 0} onClick={() => void move(ordered.indexOf(project), -1)} />
-          <IconButton icon="right" label={`Move ${project.title} later`} disabled={busy || ordered.indexOf(project) === ordered.length - 1} onClick={() => void move(ordered.indexOf(project), 1)} />
-        </>}
-        <IconButton icon="preview" label="Preview" onClick={() => setPreviewing(project)} />
-        <CopyButton text={project.url} label="Copy link" icon="link" />
-        {project.repository_url && <CopyButton text={project.repository_url} label="Copy repository link" icon="code" />}
         <IconButton icon="edit" label="Edit" onClick={() => startEdit(project)} />
-        <IconButton icon="copy" label="Duplicate" disabled={busy} onClick={() => void duplicate(project)} />
-        <IconButton icon={project.visibility === "public" ? "lock" : "globe"} label={project.visibility === "public" ? "Make private" : "Make public"} disabled={busy} onClick={() => void setVisibility(project)} />
-        <IconButton icon={home.has(project.id) ? "homeOff" : "home"} label={home.has(project.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(project.id)} onClick={() => void publish(project)} />
-        <IconButton icon="trash" label="Delete" className="danger" disabled={busy} onClick={() => void remove(project)} />
+        <CopyButton text={project.url} label="Copy link" icon="link" />
+        <More>
+          <button type="button" onClick={() => setPreviewing(project)}>Preview</button>
+          <button type="button" onClick={() => void publish(project)}>{home.has(project.id) ? "Remove from homepage" : "Add to homepage"}</button>
+          <button type="button" disabled={busy} onClick={() => void setVisibility(project)}>{project.visibility === "public" ? "Make private" : "Make public"}</button>
+          <button type="button" disabled={busy} onClick={() => void duplicate(project)}>Duplicate</button>
+          {project.repository_url && <CopyButton text={project.repository_url} label="Copy repository link" />}
+          {look.sort === "default" && look.shown.length === ordered.length && <>
+            <button type="button" disabled={busy || ordered.indexOf(project) === 0} onClick={() => void move(ordered.indexOf(project), -1)}>Move earlier</button>
+            <button type="button" disabled={busy || ordered.indexOf(project) === ordered.length - 1} onClick={() => void move(ordered.indexOf(project), 1)}>Move later</button>
+          </>}
+          <button type="button" className="danger" disabled={busy} onClick={() => void remove(project)}>Delete</button>
+        </More>
       </Card>)}
     </ul>
     {!ordered.length && !error && <p className="muted">No projects yet. Press + to add one.</p>}

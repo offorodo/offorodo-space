@@ -208,3 +208,16 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .live{position:relative;width:100%;height:100%;overflow:hidden;background:#fff}
 .live iframe{position:absolute;top:0;left:0;width:400%;height:400%;border:0;transform:scale(.25);transform-origin:0 0;pointer-events:none}
 .rows .live iframe{width:1000%;height:1000%;transform:scale(.1)}
+/* Compact card actions */
+.shell .tile .item-actions{gap:0;padding:2px;border:0;border-radius:99px;background:color-mix(in srgb,var(--surface) 80%,transparent);box-shadow:0 2px 10px rgba(0,0,0,.18);flex-wrap:nowrap}
+.shell .tile:has(.more[open]){overflow:visible;z-index:5}
+.shell .tile:has(.more[open]) .item-actions{opacity:1;pointer-events:auto}
+.tile-shot{border-radius:17px 17px 0 0}
+.rows .tile-shot{border-radius:10px}
+.more{position:relative}
+.shell .more summary{display:grid;place-items:center;width:30px;height:30px;margin:0;border-radius:99px;color:var(--muted);list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more .menu{position:absolute;top:36px;right:0;z-index:6;display:grid;min-width:190px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
+.shell .item-actions .menu button{text-align:left;color:var(--fg);white-space:nowrap}
+.shell .item-actions .menu .danger{color:var(--warn)}
+.more summary .icon{stroke-width:2.8}

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
-import { IconButton } from "./icons";
+import { IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
 
@@ -73,10 +73,12 @@ export function BookmarksPanel() {
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`tiles ${look.view}`}>
       {look.shown.map(item => <Card key={item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
-        <CopyButton text={item.url} label="Copy link" icon="link" />
         <IconButton icon="edit" label="Edit" onClick={() => edit(item)} />
-        <IconButton icon={home.has(item.id) ? "homeOff" : "home"} label={home.has(item.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(item.id)} onClick={() => void publish(item)} />
-        <IconButton icon="trash" label="Delete" className="danger" disabled={busy} onClick={() => void remove(item)} />
+        <CopyButton text={item.url} label="Copy link" icon="link" />
+        <More>
+          <button type="button" onClick={() => void publish(item)}>{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>
+          <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>
+        </More>
       </Card>)}
     </ul>
     {!ordered.length && !error && <p className="muted">No bookmarks yet. Press + to add one.</p>}
