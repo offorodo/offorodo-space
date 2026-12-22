@@ -96,3 +96,12 @@ body:has(.shell,.center){--bg:#faf7f0;--surface:#fffdf8;--soft:#f1ece1;--fg:#1f1
 .shell .item-actions .danger:hover{color:var(--warn)}
 .item:hover .item-actions,.item:focus-within .item-actions{opacity:1}
 @media(hover:none){.item-actions{opacity:1}}
+/* Controls in Notes, Collections and Homepage */
+.vaults,.adder{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:0 0 16px}
+.adder .field{flex:1 1 260px;margin:0}
+.shell .vaults select{min-width:220px}
+.shell .stack .check-row{justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.shell .stack label.check-row input{order:2;flex:none;appearance:none;width:40px;height:24px;margin:0;border-radius:99px;background:var(--line);cursor:pointer;transition:background .2s}
+.shell .stack label.check-row input::before{content:"";display:block;width:20px;height:20px;margin:2px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.shell .stack label.check-row input:checked{background:var(--accent)}
+.shell .stack label.check-row input:checked::before{transform:translateX(16px)}

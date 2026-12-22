@@ -20,8 +20,10 @@ export function QuickCapture() {
 
   useEffect(()=>{
     function shortcut(event:KeyboardEvent){if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setOpen(true);}}
+    const show=()=>setOpen(true);
     window.addEventListener("keydown",shortcut);
-    return ()=>window.removeEventListener("keydown",shortcut);
+    window.addEventListener("quick-capture",show);
+    return ()=>{window.removeEventListener("keydown",shortcut);window.removeEventListener("quick-capture",show);};
   },[]);
 
   useEffect(()=>{

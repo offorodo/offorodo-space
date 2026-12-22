@@ -89,8 +89,7 @@ export function HomepagePanel() {
         const ordered=ids.map(id=>eligible.find(item=>item.id===id)).filter(Boolean) as typeof eligible;
         return <fieldset className="stack" key={kind}>
           <legend>{labels[kind]}</legend>
-          <label className="check-row"><input type="checkbox" checked={enabled} onChange={e=>toggleEnabled(e.target.checked)}/><span>Show this section on my homepage</span></label>
-          <p className="muted">{eligible.length} public item(s) available · {ids.length} selected</p>
+          <label className="check-row"><input type="checkbox" checked={enabled} onChange={e=>toggleEnabled(e.target.checked)}/><span>Show on homepage</span></label>
           {eligible.length===0 ? <p className="muted">No public {kind}s yet. Change an item&apos;s visibility to Public first.</p> :
             <div className="stack">{eligible.map(item=><label className="check-row" key={item.id}>
               <input type="checkbox" checked={ids.includes(item.id)} onChange={()=>toggle(kind,item.id)}/>

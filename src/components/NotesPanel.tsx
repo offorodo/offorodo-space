@@ -79,13 +79,13 @@ export function NotesPanel() {
       <Field id="vault-name" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
       <Button primary disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
     </section> : <>
-      <div style={{ margin: "18px 0" }}>
+      <div className="vaults">
         <label htmlFor="vault-select" className="muted">Vault</label>
         <select id="vault-select" value={vaultId} onChange={(e) => setVaultId(e.target.value)}>
           {vaults.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
         </select>
       </div>
-      <details style={{ marginBottom: 18 }}><summary>New vault</summary>
+      <details><summary>New vault</summary>
         <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>

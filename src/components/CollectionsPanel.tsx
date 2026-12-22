@@ -102,11 +102,11 @@ export function CollectionsPanel(){
     </ul>
     {!collections.length&&!error&&<p className="muted">No collections yet. Press + to add one.</p>}
     {detail&&<section><h2>{detail.title}</h2>
-      <div style={{display:"flex",gap:8,alignItems:"end",flexWrap:"wrap",margin:"20px 0"}}>
-          <label className="field" style={{flex:"1 1 260px"}}><span>Add an existing item</span><select className="input" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Choose an item</option>{available.map(x=><option key={x.type+":"+x.id} value={x.type+":"+x.id}>{x.title} · {x.type}</option>)}</select></label>
+      <div className="adder">
+          <label className="field"><span>Add an existing item</span><select className="input" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Choose an item</option>{available.map(x=><option key={x.type+":"+x.id} value={x.type+":"+x.id}>{x.title} · {x.type}</option>)}</select></label>
           <Button primary disabled={busy||!choice} onClick={()=>void addItem()}>Add to collection</Button>
         </div>
-        {detail.items.length?detail.items.map(item=><div key={item.item_type+":"+item.item_id} style={{display:"flex",justifyContent:"space-between",gap:12,padding:"12px 0",borderTop:"1px solid var(--border, #ddd)"}}><div><strong>{item.item_title}</strong><p className="muted" style={{fontSize:12}}>{item.item_type}</p></div><Button disabled={busy} onClick={()=>void removeItem(item.item_type,item.item_id)}>Remove</Button></div>):<p className="muted">This collection is empty. Add projects, notes or bookmarks above.</p>}
+        {detail.items.length?detail.items.map(item=><div key={item.item_type+":"+item.item_id} className="item"><div><strong>{item.item_title}</strong><p className="muted">{item.item_type}</p></div><Button disabled={busy} onClick={()=>void removeItem(item.item_type,item.item_id)}>Remove</Button></div>):<p className="muted">This collection is empty. Add projects, notes or bookmarks above.</p>}
       </section>}
     {(adding||editId)&&<Modal title={editId?"Edit collection":"New collection"} onClose={close}>
       <form onSubmit={create}>

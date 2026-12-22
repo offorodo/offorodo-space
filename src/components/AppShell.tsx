@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
         <QuickCapture />
         <nav className="nav" aria-label="Main">
-          {NAV.map((n) => n.href.startsWith("https://")
+          {NAV.filter((n) => !["/pages", "/gallery", "/files"].includes(n.href)).map((n) => n.href.startsWith("https://")
             ? <a key={n.href} href={n.href}><Icon href={n.href} />{n.label}</a>
             : <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
         </nav>
