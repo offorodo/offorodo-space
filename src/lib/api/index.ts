@@ -1,6 +1,4 @@
-import { mockApi } from "./mock";
-import type { SpaceApi } from "./types";
+import { realApi } from "./real";
 
-/** Swap this for a real adapter once the API ships auth and dashboard endpoints. */
-export const getApi = (): SpaceApi => mockApi;
+export const getApi = () => realApi;
 export * from "./types";

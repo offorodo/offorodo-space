@@ -15,7 +15,7 @@ export default function Login() {
     setBusy(true); setError(null);
     try {
       await getApi().login(String(data.get("username")), String(data.get("password")));
-      router.replace("/");
+      router.replace("/dashboard");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
     } finally { setBusy(false); }

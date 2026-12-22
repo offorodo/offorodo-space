@@ -35,4 +35,8 @@ export interface SpaceApi {
   login(username: string, password: string, signal?: AbortSignal): Promise<Session>;
   logout(signal?: AbortSignal): Promise<void>;
   getDashboard(signal?: AbortSignal): Promise<DashboardData>;
+  getVaults(signal?: AbortSignal): Promise<{ id: string; name: string }[]>;
+  createVault(name: string, signal?: AbortSignal): Promise<{ id: string; name: string }>;
+  getNotes(vaultId: string, signal?: AbortSignal): Promise<{ id: string; name: string; content: string; updated_at: string }[]>;
+  createNote(vaultId: string, title: string, content: string, signal?: AbortSignal): Promise<{ id: string; path: string; content: string }>;
 }
