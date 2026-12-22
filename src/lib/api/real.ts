@@ -28,10 +28,10 @@ export const realApi: SpaceApi = {
   async getDashboard(signal): Promise<DashboardData> {
     const vaultResponse = await apiFetch<Envelope<{ id: string; name: string }[]>>("/api/v1/vaults", { signal });
     const groups = await Promise.all(vaultResponse.data.map(async (vault) => {
-      const result = await apiFetch<Envelope<{ id: string; name: string; content: string; updated_at: string }[]>>(
+      const result = await apiFetch<Envelope<{ id: string; path: string; content: string; updated_at: string }[]>>(
         `/api/v1/vaults/${encodeURIComponent(vault.id)}/notes`, { signal },
       );
-      return result.data;
+      return result.data.map((n) => ({ ...n, name: n.path.slice(1) }));
     }));
     const notes = groups.flat();
     const weekAgo = Date.now() - 7 * 86400_000;
@@ -54,15 +54,15 @@ export const realApi: SpaceApi = {
     return result.data;
   },
   async getNotes(vaultId, signal) {
-    const result = await apiFetch<Envelope<{ id: string; name: string; content: string; updated_at: string }[]>>(
+    const result = await apiFetch<Envelope<{ id: string; path: string; content: string; updated_at: string }[]>>(
       `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes`, { signal },
     );
-    return result.data;
+    return result.data.map((n) => ({ ...n, name: n.path.slice(1) }));
   },
   async createNote(vaultId, title, content, signal) {
     const result = await apiFetch<Envelope<{ id: string; name: string; content: string }>>(
       `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes`,
-      { method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: { title, content }, signal },
+      { method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: { path: `/${title.toLowerCase().endsWith(".md") ? title : `${title}.md`}`, content }, signal },
     );
     return result.data;
   },
