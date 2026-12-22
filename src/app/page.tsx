@@ -2,32 +2,48 @@ import Link from "next/link";
 
 export default function PublicHome() {
   return (
-    <main className="public-home" style={{ maxWidth: 1080, margin: "0 auto", padding: "64px 24px" }}>
-      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
-        <strong style={{ fontSize: 20 }}>Offorodo Space</strong>
-        <nav style={{ display: "flex", gap: 18 }}>
+    <main className="public-home">
+      <header>
+        <strong>Offorodo Space</strong>
+        <nav style={{display:"flex",alignItems:"center",gap:22}}>
+          <Link href="/projects">Projects</Link>
+          <Link href="/notes">Notes</Link>
           <Link href="/dashboard">Owner dashboard</Link>
-          <Link href="/login">Sign in</Link>
         </nav>
       </header>
-      <section style={{ padding: "clamp(72px, 14vw, 150px) 0 90px", maxWidth: 760 }}>
-        <p className="muted">PERSONAL SPACE · PROJECTS · NOTES</p>
-        <h1 style={{ fontSize: "clamp(42px, 8vw, 76px)", lineHeight: 1.04, letterSpacing: "-0.05em", margin: "18px 0" }}>
-          A home for the things I make and keep.
-        </h1>
-        <p className="muted" style={{ fontSize: 19, lineHeight: 1.7, maxWidth: 620 }}>
-          Projects, writing and selected moments — gathered in one simple space.
-        </p>
-        <div style={{ display: "flex", gap: 12, marginTop: 28, flexWrap: "wrap" }}>
-          <Link className="btn primary" href="/dashboard">Open dashboard</Link>
-          <a className="btn" href="#about">Explore</a>
+
+      <section className="home-hero">
+        <p className="home-kicker">A PERSONAL ARCHIVE · EST. 2026</p>
+        <h1 className="home-title">A place for things<br/>worth <em>keeping.</em></h1>
+        <p className="home-lede">An evolving collection of projects, notes, photographs and ideas — gathered with care, made to be returned to.</p>
+        <div style={{display:"flex",gap:12,marginTop:32,flexWrap:"wrap"}}>
+          <Link className="btn primary" href="/projects">Explore the collection ↗</Link>
+          <Link className="btn" href="/login">Enter your space</Link>
         </div>
       </section>
-      <section id="about" style={{ borderTop: "1px solid var(--border, #ddd)", padding: "28px 0" }}>
-        <h2>Offorodo Space</h2>
-        <p className="muted">A personal website and content hub. Public sections will appear here as they are published.</p>
+
+      <hr className="home-rule"/>
+      <section className="home-section">
+        <div className="home-section-head"><h2>SELECTED WORKS</h2><Link href="/projects" style={{fontSize:12}}>View all ↗</Link></div>
+        <div className="home-projects">
+          <a className="home-project" href="https://papyra-bc48.onrender.com/" target="_blank" rel="noopener noreferrer">
+            <span className="home-index">01 / WRITING & THOUGHT</span>
+            <strong>Papyra ↗</strong>
+            <p>A quiet place for notes, journals and the thoughts worth holding on to.</p>
+          </a>
+          <a className="home-project" href="https://teleflac-addon.onrender.com/offooooorodooooo/manage" target="_blank" rel="noopener noreferrer">
+            <span className="home-index">02 / MUSIC & SOFTWARE</span>
+            <strong>TeleFLAC ↗</strong>
+            <p>A personal music library, shaped around discovery, organization and listening.</p>
+          </a>
+        </div>
       </section>
-      <footer className="muted" style={{ padding: "28px 0", fontSize: 13 }}>© {new Date().getFullYear()} Offorodo Space</footer>
+
+      <section className="home-about" id="about">
+        <h2>THE SPACE</h2>
+        <p>A digital home for the things I make and keep. Part workshop, part commonplace book — always a work in progress.</p>
+      </section>
+      <footer className="muted">© {new Date().getFullYear()} Offorodo Space <span style={{float:"right"}}>MADE WITH INTENTION</span></footer>
     </main>
   );
 }
