@@ -43,3 +43,10 @@ html[data-theme=dark] .j{--paper:#1d1b19;--ink:#ece5d8;--soft:#aca394;--rule:#3b
 .recto blockquote span{display:block}
 .recto figcaption{margin-top:32px;color:#e8a47c;font:italic 16px var(--serif),serif}
 @media(max-width:820px){.spread{grid-template-columns:1fr}}
+
+.public-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px;margin-top:24px}
+.public-entry{padding:22px 0;border-top:1px solid var(--soft);min-width:0}
+.public-entry h3{font:clamp(22px,2.5vw,30px)/1.15 var(--serif),Georgia,serif;margin:8px 0 12px}
+.public-entry p{max-width:54ch;color:var(--soft)}
+.public-entry .eyebrow{font:11px/1.4 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.public-entry a{display:inline-block;margin:10px 18px 0 0;font-size:14px;text-underline-offset:4px}
