@@ -29,12 +29,18 @@ export interface DashboardData {
   jobs: { running: number; queued: number; failed: number } | null;
   backup: { status: "ok" | "stale" | "unknown"; lastSuccessAt: string | null };
 }
+export interface Project { id: string; title: string; description: string; url: string; repository_url: string | null; preview_url: string | null; category: string; tags_json: string; visibility: "private" | "unlisted" | "public"; sort_order: number; created_at: string; updated_at: string; }
+export type ProjectInput = { title: string; description: string; url: string; repository_url?: string | null; preview_url?: string | null; category?: string; tags?: string[]; visibility?: "private" | "unlisted" | "public"; sort_order?: number };
 export interface SpaceApi {
   getStatus(signal?: AbortSignal): Promise<ApiStatus>;
   getSession(signal?: AbortSignal): Promise<Session>;
   login(username: string, password: string, signal?: AbortSignal): Promise<Session>;
   logout(signal?: AbortSignal): Promise<void>;
   getDashboard(signal?: AbortSignal): Promise<DashboardData>;
+  getProjects(signal?: AbortSignal): Promise<Project[]>;
+  createProject(input: ProjectInput, signal?: AbortSignal): Promise<Project>;
+  updateProject(id: string, input: Partial<ProjectInput>, signal?: AbortSignal): Promise<Project>;
+  deleteProject(id: string, signal?: AbortSignal): Promise<void>;
   getVaults(signal?: AbortSignal): Promise<{ id: string; name: string }[]>;
   createVault(name: string, signal?: AbortSignal): Promise<{ id: string; name: string }>;
   getNotes(vaultId: string, signal?: AbortSignal): Promise<{ id: string; name: string; content: string; updated_at: string }[]>;
