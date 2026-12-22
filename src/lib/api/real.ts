@@ -15,7 +15,7 @@ export const realApi: SpaceApi = {
   },
   async login(username, password, signal) {
     const result = await apiFetch<Envelope<Session>>("/api/v1/auth/login", {
-      method: "POST", body: { username, password, transport: "cookie" }, signal,
+      method: "POST", body: { username, password }, signal,
     });
     csrfToken = result.data.csrf_token;
     return result.data;
