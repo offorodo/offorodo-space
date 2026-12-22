@@ -26,6 +26,7 @@ export async function apiFetch<T>(path: string, init: { method?: string; body?: 
       if (init.signal?.aborted) throw e;
       throw new ApiError("network", "Could not reach the server.");
     }
+    if (res.status === 204) return undefined as T;
     if (res.ok) return (await res.json()) as T;
     const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
     const msg = body?.error?.message ?? res.statusText;
