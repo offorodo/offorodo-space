@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { getApi, type HomepageConfig, type Project, type Bookmark, type Collection } from "@/lib/api";
 import { Notice, Skeleton } from "./ui";
+import { toast } from "./toast";
+import { DEFAULT_SECTIONS } from "@/lib/sections";
 
 const defaults: HomepageConfig = {
   title: "A place for things worth keeping",
@@ -26,7 +28,7 @@ export function HomepagePanel() {
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
-  const [saved,setSaved] = useState(false);
+  const [hasDraft,setHasDraft] = useState(false);
   const [preview,setPreview] = useState(false);
 
   useEffect(() => {
@@ -37,10 +39,14 @@ export function HomepagePanel() {
       getApi().getBookmarks(controller.signal),
       getApi().getCollections(controller.signal),
     ]).then(([settings,p,b,c]) => {
-      setConfig({...defaults,...settings,
-        selected_project_ids:settings.selected_project_ids ?? [],
-        selected_bookmark_ids:settings.selected_bookmark_ids ?? [],
-        selected_collection_ids:settings.selected_collection_ids ?? [],
+      const { draft, ...live } = settings;
+      const shown = draft ?? live;
+      setHasDraft(Boolean(draft));
+      setConfig({...defaults,...shown,
+        sections:shown.sections ?? DEFAULT_SECTIONS,
+        selected_project_ids:shown.selected_project_ids ?? [],
+        selected_bookmark_ids:shown.selected_bookmark_ids ?? [],
+        selected_collection_ids:shown.selected_collection_ids ?? [],
       });
       setProjects(p); setBookmarks(b); setCollections(c);
     }).catch(() => setError("Could not load homepage settings and library items."))
@@ -55,7 +61,6 @@ export function HomepagePanel() {
   function setSelected(kind:Kind,ids:string[]) {
     const key = kind==="project" ? "selected_project_ids" : kind==="bookmark" ? "selected_bookmark_ids" : "selected_collection_ids";
     setConfig(current=>({...current,[key]:ids}));
-    setSaved(false);
   }
   function toggle(kind:Kind,id:string) {
     const current=selected(kind);
@@ -67,18 +72,31 @@ export function HomepagePanel() {
     [ids[index],ids[next]]=[ids[next],ids[index]];
     setSelected(kind,ids);
   }
-  async function save(event:React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setError(""); setSaved(false);
-    try { setConfig(await getApi().updateHomepageConfig(config)); setSaved(true); }
-    catch { setError("Could not save homepage settings. Please try again."); }
+  async function save(draft:boolean) {
+    setSaving(true); setError("");
+    const { draft: _old, publish: _flag, ...input } = config;
+    try {
+      await getApi().updateHomepageConfig(draft ? { ...input, draft: true } : { ...input, publish: true });
+      setHasDraft(draft);
+      toast(draft ? "Draft saved. Visitors still see the published page." : "Homepage published");
+    } catch { setError("Could not save the homepage. Please try again."); }
     finally { setSaving(false); }
+  }
+  const sections = config.sections ?? [];
+  const setSections = (next: typeof sections) => setConfig(current=>({...current,sections:next}));
+  const edit = (index:number, patch:Partial<(typeof sections)[number]>) => setSections(sections.map((s,i)=>i===index?{...s,...patch}:s));
+  function shift(index:number, step:-1|1) {
+    const next=[...sections];
+    [next[index],next[index+step]]=[next[index+step],next[index]];
+    setSections(next);
   }
 
   if(loading) return <><h1>Homepage</h1><Skeleton /></>;
   return <section className="panel">
     <h1>Public homepage</h1>
     <p className="muted">Curate exactly what visitors can see. Only items already marked Public are eligible to appear.</p>
-    <form onSubmit={save} className="stack">
+    {hasDraft && <Notice>You are editing an unpublished draft.</Notice>}
+    <form onSubmit={e=>{e.preventDefault(); void save(false);}} className="stack">
       <label className="field"><span>Headline</span><input value={config.title} maxLength={120} required onChange={e=>setConfig({...config,title:e.target.value})}/></label>
       <label className="field"><span>Introduction</span><textarea value={config.description} maxLength={300} required rows={3} onChange={e=>setConfig({...config,description:e.target.value})}/></label>
       {(["project","bookmark","collection"] as Kind[]).map(kind => {
@@ -107,11 +125,25 @@ export function HomepagePanel() {
           </div>}
         </fieldset>;
       })}
+      <fieldset className="stack">
+        <legend>Text sections</legend>
+        {sections.map((section,index)=><div className="stack section-edit" key={section.id}>
+          <label className="field"><span>Heading</span><input value={section.heading} maxLength={120} required onChange={e=>edit(index,{heading:e.target.value})}/></label>
+          <label className="field"><span>Text</span><textarea rows={3} maxLength={2000} value={section.body} onChange={e=>edit(index,{body:e.target.value})}/></label>
+          <span className="inline-actions">
+            <button type="button" className="button" disabled={index===0} onClick={()=>shift(index,-1)} aria-label="Move section up">↑</button>
+            <button type="button" className="button" disabled={index===sections.length-1} onClick={()=>shift(index,1)} aria-label="Move section down">↓</button>
+            <button type="button" className="button" aria-pressed={Boolean(section.hidden)} onClick={()=>edit(index,{hidden:!section.hidden})}>{section.hidden?"Hidden":"Hide"}</button>
+            <button type="button" className="button" onClick={()=>{ if(window.confirm(`Remove “${section.heading||"this section"}”?`)) setSections(sections.filter((_,i)=>i!==index)); }}>Remove</button>
+          </span>
+        </div>)}
+        <div><button type="button" className="button" disabled={sections.length>=20} onClick={()=>setSections([...sections,{id:crypto.randomUUID(),heading:"New section",body:""}])}>Add section</button></div>
+      </fieldset>
       {error && <Notice>{error}</Notice>}
-      {saved && <p role="status" className="muted">Homepage settings saved.</p>}
       <div className="inline-actions">
-        <button className="button" type="submit" disabled={saving}>{saving?"Saving…":"Save homepage"}</button>
-        <button className="button button-secondary" type="button" onClick={()=>setPreview(v=>!v)}>{preview?"Hide preview":"Preview selection"}</button>
+        <button className="button primary" type="submit" disabled={saving}>{saving?"Saving…":"Publish"}</button>
+        <button className="button" type="button" disabled={saving} onClick={e=>{ if(e.currentTarget.form?.reportValidity()) void save(true); }}>Save draft</button>
+        <button className="button button-secondary" type="button" onClick={()=>setPreview(v=>!v)}>{preview?"Hide preview":"Preview"}</button>
       </div>
       {preview && <section className="panel">
         <p className="eyebrow">Preview · unsaved changes</p><h2>{config.title}</h2><p>{config.description}</p>
@@ -120,6 +152,7 @@ export function HomepagePanel() {
           const ordered=selected(kind).map(id=>lists[kind].find(item=>item.id===id && item.visibility==="public")).filter(Boolean);
           return enabled && ordered.length>0 ? <div key={kind}><h3>{labels[kind]}</h3><ul>{ordered.map(item=><li key={item!.id}>{item!.title}</li>)}</ul></div>:null;
         })}
+        {sections.filter(x=>!x.hidden).map(x=><div key={x.id}><h3>{x.heading}</h3><p>{x.body}</p></div>)}
       </section>}
     </form>
   </section>;

@@ -39,7 +39,11 @@ export function useHomepage(kind: Kind, onError: (message: string) => void) {
       const current = await getApi().getHomepageConfig();
       const ids = current[key] ?? [];
       const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-      setConfig(await getApi().updateHomepageConfig({ ...current, [key]: next, ...(next.includes(id) ? { [`show_${kind}s`]: true } : {}) }));
+      const { draft, ...live } = current;
+      const change = { [key]: next, ...(next.includes(id) ? { [`show_${kind}s`]: true } : {}) };
+      setConfig(await getApi().updateHomepageConfig({ ...live, ...change }));
+      // keep a pending draft in step, so publishing it later does not undo this
+      if (draft) await getApi().updateHomepageConfig({ ...draft, ...change, draft: true });
     } catch { onError("Could not update the homepage."); }
   }
   return { has, toggle };
@@ -105,12 +109,15 @@ export function useView<T extends Sortable>(name: string, items: T[], text: (ite
   const [view, setView] = useState("tiles");
   useEffect(() => {
     try { setView(localStorage.getItem(`view:${name}`) ?? "tiles"); } catch { /* storage blocked */ }
+    setQuery(new URLSearchParams(window.location.search).get("q") ?? "");
+    const find = (e: Event) => setQuery((e as CustomEvent<string>).detail);
+    window.addEventListener("palette-find", find);
     const key = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest("input, textarea, select, [role=dialog]");
       if (e.key === "/" && !typing) { e.preventDefault(); document.querySelector<HTMLInputElement>("input.find")?.focus(); }
     };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("palette-find", find); };
   }, [name]);
   function choose(next: string) {
     setView(next);
@@ -126,5 +133,5 @@ export function useView<T extends Sortable>(name: string, items: T[], text: (ite
       {[["tiles", "Grid"], ["rows", "List"]].map(([value, label]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => choose(value)}>{label}</button>)}
     </div>
   </div>;
-  return { shown, view, toolbar, none: items.length > 0 && !shown.length };
+  return { shown, view, sort, toolbar, none: items.length > 0 && !shown.length };
 }

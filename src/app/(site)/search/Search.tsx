@@ -1,17 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { WORK } from "@/lib/work";
+import type { PublicProject } from "@/lib/publicProjects";
 
-const entries = [
-  ...WORK.map((w) => ({ name: w.name, text: w.text, href: "/work" })),
+const pages = [
   { name: "Writing and notes", text: "Essays and notes.", href: "/writing" },
   { name: "Gallery", text: "Photographs.", href: "/photographs" },
   { name: "About", text: "A personal home for things made and kept: workshop and commonplace book.", href: "/about" },
 ];
 
-export function Search() {
+export function Search({ projects }: { projects: PublicProject[] }) {
   const [q, setQ] = useState("");
+  const entries = [...projects.map((p) => ({ name: p.title, text: p.description, href: "/work" })), ...pages];
   const found = entries.filter((e) => `${e.name} ${e.text}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <>

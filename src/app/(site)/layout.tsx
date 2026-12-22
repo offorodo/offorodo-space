@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Young_Serif, Newsreader } from "next/font/google";
 import { Header } from "./Header";
+import { themeScript } from "@/lib/theme";
 import "./journal.css";
 
 const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], variable: "--serif" });
@@ -14,12 +15,10 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Offorodo Space", type: "website" },
 };
 
-const theme = `try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}`;
-
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`j ${serif.variable} ${display.variable}`}>
-      <script dangerouslySetInnerHTML={{ __html: theme }} />
+      <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       <a className="skip" href="#main">Skip to content</a>
       <Header />
       <main id="main">{children}</main>

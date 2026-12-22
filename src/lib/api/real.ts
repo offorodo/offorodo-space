@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { Bookmark, BookmarkInput, DashboardData, Project, ProjectInput, Session, SpaceApi } from "./types";
+import type { ActiveSession, Activity, Bookmark, BookmarkInput, Overview, Project, ProjectInput, SearchHit, Session, SpaceApi, TrashItem } from "./types";
 
 type Envelope<T> = { data: T };
 type NoteSummary = { id: string; path: string; updated_at: string };
@@ -42,18 +42,29 @@ export const realApi: SpaceApi = {
     await apiFetch("/api/v1/auth/logout", { method: "POST", headers: { "X-CSRF-Token": csrfToken }, signal });
     csrfToken = "";
   },
-  async getDashboard(signal): Promise<DashboardData> {
-    const vaultResponse = await apiFetch<Envelope<{ id: string; name: string }[]>>("/api/v1/vaults", { signal });
-    const groups = await Promise.all(vaultResponse.data.map((vault) => fetchNotes(vault.id, signal)));
-    const notes = groups.flat();
-    const weekAgo = Date.now() - 7 * 86400_000;
-    return {
-      source: "api",
-      notes: { total: notes.length, updatedThisWeek: notes.filter((n) => Date.parse(n.updated_at) >= weekAgo).length },
-      recentFiles: notes.slice(0, 5).map((n) => ({ id: n.id, name: n.name, sizeBytes: new TextEncoder().encode(n.content).length, updatedAt: n.updated_at })),
-      bookmarks: [], tasksDue: [], storage: null, activity: [], jobs: null,
-      backup: { status: "unknown", lastSuccessAt: null },
-    };
+  async getOverview(signal) {
+    return (await apiFetch<Envelope<Overview>>("/api/v1/overview", { signal })).data;
+  },
+  async search(query, signal) {
+    return (await apiFetch<Envelope<SearchHit[]>>(`/api/v1/search?q=${encodeURIComponent(query)}`, { signal })).data;
+  },
+  async getActivity(signal) {
+    return (await apiFetch<Envelope<Activity[]>>("/api/v1/activity", { signal })).data;
+  },
+  async getTrash(signal) {
+    return (await apiFetch<Envelope<TrashItem[]>>("/api/v1/trash", { signal })).data;
+  },
+  async restore(type, id, signal) {
+    await apiFetch<void>(`/api/v1/trash/${type}/${encodeURIComponent(id)}/restore`, { method: "POST", headers: await csrf(signal), signal });
+  },
+  async getSessions(signal) {
+    return (await apiFetch<Envelope<ActiveSession[]>>("/api/v1/auth/sessions", { signal })).data;
+  },
+  async revokeSession(id, signal) {
+    await apiFetch<void>(`/api/v1/auth/sessions/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });
+  },
+  async changePassword(current, next, signal) {
+    await apiFetch<void>("/api/v1/auth/password", { method: "POST", headers: await csrf(signal), body: { current_password: current, new_password: next }, signal });
   },
   async getHomepageConfig(signal) {
     const result = await apiFetch<Envelope<import("./types").HomepageConfig>>("/api/v1/homepage", { signal });

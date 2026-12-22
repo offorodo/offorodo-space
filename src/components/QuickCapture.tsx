@@ -20,7 +20,10 @@ export function QuickCapture() {
   const [message,setMessage]=useState("");
 
   useEffect(()=>{
-    function shortcut(event:KeyboardEvent){if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();setOpen(true);}}
+    function shortcut(event:KeyboardEvent){
+      if(event.key!=="c"||event.metaKey||event.ctrlKey||event.altKey||(event.target as HTMLElement).closest("input, textarea, select, [role=dialog]")) return;
+      event.preventDefault();setOpen(true);
+    }
     const show=()=>setOpen(true);
     window.addEventListener("keydown",shortcut);
     window.addEventListener("quick-capture",show);
@@ -60,7 +63,7 @@ export function QuickCapture() {
   }
 
   return <>
-    <button type="button" className="button" onClick={()=>{setOpen(true);setMessage("");}} aria-haspopup="dialog">＋ Quick capture <span className="muted">⌘K</span></button>
+    <button type="button" className="button" onClick={()=>{setOpen(true);setMessage("");}} aria-haspopup="dialog">＋ Quick capture <kbd>C</kbd></button>
     {open && <div onMouseDown={e=>{if(e.target===e.currentTarget) reset();}} className="scrim">
       <section role="dialog" aria-modal="true" aria-labelledby="quick-capture-title" className="dialog">
         <div className="dialog-head"><div><span className="project-kicker">Offorodo vault</span><h2 id="quick-capture-title">Capture something</h2></div><button type="button" className="button" onClick={reset} aria-label="Close">×</button></div>
