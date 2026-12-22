@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { NAV } from "@/lib/nav";
+import { SettingsPanel } from "@/components/SettingsPanel";
 import { NotesPanel } from "@/components/NotesPanel";
 
 const sections = NAV.filter((n) => n.href !== "/dashboard");
@@ -11,5 +12,6 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   const item = sections.find((n) => n.href === `/${section}`);
   if (!item) notFound();
   if (section === "notes") return <NotesPanel />;
-  return <><h1>{item.label}</h1><p className="muted">This section is not connected yet.</p></>;
+  if (section === "settings") return <SettingsPanel />;
+  return <><h1>{item.label}</h1><p className="muted">Not available yet: the Offorodo Space API has no endpoints for this section.</p></>;
 }

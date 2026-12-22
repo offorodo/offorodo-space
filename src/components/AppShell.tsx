@@ -32,7 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="side">
         <div className="brand">Offorodo Space</div>
         <nav className="nav" aria-label="Main">
-          {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={(n.href === "/" ? path === "/" : path.startsWith(n.href)) ? "page" : undefined}>{n.label}</Link>)}
+          {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}>{n.label}</Link>)}
         </nav>
         <div style={{ padding: "16px 12px" }}><Button onClick={signOut}>Sign out</Button></div>
       </aside>
