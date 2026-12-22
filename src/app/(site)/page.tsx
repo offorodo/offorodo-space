@@ -1,12 +1,20 @@
+import { Art } from "./Art";
+
+const poem = ["There is no Frigate like a Book", "To take us Lands away", "Nor any Coursers like a Page", "Of prancing Poetry –", "This Traverse may the poorest take", "Without oppress of Toll –", "How frugal is the Chariot", "That bears the Human Soul –"];
+
 export default function Home() {
   return (
     <>
-      <section className="hero">
-        <h1>A place for things worth keeping.</h1>
-        <p>Projects, notes, photographs and ideas, gathered with care and made to be returned to.</p>
-        <svg viewBox="0 0 240 110" aria-hidden="true">
-          <path d="M120 28C92 8 50 10 14 22v70c36-12 78-14 106 6 28-20 70-18 106-6V22C190 10 148 8 120 28Zv70M34 38c24-6 46-5 68 5M34 54c24-6 46-5 68 5M138 43c22-10 44-11 68-5M138 59c22-10 44-11 68-5" />
-        </svg>
+      <section className="spread">
+        <div className="verso">
+          <h1>A place for things worth keeping</h1>
+          <p>Projects, notes, photographs and ideas, gathered with care.</p>
+          <Art />
+        </div>
+        <figure className="recto">
+          <blockquote>{poem.map((l) => <span key={l}>{l}</span>)}</blockquote>
+          <figcaption>Emily Dickinson</figcaption>
+        </figure>
       </section>
       <section className="story">
         <h2>The workshop</h2>
