@@ -62,7 +62,7 @@ export function QuickCapture() {
       <section role="dialog" aria-modal="true" aria-labelledby="quick-capture-title" style={{width:"min(100%,560px)",maxHeight:"90vh",overflowY:"auto",background:"var(--surface, #fff)",color:"var(--text, #222)",border:"1px solid var(--border, #ddd)",borderRadius:18,padding:24,boxShadow:"0 24px 80px rgba(0,0,0,.2)"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",gap:12}}><div><span className="project-kicker">OFFORODO VAULT</span><h2 id="quick-capture-title">Capture something</h2></div><button type="button" className="button" onClick={reset} aria-label="Close">×</button></div>
         <div role="group" aria-label="Item type" style={{display:"flex",gap:8,margin:"18px 0",flexWrap:"wrap"}}>
-          {(["note","bookmark","project"] as Kind[]).map(value=><button type="button" key={value} aria-pressed={kind===value} onClick={()=>{setKind(value);setMessage("");}} className="button" aria-pressed={kind===value} style={{background:kind===value?"var(--surface-2, #eee)":"transparent"}}>{value[0].toUpperCase()+value.slice(1)}</button>)}
+          {(["note","bookmark","project"] as Kind[]).map(value=><button type="button" key={value} onClick={()=>{setKind(value);setMessage("");}} className="button" aria-pressed={kind===value} style={{background:kind===value?"var(--surface-2, #eee)":"transparent"}}>{value[0].toUpperCase()+value.slice(1)}</button>)}
         </div>
         <form onSubmit={save}>
           <label className="field"><span>{kind==="project"?"Project name":"Title"}</span><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200} autoFocus/></label>
