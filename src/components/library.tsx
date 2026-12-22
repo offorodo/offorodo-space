@@ -105,12 +105,15 @@ export function useView<T extends Sortable>(name: string, items: T[], text: (ite
   const [view, setView] = useState("tiles");
   useEffect(() => {
     try { setView(localStorage.getItem(`view:${name}`) ?? "tiles"); } catch { /* storage blocked */ }
+    setQuery(new URLSearchParams(window.location.search).get("q") ?? "");
+    const find = (e: Event) => setQuery((e as CustomEvent<string>).detail);
+    window.addEventListener("palette-find", find);
     const key = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest("input, textarea, select, [role=dialog]");
       if (e.key === "/" && !typing) { e.preventDefault(); document.querySelector<HTMLInputElement>("input.find")?.focus(); }
     };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("palette-find", find); };
   }, [name]);
   function choose(next: string) {
     setView(next);
@@ -126,5 +129,5 @@ export function useView<T extends Sortable>(name: string, items: T[], text: (ite
       {[["tiles", "Grid"], ["rows", "List"]].map(([value, label]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => choose(value)}>{label}</button>)}
     </div>
   </div>;
-  return { shown, view, toolbar, none: items.length > 0 && !shown.length };
+  return { shown, view, sort, toolbar, none: items.length > 0 && !shown.length };
 }

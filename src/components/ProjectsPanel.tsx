@@ -6,6 +6,8 @@ import type { Project, ProjectInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
+import { SitePreview } from "./SitePreview";
+import { toast } from "./toast";
 
 const empty: ProjectInput = { title: "", description: "", url: "", repository_url: "", preview_url: "", category: "Other", tags: [], visibility: "private" };
 
@@ -34,6 +36,7 @@ export function ProjectsPanel() {
   const look = useView("ProjectsPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "));
 
   const [adding, setAdding] = useState(false);
+  const [previewing, setPreviewing] = useState<Project | null>(null);
   const home = useHomepage("project", setError);
 
   function reset() {
@@ -61,13 +64,42 @@ export function ProjectsPanel() {
   }
 
   async function remove(project: Project) {
-    if (!window.confirm(`Delete “${project.title}” from your vault?`)) return;
+    if (!window.confirm(`Move “${project.title}” to the trash?`)) return;
     setBusy(true); setError("");
-    try { await getApi().deleteProject(project.id); setProjects((items) => items.filter((item) => item.id !== project.id)); if (editing === project.id) reset(); }
-    catch { setError("Could not delete this project."); }
+    try {
+      await getApi().deleteProject(project.id);
+      setProjects((items) => items.filter((item) => item.id !== project.id));
+      if (editing === project.id) reset();
+      toast("Moved to trash", async () => {
+        try { await getApi().restore("project", project.id); await refresh(); }
+        catch { setError("Could not restore this project. Look in Trash."); }
+      });
+    } catch { setError("Could not delete this project."); }
     finally { setBusy(false); }
   }
 
+  async function run(action: () => Promise<unknown>, done: string, problem: string) {
+    setBusy(true); setError("");
+    try { await action(); await refresh(); toast(done); }
+    catch { setError(problem); await refresh().catch(() => {}); }
+    finally { setBusy(false); }
+  }
+
+  const duplicate = (p: Project) => run(() => getApi().createProject({ title: `${p.title} copy`.slice(0, 160), description: p.description, url: p.url, repository_url: p.repository_url, preview_url: p.preview_url, category: p.category, tags: JSON.parse(p.tags_json || "[]") as string[], visibility: "private" }), "Duplicated as private", "Could not duplicate this project.");
+
+  const setVisibility = (p: Project) => {
+    const visibility = p.visibility === "public" ? "private" : "public";
+    if (visibility === "public" && !window.confirm(`Make “${p.title}” visible to everyone?`)) return;
+    return run(() => getApi().updateProject(p.id, { visibility }), `Now ${visibility}`, "Could not change visibility.");
+  };
+
+  const move = (index: number, step: -1 | 1) => {
+    const next = [...ordered];
+    [next[index], next[index + step]] = [next[index + step], next[index]];
+    return run(async () => {
+      for (const [position, p] of next.entries()) if (p.sort_order !== position) await getApi().updateProject(p.id, { sort_order: position });
+    }, "Order saved", "Could not save the new order.");
+  };
 
   async function publish(project: Project) {
     if (!home.has(project.id) && project.visibility !== "public") {
@@ -88,15 +120,23 @@ export function ProjectsPanel() {
     {look.toolbar}
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`tiles ${look.view}`}>
-      {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={project.description || new URL(project.url).hostname} image={project.preview_url}>
+      {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || new URL(project.url).hostname}`} image={project.preview_url}>
+        <button onClick={() => setPreviewing(project)}>Preview</button>
         <CopyButton text={project.url} label="Copy link" />
         {project.repository_url && <CopyButton text={project.repository_url} label="Copy repo" />}
         <button onClick={() => startEdit(project)}>Edit</button>
+        <button disabled={busy} onClick={() => void duplicate(project)}>Duplicate</button>
+        <button disabled={busy} onClick={() => void setVisibility(project)}>{project.visibility === "public" ? "Make private" : "Make public"}</button>
+        {look.sort === "default" && look.shown.length === ordered.length && <>
+          <button disabled={busy || ordered.indexOf(project) === 0} onClick={() => void move(ordered.indexOf(project), -1)} aria-label={`Move ${project.title} earlier`}>←</button>
+          <button disabled={busy || ordered.indexOf(project) === ordered.length - 1} onClick={() => void move(ordered.indexOf(project), 1)} aria-label={`Move ${project.title} later`}>→</button>
+        </>}
         <button onClick={() => void publish(project)}>{home.has(project.id) ? "Remove from homepage" : "Add to homepage"}</button>
         <button className="danger" disabled={busy} onClick={() => void remove(project)}>Delete</button>
       </Card>)}
     </ul>
     {!ordered.length && !error && <p className="muted">No projects yet. Press + to add one.</p>}
+    {previewing && <SitePreview url={previewing.url} title={previewing.title} onClose={() => setPreviewing(null)} />}
     {(adding || editing) && <Modal title={editing ? "Edit project" : "New project"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}
       <Field id="project-url" label="Link" type="url" value={draft.url ?? ""} onChange={(e) => setDraft({ ...draft, url: e.target.value })} required autoFocus placeholder="Paste a link" />

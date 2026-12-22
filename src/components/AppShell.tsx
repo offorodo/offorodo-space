@@ -5,21 +5,22 @@ import { useEffect, useState } from "react";
 import { ApiError, getApi, type Session } from "@/lib/api";
 import { NAV } from "@/lib/nav";
 import { QuickCapture } from "./QuickCapture";
+import { CommandPalette } from "./CommandPalette";
+import { Toaster } from "./toast";
+import { toggleTheme } from "@/lib/theme";
 import { Button, Notice, Skeleton } from "./ui";
 
 const ICONS: Record<string, string> = {
   "/dashboard": "M3 11 12 4l9 7M5 10v10h14V10",
-  "/pages": "M6 3h9l4 4v14H6zM15 3v4h4",
   "/homepage": "M3 5h18v14H3zM3 9h18",
   "/notes": "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
   "/projects": "M3 6h6l2 2h10v11H3z",
   "/bookmarks": "M6 3h12v18l-6-4-6 4z",
   "/collections": "M4 8h16v12H4zM7 4h10",
-  "/gallery": "M3 5h18v14H3zM3 17l6-6 5 5 3-3 4 4",
-  "/files": "M8 7h12v14H8zM4 17V3h12",
+  "/trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   "/settings": "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
 };
-const Icon = ({ href }: { href: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[href] ?? "M7 17 17 7M9 7h8v8"} /></svg>;
+const Icon = ({ href }: { href: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[href]} /></svg>;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -48,13 +49,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
         <QuickCapture />
         <nav className="nav" aria-label="Main">
-          {NAV.filter((n) => !["/pages", "/gallery", "/files"].includes(n.href)).map((n) => n.href.startsWith("https://")
-            ? <a key={n.href} href={n.href}><Icon href={n.href} />{n.label}</a>
-            : <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+          {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
         </nav>
-        <div className="side-foot"><Button onClick={signOut}>Sign out</Button></div>
+        <div className="side-foot">
+          <Button onClick={() => window.dispatchEvent(new Event("command-palette"))}>Search <kbd>⌘K</kbd></Button>
+          <Button onClick={toggleTheme} aria-label="Switch between light and dark theme">◐</Button>
+          <Button onClick={signOut}>Sign out</Button>
+        </div>
       </aside>
-      <main className="main">{children}</main>
+      <main className="main" key={path}>{children}</main>
+      <CommandPalette />
+      <Toaster />
     </div>
   );
 }

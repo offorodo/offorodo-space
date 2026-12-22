@@ -19,15 +19,17 @@ Scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
 ## Implemented on this branch
 
-- Public landing page at `/` and owner dashboard at `/dashboard`.
-- Real login/session/logout adapter using the same-origin proxy and HttpOnly session cookie.
-- Dashboard note counts based on the real vault/note API.
-- Basic private vault creation and Markdown note creation/listing.
-- CSRF headers for browser mutations.
+- Public site and owner dashboard. Public Projects and Search list only projects the API marks public.
+- Overview with health, counts, recent edits and activity; command palette (⌘K / Ctrl+K) with search; quick capture (C).
+- Projects: duplicate, reorder, public/private, live preview, delete with undo.
+- Trash and restore; password change, active sessions and activity log; light and dark themes.
+
+Needs the matching `offorodo-space-api` branch (including migration 0008).
 
 ## Not implemented yet
 
-Public homepage/content publishing, password-protected visitor pages, project and gallery management, file uploads/storage, note editing/deletion, full settings, worker jobs and backups. The mock adapter has been removed.
+Homepage custom sections and draft/publish, file and thumbnail uploads, API key management, widget customisation,
+favourites and pins, drag-and-drop, note autosave.
 
 ## Deployment order
 
@@ -36,6 +38,3 @@ Public homepage/content publishing, password-protected visitor pages, project an
 3. Create the owner using the API repository's local bootstrap script and explicitly apply its SQL.
 4. Set `API_ORIGIN` in Vercel to the deployed Worker origin, then deploy this frontend branch.
 
-## Notes
-
-Notes support vaults, search, Markdown preview, and `.md` import/export (done in the browser). Editing, deleting, publishing, public pages, projects, gallery, files and backups need API endpoints that do not exist yet. Deployment configuration is unchanged.

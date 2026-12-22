@@ -1,4 +1,3 @@
-export type DataSource = "api" | "mock";
 export type ApiErrorKind = "unauthorized" | "server" | "network" | "client" | "not_implemented";
 
 export class ApiError extends Error {
@@ -17,18 +16,16 @@ export interface Session {
   user: { id: string; username: string; role: "owner" };
   csrf_token: string;
 }
-/** PROPOSED: the dashboard is not part of the contract. */
-export interface DashboardData {
-  source: DataSource;
-  notes: { total: number; updatedThisWeek: number };
-  recentFiles: { id: string; name: string; sizeBytes: number; updatedAt: string }[];
-  bookmarks: { id: string; title: string; url: string }[];
-  tasksDue: { id: string; title: string; dueAt: string }[];
-  storage: { usedBytes: number; quotaBytes: number } | null;
-  activity: { id: string; text: string; at: string }[];
-  jobs: { running: number; queued: number; failed: number } | null;
-  backup: { status: "ok" | "stale" | "unknown"; lastSuccessAt: string | null };
+export type ItemType = "project" | "bookmark" | "collection" | "note";
+export interface Overview {
+  counts: { projects: number; public_projects: number; bookmarks: number; collections: number; notes: number; note_bytes: number };
+  recent: { type: ItemType; id: string; title: string; updated_at: string }[];
+  failed_logins_7d: number;
 }
+export interface SearchHit { type: ItemType; id: string; title: string; url: string | null; }
+export interface TrashItem { type: ItemType; id: string; title: string; deleted_at: string; }
+export interface Activity { id: string; action: string; resource_type: string | null; resource_id: string | null; created_at: string; }
+export interface ActiveSession { id: string; created_at: string; expires_at: string; current: boolean; }
 export type LibraryItemType = "project" | "bookmark" | "note";
 export interface Collection { id:string; title:string; description:string; visibility:"private"|"unlisted"|"public"; sort_order:number; created_at:string; updated_at:string; }
 export interface CollectionItem { item_type:LibraryItemType; item_id:string; sort_order:number; created_at:string; item_title:string; }
@@ -45,7 +42,14 @@ export interface SpaceApi {
   getSession(signal?: AbortSignal): Promise<Session>;
   login(username: string, password: string, signal?: AbortSignal): Promise<Session>;
   logout(signal?: AbortSignal): Promise<void>;
-  getDashboard(signal?: AbortSignal): Promise<DashboardData>;
+  getOverview(signal?: AbortSignal): Promise<Overview>;
+  search(query: string, signal?: AbortSignal): Promise<SearchHit[]>;
+  getActivity(signal?: AbortSignal): Promise<Activity[]>;
+  getTrash(signal?: AbortSignal): Promise<TrashItem[]>;
+  restore(type: ItemType, id: string, signal?: AbortSignal): Promise<void>;
+  getSessions(signal?: AbortSignal): Promise<ActiveSession[]>;
+  revokeSession(id: string, signal?: AbortSignal): Promise<void>;
+  changePassword(current: string, next: string, signal?: AbortSignal): Promise<void>;
   getCollections(signal?: AbortSignal): Promise<Collection[]>;
   getCollection(id:string, signal?:AbortSignal):Promise<CollectionDetail>;
   createCollection(input:{title:string;description?:string},signal?:AbortSignal):Promise<Collection>;

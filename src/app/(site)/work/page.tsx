@@ -1,13 +1,18 @@
-import { WORK } from "@/lib/work";
+import { publicProjects } from "@/lib/publicProjects";
+
 export const metadata = { title: "Projects" };
-export default function Work() {
+export const dynamic = "force-dynamic";
+
+export default async function Work() {
+  const projects = await publicProjects();
   return (
     <section className="leaf">
       <h1>Projects</h1>
-      {WORK.map((w) => (
-        <article key={w.name}>
-          <h2><a href={w.url} target="_blank" rel="noopener noreferrer">{w.name}</a></h2>
-          <p>{w.text}</p>
+      {!projects.length && <p>Nothing is published here yet.</p>}
+      {projects.map((p) => (
+        <article key={p.id}>
+          <h2><a href={p.url} target="_blank" rel="noopener noreferrer">{p.title}</a></h2>
+          <p>{p.description}</p>
         </article>
       ))}
     </section>
