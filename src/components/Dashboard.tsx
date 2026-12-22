@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getApi, type Activity, type ApiStatus, type Overview } from "@/lib/api";
+import { ApiError, getApi, type Activity, type ApiStatus, type Overview } from "@/lib/api";
 import { describeActivity, fmtBytes, fmtWhen } from "@/lib/format";
 import { Button, Notice, Skeleton } from "./ui";
 
@@ -9,14 +9,14 @@ export function Dashboard() {
   const [data, setData] = useState<Overview | null>(null);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [status, setStatus] = useState<ApiStatus | null | "down">(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const [hello, setHello] = useState("Welcome back");
 
   useEffect(() => {
     const c = new AbortController();
     const hour = new Date().getHours();
     setHello(hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
-    getApi().getOverview(c.signal).then(setData).catch(() => { if (!c.signal.aborted) setFailed(true); });
+    getApi().getOverview(c.signal).then(setData).catch((e) => { if (!c.signal.aborted) setFailed(e instanceof ApiError ? `${e.status || "no response"}: ${e.message}` : "unknown error"); });
     getApi().getActivity(c.signal).then(setActivity).catch(() => {});
     getApi().getStatus(c.signal).then(setStatus).catch(() => { if (!c.signal.aborted) setStatus("down"); });
     return () => c.abort();
@@ -39,7 +39,7 @@ export function Dashboard() {
       <Link className="btn" href="/homepage">Edit homepage</Link>
       <a className="btn" href="/" target="_blank" rel="noopener">View site ↗</a>
     </div>
-    {failed && <Notice>The overview could not load. Check that the latest API is deployed, then refresh.</Notice>}
+    {failed && <Notice>The overview could not load ({failed}).</Notice>}
     {!!data?.failed_logins_7d && <Notice>{data.failed_logins_7d} failed sign-in attempt{data.failed_logins_7d === 1 ? "" : "s"} in the last 7 days. <Link href="/settings">Review security</Link></Notice>}
     {!data && !failed && <Skeleton lines={5} />}
     {stats && <div className="stats">{stats.map((s) => <Link key={s.label} className="stat" href={s.href}><span>{s.label}</span><strong>{s.value}</strong><small>{s.note}</small></Link>)}</div>}

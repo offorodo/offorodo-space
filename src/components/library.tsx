@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { getApi, type HomepageConfig } from "@/lib/api";
+import { Shot } from "./Shot";
+import { IconButton, type IconName } from "./icons";
 
 export function Head({ title, onAdd }: { title: string; onAdd: () => void }) {
   return <div className="head"><h1>{title}</h1><button type="button" className="add" onClick={onAdd} aria-label={`Add to ${title}`}>+</button></div>;
@@ -55,13 +57,14 @@ export function Search({ value, onChange }: { value: string; onChange: (v: strin
 
 export const matches = (query: string, ...values: string[]) => values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
 
-export function CopyButton({ text, label }: { text: string; label: string }) {
+export function CopyButton({ text, label, icon }: { text: string; label: string; icon?: IconName }) {
   const [state, setState] = useState("");
   async function copy() {
     try { await navigator.clipboard.writeText(text); setState("Copied"); }
     catch { setState("Copy failed"); }
     window.setTimeout(() => setState(""), 1500);
   }
+  if (icon) return <IconButton icon={state === "Copied" ? "check" : icon} label={state || label} onClick={() => void copy()} />;
   return <button type="button" onClick={() => void copy()} aria-live="polite">{state || label}</button>;
 }
 
@@ -83,16 +86,16 @@ function thumbnail(url: string) {
 }
 
 export function Card({ url, title, sub, image, children }: { url: string; title: string; sub: string; image?: string | null; children: ReactNode }) {
-  const [src, setSrc] = useState(image ?? "");
+  const [found, setFound] = useState("");
   useEffect(() => {
     let live = true;
-    setSrc(image ?? "");
-    if (!image) void thumbnail(url).then((found) => { if (live) setSrc(found); });
+    setFound("");
+    if (!image) void thumbnail(url).then((next) => { if (live) setFound(next); });
     return () => { live = false; };
   }, [url, image]);
   return <li className="tile">
     <a className="tile-main" href={url} target="_blank" rel="noopener noreferrer">
-      <span className="tile-shot">{src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setSrc("")} /> : <b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>}</span>
+      <span className="tile-shot"><Shot url={url} image={image || found} fallback={<b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>} /></span>
       <strong>{title}</strong>
       <span className="muted">{sub}</span>
     </a>

@@ -1,0 +1,22 @@
+const PATHS = {
+  preview: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
+  code: "M8 7l-5 5 5 5M16 7l5 5-5 5",
+  check: "M5 13l4 4L19 7",
+  edit: "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",
+  left: "M19 12H5M11 6l-6 6 6 6",
+  right: "M5 12h14M13 6l6 6-6 6",
+  home: "M3 11l9-7 9 7M5 10v10h14V10M12 13v5M9.5 15.5h5",
+  homeOff: "M3 11l9-7 9 7M5 10v10h14V10M9.5 15.5h5",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+};
+export type IconName = keyof typeof PATHS;
+
+export const Icon = ({ name }: { name: IconName }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>;
+
+/** Icon-only button; the label is read by screen readers and shown as a tooltip. */
+export const IconButton = ({ icon, label, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; label: string }) =>
+  <button type="button" {...p} title={label} aria-label={label}><Icon name={icon} /></button>;

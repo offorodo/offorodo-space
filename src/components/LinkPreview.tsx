@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Shot } from "./Shot";
 
 export type Meta = { title: string; description: string; image: string };
 
@@ -28,9 +29,11 @@ export function LinkPreview({ url, onMeta }: { url: string; onMeta: (next: Meta,
     return () => { clearTimeout(timer); c.abort(); };
   }, [url]);
 
-  if (!data) return status ? <p role="status" className="muted">{status}</p> : null;
+  if (!/^https?:\/\/[^\s/]+\.[^\s]{2,}/.test(url)) return null;
+  // wait until typing settles (status or details present) before asking for a screenshot
+  if (!data && !status) return null;
   return <figure className="preview">
-    {data.image && <img src={data.image} alt="" referrerPolicy="no-referrer" />}
-    <figcaption><strong>{data.title}</strong><span className="muted">{data.description}</span></figcaption>
+    <Shot url={url} image={data?.image} />
+    <figcaption>{data ? <><strong>{data.title}</strong><span className="muted">{data.description}</span></> : <span role="status" className="muted">{status}</span>}</figcaption>
   </figure>;
 }
