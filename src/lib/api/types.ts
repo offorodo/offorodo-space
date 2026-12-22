@@ -29,6 +29,10 @@ export interface DashboardData {
   jobs: { running: number; queued: number; failed: number } | null;
   backup: { status: "ok" | "stale" | "unknown"; lastSuccessAt: string | null };
 }
+export type LibraryItemType = "project" | "bookmark" | "note";
+export interface Collection { id:string; title:string; description:string; visibility:"private"|"unlisted"|"public"; sort_order:number; created_at:string; updated_at:string; }
+export interface CollectionItem { item_type:LibraryItemType; item_id:string; sort_order:number; created_at:string; item_title:string; }
+export interface CollectionDetail extends Collection { items:CollectionItem[]; }
 export interface Bookmark { id: string; title: string; url: string; description: string; tags_json: string; visibility: "private" | "unlisted" | "public"; category: string; sort_order: number; created_at: string; updated_at: string; }
 export type BookmarkInput = { title: string; url: string; description?: string; tags?: string[]; visibility?: "private" | "unlisted" | "public"; category?: string; sort_order?: number };
 export interface Project { id: string; title: string; description: string; url: string; repository_url: string | null; preview_url: string | null; category: string; tags_json: string; visibility: "private" | "unlisted" | "public"; sort_order: number; created_at: string; updated_at: string; }
@@ -39,6 +43,13 @@ export interface SpaceApi {
   login(username: string, password: string, signal?: AbortSignal): Promise<Session>;
   logout(signal?: AbortSignal): Promise<void>;
   getDashboard(signal?: AbortSignal): Promise<DashboardData>;
+  getCollections(signal?: AbortSignal): Promise<Collection[]>;
+  getCollection(id:string, signal?:AbortSignal):Promise<CollectionDetail>;
+  createCollection(input:{title:string;description?:string},signal?:AbortSignal):Promise<Collection>;
+  updateCollection(id:string,input:Partial<{title:string;description:string;visibility:"private"|"unlisted"|"public"}>,signal?:AbortSignal):Promise<Collection>;
+  deleteCollection(id:string,signal?:AbortSignal):Promise<void>;
+  addCollectionItem(id:string,item_type:LibraryItemType,item_id:string,signal?:AbortSignal):Promise<void>;
+  removeCollectionItem(id:string,item_type:LibraryItemType,item_id:string,signal?:AbortSignal):Promise<void>;
   getBookmarks(signal?: AbortSignal): Promise<Bookmark[]>;
   createBookmark(input: BookmarkInput, signal?: AbortSignal): Promise<Bookmark>;
   updateBookmark(id: string, input: Partial<BookmarkInput>, signal?: AbortSignal): Promise<Bookmark>;
