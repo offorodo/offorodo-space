@@ -55,6 +55,14 @@ export const realApi: SpaceApi = {
       backup: { status: "unknown", lastSuccessAt: null },
     };
   },
+  async getHomepageConfig(signal) {
+    const result = await apiFetch<Envelope<import("./types").HomepageConfig>>("/api/v1/homepage", { signal });
+    return result.data;
+  },
+  async updateHomepageConfig(input, signal) {
+    const result = await apiFetch<Envelope<import("./types").HomepageConfig>>("/api/v1/homepage", { method: "PATCH", headers: await csrf(signal), body: input, signal });
+    return result.data;
+  },
   async getCollections(signal) {
     const result = await apiFetch<Envelope<import("./types").Collection[]>>("/api/v1/collections", { signal });
     return result.data;
