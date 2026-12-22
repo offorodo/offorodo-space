@@ -16,6 +16,11 @@ async function fetchNotes(vaultId: string, signal?: AbortSignal) {
   }));
 }
 
+async function csrf(signal?: AbortSignal) {
+  if (!csrfToken) await realApi.getSession(signal);
+  return { "X-CSRF-Token": csrfToken };
+}
+
 export const realApi: SpaceApi = {
   async getStatus(signal) {
     return apiFetch("/api/v1/status", { signal });
@@ -56,7 +61,7 @@ export const realApi: SpaceApi = {
   },
   async createVault(name, signal) {
     const result = await apiFetch<Envelope<{ id: string; name: string }>>("/api/v1/vaults", {
-      method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: { name }, signal,
+      method: "POST", headers: await csrf(signal), body: { name }, signal,
     });
     return result.data;
   },
@@ -66,7 +71,7 @@ export const realApi: SpaceApi = {
   async createNote(vaultId, title, content, signal) {
     const result = await apiFetch<Envelope<{ id: string; path: string; content: string }>>(
       `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes`,
-      { method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: { path: `/${title.toLowerCase().endsWith(".md") ? title : `${title}.md`}`, content }, signal },
+      { method: "POST", headers: await csrf(signal), body: { path: `/${title.toLowerCase().endsWith(".md") ? title : `${title}.md`}`, content }, signal },
     );
     return result.data;
   },

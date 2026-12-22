@@ -27,7 +27,7 @@ Scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
 ## Not implemented yet
 
-Public homepage/content publishing, password-protected visitor pages, project and gallery management, file uploads/storage, note editing/deletion, full settings, worker jobs and backups. The old mock adapter remains only as development reference; production now uses the real adapter.
+Public homepage/content publishing, password-protected visitor pages, project and gallery management, file uploads/storage, note editing/deletion, full settings, worker jobs and backups. The mock adapter has been removed.
 
 ## Deployment order
 
@@ -35,3 +35,7 @@ Public homepage/content publishing, password-protected visitor pages, project an
 2. Apply D1 migrations in order and configure `PASSWORD_PEPPER` and `ALLOWED_ORIGINS` on the Worker.
 3. Create the owner using the API repository's local bootstrap script and explicitly apply its SQL.
 4. Set `API_ORIGIN` in Vercel to the deployed Worker origin, then deploy this frontend branch.
+
+## Notes
+
+Notes support vaults, search, Markdown preview, and `.md` import/export (done in the browser). Editing, deleting, publishing, public pages, projects, gallery, files and backups need API endpoints that do not exist yet. Deployment configuration is unchanged.
