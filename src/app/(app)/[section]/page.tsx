@@ -3,6 +3,7 @@ import { NAV } from "@/lib/nav";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { NotesPanel } from "@/components/NotesPanel";
 import { ProjectsPanel } from "@/components/ProjectsPanel";
+import { BookmarksPanel } from "@/components/BookmarksPanel";
 
 const sections = NAV.filter((n) => n.href !== "/dashboard");
 export const dynamicParams = false;
@@ -17,5 +18,6 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (section === "notes") return <NotesPanel />;
   if (section === "settings") return <SettingsPanel />;
   if (section === "projects") return <ProjectsPanel />;
+  if (section === "bookmarks") return <BookmarksPanel />;
   return <><h1>{item.label}</h1><p className="muted">Not available yet: the Offorodo Space API has no endpoints for this section.</p></>;
 }
