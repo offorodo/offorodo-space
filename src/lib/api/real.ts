@@ -29,4 +29,27 @@ export const realApi: SpaceApi = {
     const result = await apiFetch<Envelope<DashboardData>>("/api/v1/dashboard", { signal });
     return result.data;
   },
+  async getVaults(signal) {
+    const result = await apiFetch<Envelope<{ id: string; name: string }[]>>("/api/v1/vaults", { signal });
+    return result.data;
+  },
+  async createVault(name, signal) {
+    const result = await apiFetch<Envelope<{ id: string; name: string }>>("/api/v1/vaults", {
+      method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: { name }, signal,
+    });
+    return result.data;
+  },
+  async getNotes(vaultId, signal) {
+    const result = await apiFetch<Envelope<{ id: string; name: string; content: string; updated_at: string }[]>>(
+      `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes`, { signal },
+    );
+    return result.data;
+  },
+  async createNote(vaultId, title, content, signal) {
+    const result = await apiFetch<Envelope<{ id: string; name: string; content: string }>>(
+      `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes`,
+      { method: "POST", headers: { "X-CSRF-Token": csrfToken }, body: { title, content }, signal },
+    );
+    return result.data;
+  },
 };
