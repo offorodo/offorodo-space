@@ -39,6 +39,27 @@ export function NotesPanel() {
   }, [vaultId]);
 
   const open = notes.find((n) => n.id === openId);
+  const [edit, setEdit] = useState<{ id: string; content: string } | null>(null);
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!edit) return;
+    setBusy(true); setError("");
+    try {
+      await getApi().updateNote(edit.id, edit.content);
+      setNotes((old) => old.map((n) => n.id === edit.id ? { ...n, content: edit.content, updated_at: new Date().toISOString() } : n));
+      setEdit(null);
+    } catch { setError("Could not save your changes."); }
+    finally { setBusy(false); }
+  }
+  async function remove(note: Note) {
+    if (!window.confirm(`Delete “${note.name.replace(/\.md$/i, "")}”?`)) return;
+    setError("");
+    try {
+      await getApi().deleteNote(note.id);
+      setNotes((old) => old.filter((n) => n.id !== note.id));
+      if (openId === note.id) setOpenId("");
+    } catch { setError("Could not delete this note."); }
+  }
   function download(note: Note) {
     const url = URL.createObjectURL(new Blob([note.content], { type: "text/markdown" }));
     Object.assign(document.createElement("a"), { href: url, download: note.name }).click();
@@ -99,10 +120,18 @@ export function NotesPanel() {
       <ul className="list">
         {notes.filter(x => matches(query, x.name, x.content)).map(note => <Row key={note.id} title={note.name.replace(/\.md$/i, "")} sub={new Date(note.updated_at).toLocaleDateString()} onOpen={() => setOpenId(note.id)}>
           <CopyButton text={note.content} label="Copy text" />
+          <button onClick={() => setEdit({ id: note.id, content: note.content })}>Edit</button>
           <button onClick={() => download(note)}>Export</button>
+          <button className="danger" onClick={() => void remove(note)}>Delete</button>
         </Row>)}
       </ul>
       {!notes.length && <p className="muted">No notes yet. Press + to add one.</p>}
+      {edit && <Modal title="Edit note" onClose={() => setEdit(null)}>
+        <form onSubmit={saveEdit}>{error && <Notice>{error}</Notice>}
+          <textarea className="input" aria-label="Content" rows={12} autoFocus value={edit.content} onChange={(e) => setEdit({ ...edit, content: e.target.value })} />
+          <div className="dialog-actions"><Button primary type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</Button></div>
+        </form>
+      </Modal>}
       {adding && <Modal title="New note" onClose={() => setAdding(false)}>
             <form onSubmit={saveNote}>{error && <Notice>{error}</Notice>}
         <label className="muted">Import .md <input type="file" accept=".md,text/markdown" onChange={(e) => importFile(e.target)} /></label>

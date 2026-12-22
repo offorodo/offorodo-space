@@ -131,6 +131,12 @@ export const realApi: SpaceApi = {
   async getNotes(vaultId, signal) {
     return fetchNotes(vaultId, signal);
   },
+  async updateNote(id, content, signal) {
+    await apiFetch(`/api/v1/notes/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(signal), body: { content }, signal });
+  },
+  async deleteNote(id, signal) {
+    await apiFetch<void>(`/api/v1/notes/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });
+  },
   async createNote(vaultId, title, content, signal) {
     const result = await apiFetch<Envelope<{ id: string; path: string; content: string }>>(
       `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes`,
