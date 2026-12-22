@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
-import { Head, Modal, Row, useHomepage, Search, matches, ErrorNote, CopyButton } from "./library";
+import { Head, Modal, Card, useHomepage, Search, matches, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
@@ -69,13 +69,13 @@ export function BookmarksPanel() {
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}
     {ordered.length > 5 && <Search value={query} onChange={setQuery} />}
-    <ul className="list">
-      {ordered.filter(x => matches(query, x.title, x.url, x.category, x.description, x.tags_json)).map(item => <Row key={item.id} title={item.title} sub={item.url} onOpen={() => window.open(item.url, "_blank", "noopener,noreferrer")}>
+    <ul className="tiles">
+      {ordered.filter(x => matches(query, x.title, x.url, x.category, x.description, x.tags_json)).map(item => <Card key={item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
         <CopyButton text={item.url} label="Copy link" />
         <button onClick={() => edit(item)}>Edit</button>
         <button onClick={() => void publish(item)}>{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>
         <button className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>
-      </Row>)}
+      </Card>)}
     </ul>
     {!ordered.length && !error && <p className="muted">No bookmarks yet. Press + to add one.</p>}
     {(adding || editing) && <Modal title={editing ? "Edit bookmark" : "New bookmark"} onClose={reset}>

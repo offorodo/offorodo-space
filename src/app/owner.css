@@ -114,3 +114,18 @@ body:has(.shell,.center){--bg:#faf7f0;--surface:#fffdf8;--soft:#f1ece1;--fg:#1f1
 /* Search and errors */
 .shell input.find{margin-bottom:8px;border-radius:99px}
 .notice .btn{margin-left:12px}
+/* Preview cards */
+.tiles{list-style:none;margin:8px 0 24px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:24px}
+.tile{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--surface);transition:transform .25s,box-shadow .25s}
+.tile:hover,.tile:focus-within{transform:translateY(-4px);box-shadow:var(--shadow)}
+.tile-main{display:grid;gap:4px;padding-bottom:12px;text-decoration:none}
+.tile-main>strong,.tile-main>.muted{padding:0 16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tile-main>strong{margin-top:10px;font:20px var(--serif)}
+.tile-main>.muted{font-size:13px}
+.tile-shot{display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;background:var(--soft)}
+.tile-shot img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.tile:hover img{transform:scale(1.04)}
+.tile-shot b{font:italic 48px var(--serif);color:var(--muted)}
+.shell .tile button{border:0;background:none;font:inherit;cursor:pointer}
+.tile .item-actions{margin-top:auto;padding:6px 8px;border-top:1px solid var(--line)}
+.tile:hover .item-actions,.tile:focus-within .item-actions{opacity:1}

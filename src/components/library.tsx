@@ -64,3 +64,34 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 export function ErrorNote({ text }: { text: string }) {
   return <div role="alert" className="notice">{text}{text.startsWith("Could not load") && <button type="button" className="btn" onClick={() => window.location.reload()}>Try again</button>}</div>;
 }
+
+const thumbs = new Map<string, Promise<string>>();
+function thumbnail(url: string) {
+  let found = thumbs.get(url);
+  if (!found) {
+    found = fetch(`/link-preview?url=${encodeURIComponent(url)}`)
+      .then((res) => (res.ok ? res.json() : { image: "" }))
+      .then((data: { image?: string }) => data.image ?? "")
+      .catch(() => "");
+    thumbs.set(url, found);
+  }
+  return found;
+}
+
+export function Card({ url, title, sub, image, children }: { url: string; title: string; sub: string; image?: string | null; children: ReactNode }) {
+  const [src, setSrc] = useState(image ?? "");
+  useEffect(() => {
+    let live = true;
+    setSrc(image ?? "");
+    if (!image) void thumbnail(url).then((found) => { if (live) setSrc(found); });
+    return () => { live = false; };
+  }, [url, image]);
+  return <li className="tile">
+    <a className="tile-main" href={url} target="_blank" rel="noopener noreferrer">
+      <span className="tile-shot">{src ? <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setSrc("")} /> : <b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>}</span>
+      <strong>{title}</strong>
+      <span className="muted">{sub}</span>
+    </a>
+    <div className="item-actions">{children}</div>
+  </li>;
+}
