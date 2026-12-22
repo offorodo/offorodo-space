@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./owner.css";
 
 export const metadata: Metadata = { title: "Offorodo Space", description: "Your private space.", robots: { index: false, follow: false } };
 

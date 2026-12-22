@@ -82,7 +82,7 @@ export function NotesPanel() {
     </section> : <>
       <div style={{ margin: "18px 0" }}>
         <label htmlFor="vault-select" className="muted">Vault</label>
-        <select id="vault-select" value={vaultId} onChange={(e) => setVaultId(e.target.value)} style={{ display: "block", padding: 10, marginTop: 6, minWidth: 220 }}>
+        <select id="vault-select" value={vaultId} onChange={(e) => setVaultId(e.target.value)}>
           {vaults.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
         </select>
       </div>
@@ -95,7 +95,7 @@ export function NotesPanel() {
         <label className="muted">Import .md <input type="file" accept=".md,text/markdown" onChange={(e) => importFile(e.target)} /></label>
         <Field id="note-title" label="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
         <label htmlFor="note-content" className="muted" style={{ display: "block", margin: "14px 0 6px" }}>Content</label>
-        <textarea id="note-content" value={content} onChange={(e) => setContent(e.target.value)} rows={7} placeholder="Write something…" style={{ width: "100%", padding: 12, borderRadius: 8, border: "1px solid var(--border, #ccc)", font: "inherit" }} />
+        <textarea id="note-content" value={content} onChange={(e) => setContent(e.target.value)} rows={7} placeholder="Write something…" className="input" />
         <div style={{ marginTop: 12 }}><Button primary type="submit" disabled={busy || !title.trim()}>{busy ? "Saving…" : "Save note"}</Button></div>
       </form>
       <section className="card" style={{ maxWidth: 900 }}>

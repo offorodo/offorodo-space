@@ -28,7 +28,7 @@ export function Dashboard() {
       <h1>Welcome back</h1>
       <p className="muted">Here is what is in your space.</p>
       {data.source === "mock" && <Notice>Sample data. These numbers are placeholders, not your real content.</Notice>}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "16px 0 0" }}>
+      <div className="quick">
         {["New note", "Upload file", "Add bookmark", "Add task"].map((a) => <Button key={a} disabled title="Available when this module is built">{a}</Button>)}
       </div>
       <div className="grid">
