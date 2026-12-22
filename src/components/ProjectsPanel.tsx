@@ -81,7 +81,7 @@ export function ProjectsPanel() {
       <Field id="project-category" label="Category" value={draft.category ?? "Other"} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
       <Field id="project-tags" label="Tags (comma separated)" value={tagsText} onChange={(e) => setTagsText(e.target.value)} />
       <label className="field"><span>Description</span><textarea className="input" rows={3} maxLength={2000} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
-      <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as ProjectInput["visibility"] }}><option value="private">Private — only me</option><option value="unlisted">Unlisted — direct link only</option><option value="public">Public — eligible for homepage</option></select></label>
+      <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as ProjectInput["visibility"] })}><option value="private">Private — only me</option><option value="unlisted">Unlisted — direct link only</option><option value="public">Public — eligible for homepage</option></select></label>
       <div style={{ display: "flex", gap: 8, marginTop: 14 }}><Button primary type="submit" disabled={busy || !draft.title?.trim() || !draft.url?.trim()}>{busy ? "Saving…" : editing ? "Save changes" : "Add project"}</Button>{editing && <Button type="button" onClick={reset}>Cancel</Button>}</div>
     </form>
     <div className="project-grid">
