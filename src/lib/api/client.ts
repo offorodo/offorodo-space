@@ -27,11 +27,12 @@ export async function apiFetch<T>(path: string, init: { method?: string; body?: 
       throw new ApiError("network", "Could not reach the server.");
     }
     if (res.ok) return (await res.json()) as T;
-    const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
     const msg = body?.error?.message ?? res.statusText;
-    if (res.status === 401) throw new ApiError("unauthorized", msg, 401);
-    if (res.status === 501) throw new ApiError("not_implemented", msg, 501);
-    throw new ApiError(res.status >= 500 ? "server" : "client", msg, res.status);
+    const code = body?.error?.code ?? "";
+    if (res.status === 401) throw new ApiError("unauthorized", msg, 401, code);
+    if (res.status === 501) throw new ApiError("not_implemented", msg, 501, code);
+    throw new ApiError(res.status >= 500 ? "server" : "client", msg, res.status, code);
   } finally {
     clearTimeout(timer);
     init.signal?.removeEventListener("abort", onAbort);

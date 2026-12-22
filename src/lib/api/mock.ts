@@ -11,7 +11,11 @@ export const mockApi: SpaceApi = {
   getStatus: (signal) => apiFetch("/api/v1/status", { signal }), // real, verified endpoint
   async getSession(): Promise<Session> {
     if (!previewOn()) throw new ApiError("unauthorized", "Sign-in is not available until the API supports it.", 401);
-    return { user: { id: "dev", displayName: "Preview" }, expiresAt: ahead(day) };
+    return {
+      session: { id: "dev", expires_at: ahead(day), created_at: ago(0) },
+      user: { id: "dev", username: "Preview", role: "owner" },
+      csrf_token: "preview-only",
+    };
   },
   async login() {
     throw new ApiError("not_implemented", "Sign-in is not available yet: the API has no authentication endpoint.", 501);

@@ -2,7 +2,7 @@ export type DataSource = "api" | "mock";
 export type ApiErrorKind = "unauthorized" | "server" | "network" | "client" | "not_implemented";
 
 export class ApiError extends Error {
-  constructor(public kind: ApiErrorKind, message: string, public status = 0) {
+  constructor(public kind: ApiErrorKind, message: string, public status = 0, public code = "") {
     super(message);
     this.name = "ApiError";
   }
@@ -11,8 +11,13 @@ export class ApiError extends Error {
 /** Verified against offorodo-space-api: GET /api/v1/status */
 export interface ApiStatus { ok: boolean; api: string; database: "connected" | "unavailable" }
 
-/** PROPOSED (not implemented by the API yet). See docs/api-contract.md */
-export interface Session { user: { id: string; displayName: string }; expiresAt: string }
+/** Contract 1.0.0 `SessionResponse.data`. Not implemented by the API yet. */
+export interface Session {
+  session: { id: string; expires_at: string; created_at: string };
+  user: { id: string; username: string; role: "owner" };
+  csrf_token: string;
+}
+/** PROPOSED: the dashboard is not part of the contract. */
 export interface DashboardData {
   source: DataSource;
   notes: { total: number; updatedThisWeek: number };
