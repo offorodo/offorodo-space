@@ -1,35 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 
-// Free screenshot service. It receives the link, so links that may carry a secret are never sent.
-function screenshot(url: string) {
-  try {
-    const u = new URL(url);
-    if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.search || u.hash || !u.hostname.includes(".")) return "";
-    return `https://s.wordpress.com/mshots/v1/${encodeURIComponent(u.href)}?w=800&h=450`;
-  } catch { return ""; }
-}
-
-/** The given image if it loads, otherwise a screenshot of the page, otherwise the fallback. */
-export function Shot({ url, image, fallback = null }: { url: string; image?: string | null; fallback?: React.ReactNode }) {
+/** The page's preview image; without one, a scaled-down live view of the page if it allows framing. */
+export function Shot({ url, image, frameable, fallback = null }: { url: string; image?: string | null; frameable?: boolean; fallback?: React.ReactNode }) {
   const [broken, setBroken] = useState(false);
-  const [tries, setTries] = useState(0);
-  const [pending, setPending] = useState(false);
   useEffect(() => { setBroken(false); }, [image]);
-  useEffect(() => { setTries(0); setPending(false); }, [url]);
-  const shot = screenshot(url);
-  const own = image && !broken ? image : "";
-  const src = own || (shot && tries < 6 ? `${shot}&try=${tries}` : "");
-
-  // The service answers with a 400x300 placeholder while it is still rendering, so ask again.
-  useEffect(() => {
-    if (!pending) return;
-    const timer = window.setTimeout(() => { setPending(false); setTries((n) => n + 1); }, 4000);
-    return () => window.clearTimeout(timer);
-  }, [pending]);
-
-  if (!src) return <>{fallback}</>;
-  return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer"
-    onLoad={(e) => { if (!own && e.currentTarget.naturalWidth === 400) setPending(true); }}
-    onError={() => (own ? setBroken(true) : setTries(6))} />;
+  if (image && !broken) return <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
+  // never frame our own origin: the sandbox would not contain it
+  if (!frameable || typeof window === "undefined" || url.startsWith(window.location.origin)) return <>{fallback}</>;
+  return <span className="live" aria-hidden="true"><iframe src={url} title="" tabIndex={-1} loading="lazy" scrolling="no" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" /></span>;
 }

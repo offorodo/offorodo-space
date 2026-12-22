@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Shot } from "./Shot";
 
-export type Meta = { title: string; description: string; image: string };
+export type Meta = { title: string; description: string; image: string; frameable?: boolean };
 
 /** Fetches page details for a link. `onMeta` also receives the previous result so typed values are kept. */
 export function LinkPreview({ url, onMeta }: { url: string; onMeta: (next: Meta, previous?: Meta) => void }) {
@@ -33,7 +33,7 @@ export function LinkPreview({ url, onMeta }: { url: string; onMeta: (next: Meta,
   // wait until typing settles (status or details present) before asking for a screenshot
   if (!data && !status) return null;
   return <figure className="preview">
-    <Shot url={url} image={data?.image} />
+    {data && <div className="preview-shot"><Shot url={url} image={data.image} frameable={data.frameable} fallback={<span className="muted">This site has no preview image and does not allow embedding.</span>} /></div>}
     <figcaption>{data ? <><strong>{data.title}</strong><span className="muted">{data.description}</span></> : <span role="status" className="muted">{status}</span>}</figcaption>
   </figure>;
 }
