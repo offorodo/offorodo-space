@@ -9,7 +9,9 @@ type Project = { id:string; title:string; description:string; url:string; catego
 type Bookmark = { id:string; title:string; description:string; url:string; category:string };
 type Collection = { id:string; title:string; description:string };
 
-const fallback: Config = { title:"A place for things worth keeping", description:"Projects, notes, photographs and ideas, gathered with care.", show_projects:true, show_bookmarks:false, show_collections:false };\n\nfunction curated<T extends {id:string}>(items:T[], ids?:string[]) { return ids ? ids.map(id=>items.find(item=>item.id===id)).filter((item):item is T=>Boolean(item)) : items; }
+const fallback: Config = { title:"A place for things worth keeping", description:"Projects, notes, photographs and ideas, gathered with care.", show_projects:true, show_bookmarks:false, show_collections:false };
+
+function curated<T extends {id:string}>(items:T[], ids?:string[]) { return ids ? ids.map(id=>items.find(item=>item.id===id)).filter((item):item is T=>Boolean(item)) : items; }
 
 async function readData<T>(path:string):Promise<T[]> {
   const response = await fetch(path, { credentials:"include", cache:"no-store" });
