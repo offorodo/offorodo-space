@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, getApi, type Session } from "@/lib/api";
 import { NAV } from "@/lib/nav";
+import { QuickCapture } from "./QuickCapture";
 import { Button, Notice, Skeleton } from "./ui";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -31,6 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="shell">
       <aside className="side">
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
+        <QuickCapture />
         <nav className="nav" aria-label="Main">
           {NAV.map((n) => n.href.startsWith("https://")
             ? <a key={n.href} href={n.href}>{n.label}</a>
