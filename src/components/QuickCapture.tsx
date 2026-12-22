@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getApi } from "@/lib/api";
+import { LinkPreview } from "./LinkPreview";
 import type { BookmarkInput, ProjectInput } from "@/lib/api/types";
 
 type Kind = "note" | "bookmark" | "project";
@@ -67,8 +68,9 @@ export function QuickCapture() {
           {(["note","bookmark","project"] as Kind[]).map(value=><button type="button" key={value} onClick={()=>{setKind(value);setMessage("");}} className="button" aria-pressed={kind===value}>{value[0].toUpperCase()+value.slice(1)}</button>)}
         </div>
         <form onSubmit={save}>
+          {kind!=="note" && <label className="field"><span>{kind==="project"?"Project URL":"Website URL"}</span><input className="input" type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://" required autoFocus/></label>}
+          {kind!=="note" && <LinkPreview url={url} onMeta={(m,old)=>{setTitle(t=>!t||t===old?.title?m.title:t);setContent(c=>!c||c===old?.description?m.description:c);}}/>}
           <label className="field"><span>{kind==="project"?"Project name":"Title"}</span><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200} autoFocus/></label>
-          {kind!=="note" && <label className="field"><span>{kind==="project"?"Project URL":"Website URL"}</span><input className="input" type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://" required/></label>}
           {kind==="note" && <label className="field"><span>Save in</span><select className="input" value={vaultId} onChange={e=>setVaultId(e.target.value)}><option value="">Choose a vault</option>{vaults.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>}
           <label className="field"><span>{kind==="note"?"Content":"Description (optional)"}</span><textarea className="input" rows={4} value={content} onChange={e=>setContent(e.target.value)} maxLength={kind==="note"?524288:2000}/></label>
           {message && <p role="status" className="muted">{message}</p>}

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
 import { getApi } from "@/lib/api";
 import { Button, Field, Notice, Skeleton } from "./ui";
-import { Head, Modal, Row } from "./library";
+import { Head, Modal, Row, Search, matches, ErrorNote, CopyButton } from "./library";
 
 type Vault = { id: string; name: string };
 type Note = { id: string; name: string; content: string; updated_at: string };
@@ -18,6 +18,7 @@ export function NotesPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState("");
   const [adding, setAdding] = useState(false);
 
@@ -73,7 +74,8 @@ export function NotesPanel() {
   if (loading) return <><h1>Notes</h1><Skeleton lines={5} /></>;
   return <div>
     <Head title="Notes" onAdd={() => setAdding(true)} />
-    {error && <div role="alert"><Notice>{error}</Notice></div>}
+    {error && <ErrorNote text={error} />}
+    {notes.length > 5 && <Search value={query} onChange={setQuery} />}
     {!vaults.length ? <section className="card" style={{ maxWidth: 520, marginTop: 20 }}>
       <h2>Create your first vault</h2>
       <Field id="vault-name" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
@@ -95,8 +97,8 @@ export function NotesPanel() {
           <Button onClick={() => download(open)}>Export .md</Button> <Button onClick={() => setOpenId("")}>Close</Button>
         </article>}
       <ul className="list">
-        {notes.map(note => <Row key={note.id} title={note.name.replace(/\.md$/i, "")} sub={new Date(note.updated_at).toLocaleDateString()} onOpen={() => setOpenId(note.id)}>
-          <button onClick={() => void navigator.clipboard.writeText(note.content).catch(() => setError("Clipboard is unavailable."))}>Copy text</button>
+        {notes.filter(x => matches(query, x.name, x.content)).map(note => <Row key={note.id} title={note.name.replace(/\.md$/i, "")} sub={new Date(note.updated_at).toLocaleDateString()} onOpen={() => setOpenId(note.id)}>
+          <CopyButton text={note.content} label="Copy text" />
           <button onClick={() => download(note)}>Export</button>
         </Row>)}
       </ul>

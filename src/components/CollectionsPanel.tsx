@@ -4,7 +4,7 @@ import { useEffect,useMemo,useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Collection,CollectionDetail,LibraryItemType } from "@/lib/api/types";
 import { Button,Field,Notice,Skeleton } from "./ui";
-import { Head, Modal, Row, useHomepage } from "./library";
+import { Head, Modal, Row, useHomepage, Search, matches, ErrorNote } from "./library";
 
 type Choice={type:LibraryItemType;id:string;title:string};
 export function CollectionsPanel(){
@@ -18,6 +18,7 @@ export function CollectionsPanel(){
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [query, setQuery] = useState("");
 
   const [adding,setAdding]=useState(false);
   const [editId,setEditId]=useState("");
@@ -92,9 +93,10 @@ export function CollectionsPanel(){
   if(loading)return <><h1>Collections</h1><Skeleton lines={5}/></>;
   return <section>
     <Head title="Collections" onAdd={()=>{close();setAdding(true);}} />
-    {error&&<div role="alert"><Notice>{error}</Notice></div>}
+    {error && <ErrorNote text={error} />}
+    {collections.length > 5 && <Search value={query} onChange={setQuery} />}
     <ul className="list">
-      {collections.map(item=><Row key={item.id} title={item.title} sub={item.description} onOpen={()=>setSelected(item.id)}>
+      {collections.filter(x => matches(query, x.title, x.description)).map(item=><Row key={item.id} title={item.title} sub={item.description} onOpen={()=>setSelected(item.id)}>
         <button onClick={()=>{setEditId(item.id);setNewTitle(item.title);setNewDescription(item.description);}}>Edit</button>
         <button onClick={()=>void publish(item)}>{home.has(item.id)?"Remove from homepage":"Add to homepage"}</button>
         <button className="danger" disabled={busy} onClick={()=>void removeCollection(item.id)}>Delete</button>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Project, ProjectInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
-import { Head, Modal, Row, useHomepage } from "./library";
+import { Head, Modal, Row, useHomepage, Search, matches, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
 
 const empty: ProjectInput = { title: "", description: "", url: "", repository_url: "", preview_url: "", category: "Other", tags: [], visibility: "private" };
@@ -17,6 +17,7 @@ export function ProjectsPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
 
   async function refresh() {
     setProjects(await getApi().getProjects());
@@ -67,10 +68,6 @@ export function ProjectsPanel() {
     finally { setBusy(false); }
   }
 
-  async function copy(url: string) {
-    try { await navigator.clipboard.writeText(url); }
-    catch { setError("Clipboard access was unavailable. You can copy the URL from the project editor."); }
-  }
 
   async function publish(project: Project) {
     if (!home.has(project.id) && project.visibility !== "public") {
@@ -87,11 +84,12 @@ export function ProjectsPanel() {
 
   return <section>
     <Head title="Projects" onAdd={() => { reset(); setAdding(true); }} />
-    {error && <div role="alert"><Notice>{error}</Notice></div>}
+    {error && <ErrorNote text={error} />}
+    {ordered.length > 5 && <Search value={query} onChange={setQuery} />}
     <ul className="list">
-      {ordered.map(project => <Row key={project.id} title={project.title} sub={project.url} onOpen={() => window.open(project.url, "_blank", "noopener,noreferrer")}>
-        <button onClick={() => void copy(project.url)}>Copy link</button>
-        {project.repository_url && <button onClick={() => void copy(project.repository_url!)}>Copy repo</button>}
+      {ordered.filter(x => matches(query, x.title, x.url, x.category, x.description, x.tags_json)).map(project => <Row key={project.id} title={project.title} sub={project.url} onOpen={() => window.open(project.url, "_blank", "noopener,noreferrer")}>
+        <CopyButton text={project.url} label="Copy link" />
+        {project.repository_url && <CopyButton text={project.repository_url} label="Copy repo" />}
         <button onClick={() => startEdit(project)}>Edit</button>
         <button onClick={() => void publish(project)}>{home.has(project.id) ? "Remove from homepage" : "Add to homepage"}</button>
         <button className="danger" disabled={busy} onClick={() => void remove(project)}>Delete</button>

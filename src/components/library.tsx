@@ -44,3 +44,23 @@ export function useHomepage(kind: Kind, onError: (message: string) => void) {
   }
   return { has, toggle };
 }
+
+export function Search({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return <input type="search" className="input find" aria-label="Search" placeholder="Search" value={value} onChange={(e) => onChange(e.target.value)} />;
+}
+
+export const matches = (query: string, ...values: string[]) => values.join(" ").toLowerCase().includes(query.trim().toLowerCase());
+
+export function CopyButton({ text, label }: { text: string; label: string }) {
+  const [state, setState] = useState("");
+  async function copy() {
+    try { await navigator.clipboard.writeText(text); setState("Copied"); }
+    catch { setState("Copy failed"); }
+    window.setTimeout(() => setState(""), 1500);
+  }
+  return <button type="button" onClick={() => void copy()} aria-live="polite">{state || label}</button>;
+}
+
+export function ErrorNote({ text }: { text: string }) {
+  return <div role="alert" className="notice">{text}{text.startsWith("Could not load") && <button type="button" className="btn" onClick={() => window.location.reload()}>Try again</button>}</div>;
+}

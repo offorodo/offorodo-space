@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
-import { Head, Modal, Row, useHomepage } from "./library";
+import { Head, Modal, Row, useHomepage, Search, matches, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
@@ -17,6 +17,7 @@ export function BookmarksPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const home = useHomepage("bookmark", setError);
 
@@ -53,10 +54,6 @@ export function BookmarksPanel() {
     catch { setError("Could not remove this bookmark."); }
     finally { setBusy(false); }
   }
-  async function copy(value:string) {
-    try { await navigator.clipboard.writeText(value); }
-    catch { setError("Clipboard access is unavailable in this browser."); }
-  }
   async function publish(item: Bookmark) {
     if (!home.has(item.id) && item.visibility !== "public") {
       if (!window.confirm(`Make “${item.title}” public and show it on your homepage?`)) return;
@@ -70,10 +67,11 @@ export function BookmarksPanel() {
   if (loading) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
   return <section>
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
-    {error && <div role="alert"><Notice>{error}</Notice></div>}
+    {error && <ErrorNote text={error} />}
+    {ordered.length > 5 && <Search value={query} onChange={setQuery} />}
     <ul className="list">
-      {ordered.map(item => <Row key={item.id} title={item.title} sub={item.url} onOpen={() => window.open(item.url, "_blank", "noopener,noreferrer")}>
-        <button onClick={() => void copy(item.url)}>Copy link</button>
+      {ordered.filter(x => matches(query, x.title, x.url, x.category, x.description, x.tags_json)).map(item => <Row key={item.id} title={item.title} sub={item.url} onOpen={() => window.open(item.url, "_blank", "noopener,noreferrer")}>
+        <CopyButton text={item.url} label="Copy link" />
         <button onClick={() => edit(item)}>Edit</button>
         <button onClick={() => void publish(item)}>{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>
         <button className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>
