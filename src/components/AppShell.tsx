@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="shell">
       <aside className="side">
-        <div className="brand">Offorodo Space</div>
+        <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
         <nav className="nav" aria-label="Main">
           {NAV.map((n) => n.href.startsWith("https://")
             ? <a key={n.href} href={n.href}>{n.label}</a>
