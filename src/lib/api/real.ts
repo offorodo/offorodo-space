@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { DashboardData, Project, ProjectInput, Session, SpaceApi } from "./types";
+import type { Bookmark, BookmarkInput, DashboardData, Project, ProjectInput, Session, SpaceApi } from "./types";
 
 type Envelope<T> = { data: T };
 type NoteSummary = { id: string; path: string; updated_at: string };
@@ -54,6 +54,21 @@ export const realApi: SpaceApi = {
       bookmarks: [], tasksDue: [], storage: null, activity: [], jobs: null,
       backup: { status: "unknown", lastSuccessAt: null },
     };
+  },
+  async getBookmarks(signal): Promise<Bookmark[]> {
+    const result = await apiFetch<Envelope<Bookmark[]>>("/api/v1/bookmarks", { signal });
+    return result.data;
+  },
+  async createBookmark(input: BookmarkInput, signal) {
+    const result = await apiFetch<Envelope<Bookmark>>("/api/v1/bookmarks", { method: "POST", headers: await csrf(signal), body: input, signal });
+    return result.data;
+  },
+  async updateBookmark(id, input, signal) {
+    const result = await apiFetch<Envelope<Bookmark>>(`/api/v1/bookmarks/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(signal), body: input, signal });
+    return result.data;
+  },
+  async deleteBookmark(id, signal) {
+    await apiFetch<void>(`/api/v1/bookmarks/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });
   },
   async getProjects(signal): Promise<Project[]> {
     const result = await apiFetch<Envelope<Project[]>>("/api/v1/projects", { signal });
