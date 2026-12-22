@@ -3,8 +3,9 @@
 Next.js + TypeScript frontend for the private Offorodo Space. Talks only to `offorodo-space-api`; never to D1 or Telegram.
 
 ## Setup
+Requires Node 22.19 or newer. Install with `npm ci`.
 ```bash
-npm install
+npm ci
 cp .env.example .env.local
 npm run dev
 ```
