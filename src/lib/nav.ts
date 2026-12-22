@@ -1,7 +1,7 @@
 export const NAV = [
   { href: "/dashboard", label: "Overview" },
   { href: "/pages", label: "Pages" },
-  { href: "/notes", label: "Notes" },
+  { href: "https://papyra-bc48.onrender.com/", label: "Notes" },
   { href: "/projects", label: "Projects" },
   { href: "/gallery", label: "Gallery" },
   { href: "/files", label: "Files" },
