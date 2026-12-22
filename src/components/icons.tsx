@@ -1,4 +1,5 @@
 const PATHS = {
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   preview: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
   link: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
   code: "M8 7l-5 5 5 5M16 7l5 5-5 5",
@@ -20,3 +21,12 @@ export const Icon = ({ name }: { name: IconName }) => <svg className="icon" view
 /** Icon-only button; the label is read by screen readers and shown as a tooltip. */
 export const IconButton = ({ icon, label, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; label: string }) =>
   <button type="button" {...p} title={label} aria-label={label}><Icon name={icon} /></button>;
+
+/** The less common actions, listed by name behind a single button. */
+export const More = ({ children }: { children: React.ReactNode }) => <details className="more"
+  onClick={(e) => { if ((e.target as HTMLElement).closest(".menu button")) e.currentTarget.open = false; }}
+  onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.open = false; }}
+  onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
+  <summary title="More actions" aria-label="More actions"><Icon name="more" /></summary>
+  <div className="menu" onMouseDown={(e) => e.preventDefault()}>{children}</div>
+</details>;
