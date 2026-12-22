@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Project, ProjectInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
+import { Head, Modal, Row, useHomepage } from "./library";
 
 const empty: ProjectInput = { title: "", description: "", url: "", repository_url: "", preview_url: "", category: "Other", tags: [], visibility: "private" };
 
@@ -30,7 +31,11 @@ export function ProjectsPanel() {
 
   const ordered = useMemo(() => [...projects].sort((a, b) => a.sort_order - b.sort_order || b.updated_at.localeCompare(a.updated_at)), [projects]);
 
+  const [adding, setAdding] = useState(false);
+  const home = useHomepage("project", setError);
+
   function reset() {
+    setAdding(false);
     setDraft(empty); setTagsText(""); setEditing(null);
   }
 
@@ -66,14 +71,34 @@ export function ProjectsPanel() {
     catch { setError("Clipboard access was unavailable. You can copy the URL from the project editor."); }
   }
 
+  async function publish(project: Project) {
+    if (!home.has(project.id) && project.visibility !== "public") {
+      if (!window.confirm(`Make “${project.title}” public and show it on your homepage?`)) return;
+      try {
+        await getApi().updateProject(project.id, { title: project.title, description: project.description, url: project.url, repository_url: project.repository_url, preview_url: project.preview_url, category: project.category, sort_order: project.sort_order, tags: JSON.parse(project.tags_json || "[]") as string[], visibility: "public" });
+        await refresh();
+      } catch { setError("Could not make this public."); return; }
+    }
+    await home.toggle(project.id);
+  }
+
   if (loading) return <><h1>Projects</h1><Skeleton lines={5} /></>;
 
-  return <section className="projects-page">
-    <h1>Projects</h1>
-    <p className="muted">Your private project library. Choose what, if anything, becomes public.</p>
+  return <section>
+    <Head title="Projects" onAdd={() => { reset(); setAdding(true); }} />
     {error && <div role="alert"><Notice>{error}</Notice></div>}
-    <form className="card" onSubmit={save} style={{ maxWidth: 760, margin: "20px 0 28px" }}>
-      <h2>{editing ? "Edit project" : "Add a project"}</h2>
+    <ul className="list">
+      {ordered.map(project => <Row key={project.id} title={project.title} sub={project.url} onOpen={() => window.open(project.url, "_blank", "noopener,noreferrer")}>
+        <button onClick={() => void copy(project.url)}>Copy link</button>
+        {project.repository_url && <button onClick={() => void copy(project.repository_url!)}>Copy repo</button>}
+        <button onClick={() => startEdit(project)}>Edit</button>
+        <button onClick={() => void publish(project)}>{home.has(project.id) ? "Remove from homepage" : "Add to homepage"}</button>
+        <button className="danger" disabled={busy} onClick={() => void remove(project)}>Delete</button>
+      </Row>)}
+    </ul>
+    {!ordered.length && !error && <p className="muted">No projects yet. Press + to add one.</p>}
+    {(adding || editing) && <Modal title={editing ? "Edit project" : "New project"} onClose={reset}>
+      <form onSubmit={save}>{error && <Notice>{error}</Notice>}
       <Field id="project-title" label="Project name" value={draft.title ?? ""} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required maxLength={160} />
       <Field id="project-url" label="Project URL" type="url" value={draft.url ?? ""} onChange={(e) => setDraft({ ...draft, url: e.target.value })} required placeholder="https://example.com" />
       <Field id="project-repository" label="Repository URL (optional)" type="url" value={draft.repository_url ?? ""} onChange={(e) => setDraft({ ...draft, repository_url: e.target.value })} />
@@ -84,17 +109,6 @@ export function ProjectsPanel() {
       <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as ProjectInput["visibility"] })}><option value="private">Private — only me</option><option value="unlisted">Unlisted — direct link only</option><option value="public">Public — eligible for homepage</option></select></label>
       <div style={{ display: "flex", gap: 8, marginTop: 14 }}><Button primary type="submit" disabled={busy || !draft.title?.trim() || !draft.url?.trim()}>{busy ? "Saving…" : editing ? "Save changes" : "Add project"}</Button>{editing && <Button type="button" onClick={reset}>Cancel</Button>}</div>
     </form>
-    <div className="project-grid">
-      {ordered.map((project) => <article className="project-card" key={project.id}>
-        <a className="project-preview" href={project.url} target="_blank" rel="noreferrer" aria-label={`Open ${project.title}`}>
-          {project.preview_url ? <img src={project.preview_url} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div className="preview-paper"><span className="preview-line short" /><span className="preview-line" /><span className="preview-line medium" /><span className="preview-highlight" /></div>}
-        </a>
-        <div className="project-info"><div><span className="project-kicker">{project.category}</span><h2>{project.title}</h2></div><span className="project-open">↗</span></div>
-        <p className="muted">{project.description || "No description yet."}</p>
-        <p className="muted" style={{ fontSize: 12 }}> {project.visibility === "public" ? "Public" : project.visibility === "unlisted" ? "Unlisted" : "Private"}{project.tags_json !== "[]" ? " · " + (JSON.parse(project.tags_json) as string[]).join(", ") : ""}</p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}><Button onClick={() => startEdit(project)}>Edit</Button><Button onClick={() => void copy(project.url)}>Copy link</Button>{project.repository_url && <Button onClick={() => void copy(project.repository_url!)}>Copy repo</Button>}<Button onClick={() => void remove(project)} disabled={busy}>Delete</Button></div>
-      </article>)}
-    </div>
-    {!ordered.length && <p className="muted">Your project library is empty. Add your first project above.</p>}
+    </Modal>}
   </section>;
 }

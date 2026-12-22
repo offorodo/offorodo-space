@@ -80,3 +80,19 @@ body:has(.shell,.center){--bg:#faf7f0;--surface:#fffdf8;--soft:#f1ece1;--fg:#1f1
   .side-foot{margin:0}
   .main{padding:32px 20px 64px}
 }
+/* Library lists */
+.head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+.shell .head h1{margin:0}
+.shell .head h1::after{display:none}
+.shell .add{width:40px;height:40px;flex:none;border:0;border-radius:50%;background:var(--fg);color:var(--bg);font-size:22px;line-height:1;cursor:pointer}
+.list{list-style:none;margin:0 0 24px;padding:0}
+.item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.shell .item button{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.item-main{display:grid;flex:1 1 220px;min-width:0;padding:0;text-align:left}
+.item-main span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.item-actions{display:flex;flex-wrap:wrap;gap:4px;opacity:0;transition:opacity .15s}
+.shell .item-actions button{padding:5px 10px;border-radius:8px;font-size:13px;color:var(--muted)}
+.shell .item-actions button:hover{background:var(--soft);color:var(--fg)}
+.shell .item-actions .danger:hover{color:var(--warn)}
+.item:hover .item-actions,.item:focus-within .item-actions{opacity:1}
+@media(hover:none){.item-actions{opacity:1}}

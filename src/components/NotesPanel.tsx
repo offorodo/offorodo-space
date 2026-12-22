@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
 import { getApi } from "@/lib/api";
 import { Button, Field, Notice, Skeleton } from "./ui";
+import { Head, Modal, Row } from "./library";
 
 type Vault = { id: string; name: string };
 type Note = { id: string; name: string; content: string; updated_at: string };
@@ -17,8 +18,8 @@ export function NotesPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState("");
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     getApi().getVaults().then((items) => {
@@ -36,7 +37,6 @@ export function NotesPanel() {
     return () => controller.abort();
   }, [vaultId]);
 
-  const shown = notes.filter((n) => `${n.name}\n${n.content}`.toLowerCase().includes(query.toLowerCase()));
   const open = notes.find((n) => n.id === openId);
   function download(note: Note) {
     const url = URL.createObjectURL(new Blob([note.content], { type: "text/markdown" }));
@@ -64,7 +64,7 @@ export function NotesPanel() {
     setBusy(true); setError("");
     try {
       await getApi().createNote(vaultId, title.trim(), content);
-      setTitle(""); setContent("");
+      setTitle(""); setContent(""); setAdding(false);
       setNotes(await getApi().getNotes(vaultId));
     } catch { setError("Could not save the note. Try a shorter title or check for a duplicate."); }
     finally { setBusy(false); }
@@ -72,8 +72,7 @@ export function NotesPanel() {
 
   if (loading) return <><h1>Notes</h1><Skeleton lines={5} /></>;
   return <div>
-    <h1>Notes</h1>
-    <p className="muted">Simple private notes stored in your Offorodo Space vault.</p>
+    <Head title="Notes" onAdd={() => setAdding(true)} />
     {error && <div role="alert"><Notice>{error}</Notice></div>}
     {!vaults.length ? <section className="card" style={{ maxWidth: 520, marginTop: 20 }}>
       <h2>Create your first vault</h2>
@@ -90,27 +89,27 @@ export function NotesPanel() {
         <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>
-      <form className="card" onSubmit={saveNote} style={{ maxWidth: 760, marginBottom: 24 }}>
-        <h2>New note</h2>
+        {open && <article>
+          <h3>{open.name.replace(/\.md$/i, "")}</h3>
+          <div style={{ overflowWrap: "anywhere" }}><Markdown source={open.content} /></div>
+          <Button onClick={() => download(open)}>Export .md</Button> <Button onClick={() => setOpenId("")}>Close</Button>
+        </article>}
+      <ul className="list">
+        {notes.map(note => <Row key={note.id} title={note.name.replace(/\.md$/i, "")} sub={new Date(note.updated_at).toLocaleDateString()} onOpen={() => setOpenId(note.id)}>
+          <button onClick={() => void navigator.clipboard.writeText(note.content).catch(() => setError("Clipboard is unavailable."))}>Copy text</button>
+          <button onClick={() => download(note)}>Export</button>
+        </Row>)}
+      </ul>
+      {!notes.length && <p className="muted">No notes yet. Press + to add one.</p>}
+      {adding && <Modal title="New note" onClose={() => setAdding(false)}>
+            <form onSubmit={saveNote}>{error && <Notice>{error}</Notice>}
         <label className="muted">Import .md <input type="file" accept=".md,text/markdown" onChange={(e) => importFile(e.target)} /></label>
         <Field id="note-title" label="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
         <label htmlFor="note-content" className="muted" style={{ display: "block", margin: "14px 0 6px" }}>Content</label>
         <textarea id="note-content" value={content} onChange={(e) => setContent(e.target.value)} rows={7} placeholder="Write something…" className="input" />
         <div style={{ marginTop: 12 }}><Button primary type="submit" disabled={busy || !title.trim()}>{busy ? "Saving…" : "Save note"}</Button></div>
       </form>
-      <section className="card" style={{ maxWidth: 900 }}>
-        <h2>Your notes</h2>
-        <Field id="note-search" label="Search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-        {open && <article>
-          <h3>{open.name.replace(/\.md$/i, "")}</h3>
-          <div style={{ overflowWrap: "anywhere" }}><Markdown source={open.content} /></div>
-          <Button onClick={() => download(open)}>Export .md</Button> <Button onClick={() => setOpenId("")}>Close</Button>
-        </article>}
-        {!shown.length ? <p className="muted">{notes.length ? "No notes match your search." : "No notes yet. Create your first note above."}</p> : shown.map((note) => <div key={note.id} style={{ padding: "10px 0", borderTop: "1px solid var(--border, #ddd)" }}>
-          <Button onClick={() => setOpenId(note.id)}>{note.name.replace(/\.md$/i, "")}</Button>{" "}
-          <small className="muted">Updated {new Date(note.updated_at).toLocaleString()}</small>
-        </div>)}
-      </section>
+      </Modal>}
     </>}
   </div>;
 }

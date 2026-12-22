@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
+import { Head, Modal, Row, useHomepage } from "./library";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
 
@@ -15,6 +16,8 @@ export function BookmarksPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [adding, setAdding] = useState(false);
+  const home = useHomepage("bookmark", setError);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -25,7 +28,7 @@ export function BookmarksPanel() {
   }, []);
 
   const ordered = useMemo(() => [...items].sort((a,b) => a.category.localeCompare(b.category) || b.updated_at.localeCompare(a.updated_at)), [items]);
-  function reset() { setDraft(blank); setTags(""); setEditing(null); }
+  function reset() { setDraft(blank); setTags(""); setEditing(null); setAdding(false); }
   function edit(item: Bookmark) {
     setEditing(item.id);
     setDraft({ title:item.title,url:item.url,description:item.description,category:item.category,visibility:item.visibility,tags:JSON.parse(item.tags_json || "[]") as string[] });
@@ -53,13 +56,32 @@ export function BookmarksPanel() {
     try { await navigator.clipboard.writeText(value); }
     catch { setError("Clipboard access is unavailable in this browser."); }
   }
+  async function publish(item: Bookmark) {
+    if (!home.has(item.id) && item.visibility !== "public") {
+      if (!window.confirm(`Make “${item.title}” public and show it on your homepage?`)) return;
+      try {
+        const saved = await getApi().updateBookmark(item.id, { title: item.title, url: item.url, description: item.description, category: item.category, tags: JSON.parse(item.tags_json || "[]") as string[], visibility: "public" });
+        setItems(current => current.map(x => x.id === saved.id ? saved : x));
+      } catch { setError("Could not make this public."); return; }
+    }
+    await home.toggle(item.id);
+  }
   if (loading) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
-  return <section className="projects-page">
-    <h1>Bookmarks</h1>
-    <p className="muted">A private library of useful places on the web. Nothing is published unless you choose it.</p>
+  return <section>
+    <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <div role="alert"><Notice>{error}</Notice></div>}
-    <form className="card" onSubmit={save} style={{maxWidth:760,margin:"20px 0 28px"}}>
-      <h2>{editing ? "Edit bookmark" : "Save a link"}</h2>
+    <ul className="list">
+      {ordered.map(item => <Row key={item.id} title={item.title} sub={item.url} onOpen={() => window.open(item.url, "_blank", "noopener,noreferrer")}>
+        <button onClick={() => void copy(item.url)}>Copy link</button>
+        <button onClick={() => edit(item)}>Edit</button>
+        <button onClick={() => void publish(item)}>{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>
+        <button className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>
+      </Row>)}
+    </ul>
+    {!ordered.length && !error && <p className="muted">No bookmarks yet. Press + to add one.</p>}
+    {(adding || editing) && <Modal title={editing ? "Edit bookmark" : "New bookmark"} onClose={reset}>
+      <form onSubmit={save}>{error && <Notice>{error}</Notice>}
+      
       <Field id="bookmark-title" label="Title" value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})} required maxLength={200}/>
       <Field id="bookmark-url" label="Website URL" type="url" value={draft.url} onChange={e=>setDraft({...draft,url:e.target.value})} required placeholder="https://example.com"/>
       <Field id="bookmark-category" label="Category" value={draft.category ?? "General"} onChange={e=>setDraft({...draft,category:e.target.value})}/>
@@ -68,14 +90,6 @@ export function BookmarksPanel() {
       <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={e=>setDraft({...draft,visibility:e.target.value as BookmarkInput["visibility"]})}><option value="private">Private — only me</option><option value="unlisted">Unlisted</option><option value="public">Public — eligible for publishing</option></select></label>
       <div style={{display:"flex",gap:8,marginTop:14}}><Button primary type="submit" disabled={busy || !draft.title.trim() || !draft.url.trim()}>{busy?"Saving…":editing?"Save changes":"Save bookmark"}</Button>{editing && <Button type="button" onClick={reset}>Cancel</Button>}</div>
     </form>
-    <div className="project-grid">
-      {ordered.map(item=><article className="project-card" key={item.id}>
-        <div className="project-info"><div><span className="project-kicker">{item.category}</span><h2>{item.title}</h2></div><span className="project-open">↗</span></div>
-        <p className="muted">{item.description || item.url}</p>
-        <p className="muted" style={{fontSize:12}}>{item.visibility} · {new URL(item.url).hostname}{item.tags_json!=="[]" ? " · "+(JSON.parse(item.tags_json) as string[]).join(", ") : ""}</p>
-        <div style={{display:"flex",flexWrap:"wrap",gap:8}}><Button onClick={()=>window.open(item.url,"_blank","noopener,noreferrer")}>Open</Button><Button onClick={()=>void copy(item.url)}>Copy link</Button><Button onClick={()=>edit(item)}>Edit</Button><Button disabled={busy} onClick={()=>void remove(item)}>Delete</Button></div>
-      </article>)}
-    </div>
-    {!ordered.length && <p className="muted">Your bookmark library is empty. Save a link above to get started.</p>}
+    </Modal>}
   </section>;
 }
