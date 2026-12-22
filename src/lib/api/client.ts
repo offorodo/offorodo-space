@@ -7,7 +7,7 @@ export function baseUrl(): string {
 }
 
 /** Single place for base URL, cookie credentials, timeout, cancellation and error mapping. */
-export async function apiFetch<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+export async function apiFetch<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS);
   const onAbort = () => timeout.abort();
@@ -18,7 +18,7 @@ export async function apiFetch<T>(path: string, init: { method?: string; body?: 
       res = await fetch(`${baseUrl()}${path}`, {
         method: init.method ?? "GET",
         credentials: "include",
-        headers: init.body ? { "content-type": "application/json" } : undefined,
+        headers: { ...(init.body ? { "content-type": "application/json" } : {}), ...(init.headers ?? {}) },
         body: init.body ? JSON.stringify(init.body) : undefined,
         signal: timeout.signal,
       });
