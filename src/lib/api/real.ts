@@ -55,6 +55,31 @@ export const realApi: SpaceApi = {
       backup: { status: "unknown", lastSuccessAt: null },
     };
   },
+  async getCollections(signal) {
+    const result = await apiFetch<Envelope<import("./types").Collection[]>>("/api/v1/collections", { signal });
+    return result.data;
+  },
+  async getCollection(id, signal) {
+    const result = await apiFetch<Envelope<import("./types").CollectionDetail>>(`/api/v1/collections/${encodeURIComponent(id)}`, { signal });
+    return result.data;
+  },
+  async createCollection(input, signal) {
+    const result = await apiFetch<Envelope<import("./types").Collection>>("/api/v1/collections", { method: "POST", headers: await csrf(signal), body: input, signal });
+    return result.data;
+  },
+  async updateCollection(id, input, signal) {
+    const result = await apiFetch<Envelope<import("./types").Collection>>(`/api/v1/collections/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(signal), body: input, signal });
+    return result.data;
+  },
+  async deleteCollection(id, signal) {
+    await apiFetch<void>(`/api/v1/collections/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });
+  },
+  async addCollectionItem(id, item_type, item_id, signal) {
+    await apiFetch<Envelope<unknown>>(`/api/v1/collections/${encodeURIComponent(id)}/items`, { method: "POST", headers: await csrf(signal), body: { item_type, item_id }, signal });
+  },
+  async removeCollectionItem(id, item_type, item_id, signal) {
+    await apiFetch<void>(`/api/v1/collections/${encodeURIComponent(id)}/items/${encodeURIComponent(item_type)}/${encodeURIComponent(item_id)}`, { method: "DELETE", headers: await csrf(signal), signal });
+  },
   async getBookmarks(signal): Promise<Bookmark[]> {
     const result = await apiFetch<Envelope<Bookmark[]>>("/api/v1/bookmarks", { signal });
     return result.data;
