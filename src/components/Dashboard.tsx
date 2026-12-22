@@ -32,6 +32,7 @@ export function Dashboard() {
         {["New note", "Upload file", "Add bookmark", "Add task"].map((a) => <Button key={a} disabled title="Available when this module is built">{a}</Button>)}
       </div>
       <div className="grid">
+        <Sec title="Papyra notes"><p className="muted">Your personal notes, journals and linked writing.</p><p><a href="https://papyra-bc48.onrender.com/" target="_blank" rel="noopener noreferrer">Open Papyra ↗</a></p></Sec>
         <Sec title="Notes"><div className="big">{data.notes.total}</div><p className="muted">{data.notes.updatedThisWeek} updated this week</p></Sec>
         <Sec title="Storage">{data.storage ? <><div className="big">{fmtBytes(data.storage.usedBytes)}</div>
           <div className="bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Storage used"><i style={{ width: `${pct}%` }} /></div>
