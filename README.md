@@ -19,6 +19,7 @@ Scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
 ## Implemented on this branch
 
+- Public landing page at `/` and owner dashboard at `/dashboard`.
 - Real login/session/logout adapter using the same-origin proxy and HttpOnly session cookie.
 - Dashboard note counts based on the real vault/note API.
 - Basic private vault creation and Markdown note creation/listing.
