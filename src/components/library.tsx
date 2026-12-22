@@ -95,3 +95,36 @@ export function Card({ url, title, sub, image, children }: { url: string; title:
     <div className="item-actions">{children}</div>
   </li>;
 }
+
+type Sortable = { title: string; updated_at: string };
+
+/** Search, sort and grid/list controls. Press "/" to jump to search. */
+export function useView<T extends Sortable>(name: string, items: T[], text: (item: T) => string) {
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("default");
+  const [view, setView] = useState("tiles");
+  useEffect(() => {
+    try { setView(localStorage.getItem(`view:${name}`) ?? "tiles"); } catch { /* storage blocked */ }
+    const key = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest("input, textarea, select, [role=dialog]");
+      if (e.key === "/" && !typing) { e.preventDefault(); document.querySelector<HTMLInputElement>("input.find")?.focus(); }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [name]);
+  function choose(next: string) {
+    setView(next);
+    try { localStorage.setItem(`view:${name}`, next); } catch { /* storage blocked */ }
+  }
+  const shown = items.filter((item) => matches(query, text(item)));
+  if (sort === "name") shown.sort((a, b) => a.title.localeCompare(b.title));
+  if (sort === "recent") shown.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  const toolbar = items.length > 0 && <div className="toolbar">
+    <Search value={query} onChange={setQuery} />
+    <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="default">Default order</option><option value="recent">Recently updated</option><option value="name">Name</option></select>
+    <div className="segments" role="group" aria-label="Layout">
+      {[["tiles", "Grid"], ["rows", "List"]].map(([value, label]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => choose(value)}>{label}</button>)}
+    </div>
+  </div>;
+  return { shown, view, toolbar, none: items.length > 0 && !shown.length };
+}

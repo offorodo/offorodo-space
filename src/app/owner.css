@@ -129,3 +129,33 @@ body:has(.shell,.center){--bg:#faf7f0;--surface:#fffdf8;--soft:#f1ece1;--fg:#1f1
 .shell .tile button{border:0;background:none;font:inherit;cursor:pointer}
 .tile .item-actions{margin-top:auto;padding:6px 8px;border-top:1px solid var(--line)}
 .tile:hover .item-actions,.tile:focus-within .item-actions{opacity:1}
+/* Toolbar and layouts */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.shell .toolbar input.find{flex:1 1 220px;width:auto;margin:0}
+.shell .toolbar select{width:auto;border-radius:99px}
+.segments{display:flex;padding:3px;border-radius:99px;background:var(--soft)}
+.shell .segments button{padding:6px 16px;border:0;border-radius:99px;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}
+.shell .segments button[aria-pressed=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tiles.rows{grid-template-columns:1fr;gap:10px}
+.rows .tile-main{grid-template-columns:96px minmax(0,1fr);align-items:center;column-gap:4px;padding:10px}
+.rows .tile-shot{grid-row:span 2;border-radius:10px}
+.rows .tile-main>strong{margin:0}
+/* Motion */
+.shell{--ease:cubic-bezier(.2,.8,.2,1)}
+.main>*{animation:rise .45s var(--ease)}
+.tile{animation:rise .5s var(--ease) backwards;transition:transform .4s var(--ease),box-shadow .4s var(--ease)}
+.tile:nth-child(2){animation-delay:.05s}.tile:nth-child(3){animation-delay:.1s}.tile:nth-child(n+4){animation-delay:.15s}
+.tile:active{transform:scale(.985)}
+.shell .add{transition:transform .35s var(--ease)}
+.shell .add:hover{transform:rotate(90deg)}
+.shell .add:active{transform:rotate(90deg) scale(.9)}
+.nav a:active{transform:scale(.97)}
+.nav svg{transition:transform .3s var(--ease)}
+.nav a:hover svg{transform:scale(1.12)}
+.item{transition:background .2s,padding .3s var(--ease)}
+.item:hover{padding-inline:10px;background:var(--soft)}
+.scrim{animation:fade .25s;backdrop-filter:blur(6px)}
+.dialog{animation:rise .4s var(--ease)}
+@keyframes fade{from{opacity:0}}
+@media(max-width:600px){.scrim{padding:0;align-items:end}.dialog{width:100%;border-radius:22px 22px 0 0;animation-name:sheet}}
+@keyframes sheet{from{transform:translateY(100%)}}

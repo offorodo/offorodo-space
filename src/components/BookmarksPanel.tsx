@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
-import { Head, Modal, Card, useHomepage, Search, matches, ErrorNote, CopyButton } from "./library";
+import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
@@ -17,7 +17,6 @@ export function BookmarksPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const home = useHomepage("bookmark", setError);
 
@@ -30,6 +29,7 @@ export function BookmarksPanel() {
   }, []);
 
   const ordered = useMemo(() => [...items].sort((a,b) => a.category.localeCompare(b.category) || b.updated_at.localeCompare(a.updated_at)), [items]);
+  const look = useView("BookmarksPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "));
   function reset() { setDraft(blank); setTags(""); setEditing(null); setAdding(false); }
   function edit(item: Bookmark) {
     setEditing(item.id);
@@ -68,9 +68,10 @@ export function BookmarksPanel() {
   return <section>
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}
-    {ordered.length > 5 && <Search value={query} onChange={setQuery} />}
-    <ul className="tiles">
-      {ordered.filter(x => matches(query, x.title, x.url, x.category, x.description, x.tags_json)).map(item => <Card key={item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
+    {look.toolbar}
+    {look.none && <p className="muted">Nothing matches your search.</p>}
+    <ul className={`tiles ${look.view}`}>
+      {look.shown.map(item => <Card key={item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
         <CopyButton text={item.url} label="Copy link" />
         <button onClick={() => edit(item)}>Edit</button>
         <button onClick={() => void publish(item)}>{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>
