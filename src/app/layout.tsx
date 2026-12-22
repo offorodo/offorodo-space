@@ -4,5 +4,5 @@ import "./globals.css";
 export const metadata: Metadata = { title: "Offorodo Space", description: "Your private space.", robots: { index: false, follow: false } };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en" suppressHydrationWarning><body>{children}</body></html>;
 }
