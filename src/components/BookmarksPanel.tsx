@@ -5,6 +5,7 @@ import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
 import { Head, Modal, Row, useHomepage } from "./library";
+import { LinkPreview } from "./LinkPreview";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
 
@@ -82,13 +83,19 @@ export function BookmarksPanel() {
     {(adding || editing) && <Modal title={editing ? "Edit bookmark" : "New bookmark"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}
       
-      <Field id="bookmark-title" label="Title" value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})} required maxLength={200}/>
-      <Field id="bookmark-url" label="Website URL" type="url" value={draft.url} onChange={e=>setDraft({...draft,url:e.target.value})} required placeholder="https://example.com"/>
-      <Field id="bookmark-category" label="Category" value={draft.category ?? "General"} onChange={e=>setDraft({...draft,category:e.target.value})}/>
-      <Field id="bookmark-tags" label="Tags (comma separated)" value={tags} onChange={e=>setTags(e.target.value)}/>
-      <label className="field"><span>Description</span><textarea className="input" rows={2} maxLength={2000} value={draft.description ?? ""} onChange={e=>setDraft({...draft,description:e.target.value})}/></label>
-      <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={e=>setDraft({...draft,visibility:e.target.value as BookmarkInput["visibility"]})}><option value="private">Private — only me</option><option value="unlisted">Unlisted</option><option value="public">Public — eligible for publishing</option></select></label>
-      <div style={{display:"flex",gap:8,marginTop:14}}><Button primary type="submit" disabled={busy || !draft.title.trim() || !draft.url.trim()}>{busy?"Saving…":editing?"Save changes":"Save bookmark"}</Button>{editing && <Button type="button" onClick={reset}>Cancel</Button>}</div>
+      <Field id="bookmark-url" label="Link" type="url" value={draft.url ?? ""} onChange={(e) => setDraft({ ...draft, url: e.target.value })} required autoFocus placeholder="Paste a link" />
+      <LinkPreview url={draft.url ?? ""} onMeta={(m, old) => setDraft((d) => ({ ...d,
+        title: !d.title || d.title === old?.title ? m.title : d.title,
+        description: !d.description || d.description === old?.description ? m.description : d.description,
+      }))} />
+      <Field id="bookmark-title" label="Name" value={draft.title ?? ""} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required maxLength={160} />
+      <details><summary>More options</summary>
+      <Field id="bookmark-category" label="Category" value={draft.category ?? ""} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
+      <Field id="bookmark-tags" label="Tags (comma separated)" value={tags} onChange={(e) => setTags(e.target.value)} />
+      <label className="field"><span>Description</span><textarea className="input" rows={3} maxLength={2000} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
+      <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as BookmarkInput["visibility"] })}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
+      </details>
+      <div className="dialog-actions"><Button primary type="submit" disabled={busy || !draft.title?.trim() || !draft.url?.trim()}>{busy ? "Saving…" : editing ? "Save changes" : "Save bookmark"}</Button></div>
     </form>
     </Modal>}
   </section>;

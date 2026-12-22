@@ -5,6 +5,7 @@ import { getApi } from "@/lib/api";
 import type { Project, ProjectInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton } from "./ui";
 import { Head, Modal, Row, useHomepage } from "./library";
+import { LinkPreview } from "./LinkPreview";
 
 const empty: ProjectInput = { title: "", description: "", url: "", repository_url: "", preview_url: "", category: "Other", tags: [], visibility: "private" };
 
@@ -99,15 +100,23 @@ export function ProjectsPanel() {
     {!ordered.length && !error && <p className="muted">No projects yet. Press + to add one.</p>}
     {(adding || editing) && <Modal title={editing ? "Edit project" : "New project"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}
-      <Field id="project-title" label="Project name" value={draft.title ?? ""} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required maxLength={160} />
-      <Field id="project-url" label="Project URL" type="url" value={draft.url ?? ""} onChange={(e) => setDraft({ ...draft, url: e.target.value })} required placeholder="https://example.com" />
-      <Field id="project-repository" label="Repository URL (optional)" type="url" value={draft.repository_url ?? ""} onChange={(e) => setDraft({ ...draft, repository_url: e.target.value })} />
-      <Field id="project-preview" label="Preview image URL (optional)" type="url" value={draft.preview_url ?? ""} onChange={(e) => setDraft({ ...draft, preview_url: e.target.value })} />
-      <Field id="project-category" label="Category" value={draft.category ?? "Other"} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
+      <Field id="project-url" label="Link" type="url" value={draft.url ?? ""} onChange={(e) => setDraft({ ...draft, url: e.target.value })} required autoFocus placeholder="Paste a link" />
+      <LinkPreview url={draft.url ?? ""} onMeta={(m, old) => setDraft((d) => ({ ...d,
+        title: !d.title || d.title === old?.title ? m.title : d.title,
+        description: !d.description || d.description === old?.description ? m.description : d.description,
+        preview_url: !d.preview_url || d.preview_url === old?.image ? m.image : d.preview_url,
+        repository_url: d.repository_url || (/^https:\/\/github\.com\/[^/]+\/[^/]+/.test(d.url ?? "") ? d.url : ""),
+      }))} />
+      <Field id="project-title" label="Name" value={draft.title ?? ""} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required maxLength={160} />
+      <details><summary>More options</summary>
+      <Field id="project-repository" label="Repository link" type="url" value={draft.repository_url ?? ""} onChange={(e) => setDraft({ ...draft, repository_url: e.target.value })} />
+      <Field id="project-preview" label="Preview image link" type="url" value={draft.preview_url ?? ""} onChange={(e) => setDraft({ ...draft, preview_url: e.target.value })} />
+      <Field id="project-category" label="Category" value={draft.category ?? ""} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
       <Field id="project-tags" label="Tags (comma separated)" value={tagsText} onChange={(e) => setTagsText(e.target.value)} />
       <label className="field"><span>Description</span><textarea className="input" rows={3} maxLength={2000} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
-      <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as ProjectInput["visibility"] })}><option value="private">Private — only me</option><option value="unlisted">Unlisted — direct link only</option><option value="public">Public — eligible for homepage</option></select></label>
-      <div style={{ display: "flex", gap: 8, marginTop: 14 }}><Button primary type="submit" disabled={busy || !draft.title?.trim() || !draft.url?.trim()}>{busy ? "Saving…" : editing ? "Save changes" : "Add project"}</Button>{editing && <Button type="button" onClick={reset}>Cancel</Button>}</div>
+      <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as ProjectInput["visibility"] })}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
+      </details>
+      <div className="dialog-actions"><Button primary type="submit" disabled={busy || !draft.title?.trim() || !draft.url?.trim()}>{busy ? "Saving…" : editing ? "Save changes" : "Add project"}</Button></div>
     </form>
     </Modal>}
   </section>;
