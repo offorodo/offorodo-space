@@ -3,7 +3,7 @@ import { ApiError } from "./types";
 const TIMEOUT_MS = 10_000;
 
 export function baseUrl(): string {
-  return (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+  return ""; // API requests stay same-origin; Next rewrites proxy them to the Worker.
 }
 
 /** Single place for base URL, cookie credentials, timeout, cancellation and error mapping. */
