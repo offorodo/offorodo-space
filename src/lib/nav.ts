@@ -4,6 +4,7 @@ export const NAV = [
   { href: "/notes", label: "Notes" },
   { href: "/projects", label: "Projects" },
   { href: "/bookmarks", label: "Bookmarks" },
+  { href: "/collections", label: "Collections" },
   { href: "/gallery", label: "Gallery" },
   { href: "/files", label: "Files" },
   { href: "/settings", label: "Settings" },
