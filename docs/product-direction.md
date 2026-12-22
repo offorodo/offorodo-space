@@ -85,7 +85,7 @@ Do not build graph views, backlinks, plugin systems, block editors or Obsidian v
 
 ## Current known baseline (from repository documentation)
 
-The frontend currently documents mocked session/dashboard data and only a real status endpoint. The API documents only health/status as implemented and says authentication/storage are not enabled. The worker documents mock-tested jobs and says the API worker protocol is not implemented. Treat these as incomplete until source code and tests prove otherwise.
+On this feature branch, the frontend now uses a real API adapter for cookie login/session/logout and provides basic private vault/note creation and reading. The API branch implements those routes with CSRF/origin checks, a required password pepper, login throttling and failed-login audit events. The worker protocol remains unimplemented in the API; public publishing, per-page passwords, projects/gallery, file-byte storage, note editing/deletion, backups and deployment are still outstanding. The Codespaces worker remains mock-tested only.
 
 ## Delivery rules
 
