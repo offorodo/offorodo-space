@@ -1,24 +1,36 @@
 # Offorodo Space (frontend)
 
-Next.js + TypeScript frontend for the private Offorodo Space. Talks only to `offorodo-space-api`; never to D1 or Telegram.
+Next.js + TypeScript frontend for Offorodo Space. The browser talks to the same-origin `/api` path; Next.js rewrites proxy requests to `offorodo-space-api`. The frontend never connects directly to D1 or Telegram.
 
 ## Setup
-Requires Node 22.19 or newer. Install with `npm ci`.
+
+Requires Node 22.19 or newer.
+
 ```bash
 npm ci
 cp .env.example .env.local
+# Set API_ORIGIN to your local or deployed Cloudflare Worker origin.
 npm run dev
 ```
-Variables (placeholders only, see `.env.example`):
-- `NEXT_PUBLIC_API_BASE_URL`: API base URL. Public by design; never put secrets in `NEXT_PUBLIC_*`.
-- `NEXT_PUBLIC_DEV_PREVIEW=1`: development only. Shows the signed-in UI with sample data. Ignored in production builds. It is not authentication.
+
+`API_ORIGIN` is server-side only and must be set when building/deploying on Vercel. Do not expose it as a `NEXT_PUBLIC_*` variable. The API Worker must allow the exact frontend origin through `ALLOWED_ORIGINS`.
 
 Scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
-## Status
-**Implemented:** app shell and navigation, sign-in form, session gate and sign-out wiring, dashboard layout, typed API client (credentials, timeout, cancellation, error mapping) with tests, loading/empty/error states.
-**Mocked (adapter in `src/lib/api/mock.ts`):** session and all dashboard data. Dashboard shows a "Sample data" notice. Sign-in always reports that the API has no auth yet.
-**Real:** only `GET /api/v1/status` through the client.
-**Unfinished:** dialog and toast components, component tests, notes/files/bookmarks/resources/tasks/activity/settings modules (placeholders), real auth.
+## Implemented on this branch
 
-Required backend endpoints: [docs/api-contract.md](docs/api-contract.md).
+- Real login/session/logout adapter using the same-origin proxy and HttpOnly session cookie.
+- Dashboard note counts based on the real vault/note API.
+- Basic private vault creation and Markdown note creation/listing.
+- CSRF headers for browser mutations.
+
+## Not implemented yet
+
+Public homepage/content publishing, password-protected visitor pages, project and gallery management, file uploads/storage, note editing/deletion, full settings, worker jobs and backups. The old mock adapter remains only as development reference; production now uses the real adapter.
+
+## Deployment order
+
+1. Merge and deploy the matching API PR first.
+2. Apply D1 migrations in order and configure `PASSWORD_PEPPER` and `ALLOWED_ORIGINS` on the Worker.
+3. Create the owner using the API repository's local bootstrap script and explicitly apply its SQL.
+4. Set `API_ORIGIN` in Vercel to the deployed Worker origin, then deploy this frontend branch.
