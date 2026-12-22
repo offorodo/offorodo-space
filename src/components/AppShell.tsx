@@ -32,8 +32,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="side">
         <div className="brand">Offorodo Space</div>
         <nav className="nav" aria-label="Main">
-          {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}>{n.label}</Link>)}
-          <a href="https://papyra-bc48.onrender.com/" target="_blank" rel="noopener noreferrer">Papyra ↗</a>
+          {NAV.map((n) => n.href.startsWith("https://")
+            ? <a key={n.href} href={n.href}>{n.label}</a>
+            : <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}>{n.label}</Link>)}
         </nav>
         <div style={{ padding: "16px 12px" }}><Button onClick={signOut}>Sign out</Button></div>
       </aside>
