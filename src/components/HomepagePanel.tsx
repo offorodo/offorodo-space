@@ -91,7 +91,7 @@ export function HomepagePanel() {
           <legend>{labels[kind]}</legend>
           <label className="check-row"><input type="checkbox" checked={enabled} onChange={e=>toggleEnabled(e.target.checked)}/><span>Show this section on my homepage</span></label>
           <p className="muted">{eligible.length} public item(s) available · {ids.length} selected</p>
-          {eligible.length===0 ? <p className="muted">No public {kind}s yet. Change an item's visibility to Public first.</p> :
+          {eligible.length===0 ? <p className="muted">No public {kind}s yet. Change an item&apos;s visibility to Public first.</p> :
             <div className="stack">{eligible.map(item=><label className="check-row" key={item.id}>
               <input type="checkbox" checked={ids.includes(item.id)} onChange={()=>toggle(kind,item.id)}/>
               <span>{item.title}</span>
