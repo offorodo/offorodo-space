@@ -72,30 +72,30 @@ export function ErrorNote({ text }: { text: string }) {
   return <div role="alert" className="notice">{text}{text.startsWith("Could not load") && <button type="button" className="btn" onClick={() => window.location.reload()}>Try again</button>}</div>;
 }
 
-const thumbs = new Map<string, Promise<string>>();
+type Thumb = { image?: string; frameable?: boolean };
+const thumbs = new Map<string, Promise<Thumb>>();
 function thumbnail(url: string) {
   let found = thumbs.get(url);
   if (!found) {
     found = fetch(`/link-preview?url=${encodeURIComponent(url)}`)
-      .then((res) => (res.ok ? res.json() : { image: "" }))
-      .then((data: { image?: string }) => data.image ?? "")
-      .catch(() => "");
+      .then((res) => (res.ok ? (res.json() as Promise<Thumb>) : Promise.reject(new Error())))
+      .catch(() => { thumbs.delete(url); return {}; });
     thumbs.set(url, found);
   }
   return found;
 }
 
 export function Card({ url, title, sub, image, children }: { url: string; title: string; sub: string; image?: string | null; children: ReactNode }) {
-  const [found, setFound] = useState("");
+  const [found, setFound] = useState<Thumb>({});
   useEffect(() => {
     let live = true;
-    setFound("");
+    setFound({});
     if (!image) void thumbnail(url).then((next) => { if (live) setFound(next); });
     return () => { live = false; };
   }, [url, image]);
   return <li className="tile">
     <a className="tile-main" href={url} target="_blank" rel="noopener noreferrer">
-      <span className="tile-shot"><Shot url={url} image={image || found} fallback={<b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>} /></span>
+      <span className="tile-shot"><Shot url={url} image={image || found.image} frameable={found.frameable} fallback={<b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>} /></span>
       <strong>{title}</strong>
       <span className="muted">{sub}</span>
     </a>

@@ -47,7 +47,7 @@ export async function GET(request: Request) {
 
   try {
     let url = new URL(new URL(request.url).searchParams.get("url") ?? "");
-    const signal = AbortSignal.timeout(6000);
+    const signal = AbortSignal.timeout(15000);
     for (let hop = 0; hop < 4; hop++) {
       if (!(await safe(url))) break;
       const res = await fetch(url, { redirect: "manual", signal, cache: "no-store", headers: { accept: "text/html", "user-agent": "OfforodoSpace-LinkPreview" } });
@@ -60,6 +60,8 @@ export async function GET(request: Request) {
         title: (meta(html, "og:title") || decode(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "") || url.hostname).slice(0, 160),
         description: (meta(html, "og:description") || meta(html, "description")).slice(0, 2000),
         image: image ? new URL(image, url).href : "",
+        frameable: url.protocol === "https:" && !res.headers.has("x-frame-options")
+          && !/frame-ancestors(?!\s+\*\s*(;|,|$))/i.test(res.headers.get("content-security-policy") ?? ""),
       });
     }
   } catch { /* unreachable or invalid link */ }
