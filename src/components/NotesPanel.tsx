@@ -17,11 +17,6 @@ export function NotesPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function loadVaults() {
-    const items = await getApi().getVaults();
-    setVaults(items);
-    if (items.length && !items.some((v) => v.id === vaultId)) setVaultId(items[0].id);
-  }
   useEffect(() => {
     getApi().getVaults().then((items) => {
       setVaults(items);
