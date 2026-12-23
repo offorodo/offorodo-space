@@ -28,7 +28,7 @@ export function TrashPanel() {
 
   async function clearTrash() {
     if (!items?.length || busy) return;
-    if (!window.confirm(`Permanently delete all ${items.length} items in Trash? This cannot be undone.`)) return;
+    if (!window.confirm(`Permanently delete everything in Trash? This cannot be undone.`)) return;
     setBusy(true); setError("");
     try {
       const result = await getApi().clearTrash();
