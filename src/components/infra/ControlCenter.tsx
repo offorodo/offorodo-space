@@ -22,13 +22,11 @@ export function ControlCenter() {
   const router = useRouter();
   const tab = TABS.find(([id]) => id === params.get("tab"))?.[0] ?? "";
   return <section className="cc">
-    <header className="cc-head">
-      <h1>Control Center</h1>
-      <div className="segments tabs" role="group" aria-label="View">
-        {TABS.map(([id, label]) => <button type="button" key={id} aria-pressed={tab === id}
-          onClick={() => router.replace(id ? `/infrastructure?tab=${id}` : "/infrastructure")}>{label}</button>)}
-      </div>
-    </header>
+    <h1>Control Center</h1>
+    <div className="segments tabs" role="group" aria-label="View">
+      {TABS.map(([id, label]) => <button type="button" key={id} aria-pressed={tab === id}
+        onClick={() => router.replace(id ? `/infrastructure?tab=${id}` : "/infrastructure")}>{label}</button>)}
+    </div>
     {tab === "usage" ? <Monitor /> : tab === "activity" ? <Activity /> : tab === "compare" ? <Comparison /> : <Overview accountsView={tab === "accounts"} />}
   </section>;
 }
