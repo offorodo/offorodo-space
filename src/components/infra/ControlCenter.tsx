@@ -2,11 +2,12 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { fmtWhen } from "@/lib/format";
-import { STATE_LABEL, STATUS_LABEL, filterRows, rowsOf, stateOf, type Account, type Row, type Status } from "@/lib/infra/inventory";
+import { GROUPS, SORTS, STATE_LABEL, STATUS_LABEL, SYNC_LABEL, filterRows, isOld, paginate, rowsOf, sortRows, stateOf, type Account, type Group, type Sort, type Status } from "@/lib/infra/inventory";
 import { InfraPanel } from "../InfraPanel";
 import { toast } from "../toast";
 import { Button, Empty, Notice, Skeleton } from "../ui";
 import { AccountForm } from "./AccountForm";
+import { ResourceTable } from "./ResourceTable";
 import { useInventory } from "./useInventory";
 
 export function ControlCenter() {
@@ -26,10 +27,16 @@ export function ControlCenter() {
 function Overview() {
   const params = useSearchParams();
   const router = useRouter();
-  const { listing, snapshots, error, refresh, save, remove } = useInventory();
+  const { listing, snapshots, error, syncing, refresh, rescan, readMetrics, save, remove } = useInventory();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [project, setProject] = useState("");
+  const [kind, setKind] = useState("");
+  const [environment, setEnvironment] = useState("");
+  const [sync, setSync] = useState("");
+  const [sort, setSort] = useState<Sort>("name");
+  const [group, setGroup] = useState<Group>("");
+  const [page, setPage] = useState(1);
   const [form, setForm] = useState<{ account?: Account } | null>(null);
   const provider = params.get("provider") ?? "";
   const account = params.get("account") ?? "";
@@ -37,14 +44,20 @@ function Overview() {
   if (error) return <><Notice>{error}</Notice><Button onClick={() => void refresh()}>Try again</Button></>;
   if (!listing) return <div aria-busy="true"><p className="muted">Loading accounts</p><Skeleton lines={5} /></div>;
 
-  const go = (query: string) => { setProject(""); router.replace(`/infrastructure${query}`, { scroll: false }); };
-  const clear = () => { setQ(""); setStatus(""); go(""); };
+  const go = (query: string) => { setProject(""); setKind(""); setEnvironment(""); setPage(1); router.replace(`/infrastructure${query}`, { scroll: false }); };
+  const clear = () => { setQ(""); setStatus(""); setSync(""); go(""); };
   const inScope = listing.accounts.filter((a) => (!provider || a.provider === provider) && (!account || a.id === account));
   const all = rowsOf(listing, snapshots);
   const scoped = filterRows(all, { q: "", status: "", project: "", provider, account });
-  const shown = filterRows(all, { q, status, project, provider, account });
-  const projects = [...new Set(scoped.flatMap((r) => r.project ?? []))].sort();
+  const shown = sortRows(filterRows(all, { q, status, project, kind, environment, sync, provider, account }), sort, group);
+  const view = paginate(shown, page);
+  const values = (key: "project" | "kind" | "environment") => [...new Set(scoped.flatMap((r) => r[key] ?? []))].sort();
   const loading = inScope.some((a) => !snapshots[a.id]);
+  const problems = inScope.flatMap((a) => {
+    const snap = snapshots[a.id];
+    return [snap?.message, ...(snap?.warnings ?? [])].flatMap((m) => m ? [{ key: `${a.id}:${m}`, account: a.label, message: m }] : []);
+  });
+  const filter = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLSelectElement>) => { set(e.target.value); setPage(1); };
   const nameOf = (id: string) => listing.providers.find((p) => p.id === id)?.name ?? id;
 
   async function disconnect(a: Account) {
@@ -55,10 +68,12 @@ function Overview() {
 
   return <>
     <div className="toolbar">
-      <input className="input find" type="search" aria-label="Search all infrastructure" placeholder="Search every account, project and service" value={q} onChange={(e) => setQ(e.target.value)} />
-      <Button onClick={() => void refresh()} disabled={loading}>{loading ? "Loading…" : "Refresh"}</Button>
+      <input className="input find" type="search" aria-label="Search all infrastructure" placeholder="Search every account, project and service" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+      <Button onClick={() => void refresh()} disabled={syncing}>{syncing ? "Syncing…" : "Refresh"}</Button>
+      <Button onClick={() => void rescan()} disabled={syncing}>Full rescan</Button>
       <Button primary disabled={!listing.ready} onClick={() => setForm({})}>Connect account</Button>
     </div>
+    <p className="muted">Syncs every five minutes.</p>
     {!listing.ready && <Notice>Set SECRETS_KEY on the API Worker to connect accounts.</Notice>}
 
     <div className="cc">
@@ -88,11 +103,11 @@ function Overview() {
                   <strong>{a.label}</strong> <span className="muted">{nameOf(a.provider)}</span>
                   <p className="muted">
                     <span className={`cc-state is-${state}`}>{STATE_LABEL[state]}</span>
-                    {snap?.state === "connected" && `, ${snap.resources.length} ${snap.resources.length === 1 ? "service" : "services"}`}
+                    {snap?.state === "connected" && `, ${snap.resources.length} ${snap.resources.length === 1 ? "resource" : "resources"}`}
                     {snap?.fetched_at && `, read ${fmtWhen(snap.fetched_at)}`}
                   </p>
                   {snap?.message && <p className="cc-warn">{snap.message}{snap.fetched_at && " Showing earlier data."}</p>}
-                  {snap?.warnings.map((w) => <p className="cc-warn" key={w}>{w}</p>)}
+                  {snap && isOld(snap.fetched_at) && <p className="cc-warn">This data is out of date.</p>}
                 </div>
                 {a.source === "usage"
                   ? <Button onClick={() => router.replace("/infrastructure?tab=usage")}>Manage in Usage</Button>
@@ -100,21 +115,47 @@ function Overview() {
               </li>;
             })}</ul>
 
+            {!!problems.length && <details className="cc-problems" open>
+              <summary>Sync and permission problems ({problems.length})</summary>
+              <ul>{problems.map((p) => <li key={p.key}><strong>{p.account}:</strong> {p.message}</li>)}</ul>
+            </details>}
+
             <div className="toolbar">
-              <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <select aria-label="Filter by status" value={status} onChange={filter(setStatus)}>
                 <option value="">Any status</option>{(Object.keys(STATUS_LABEL) as Status[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
               </select>
-              <select aria-label="Filter by project" value={project} onChange={(e) => setProject(e.target.value)}>
-                <option value="">All projects</option>{projects.map((p) => <option key={p}>{p}</option>)}
+              <select aria-label="Filter by project" value={project} onChange={filter(setProject)}>
+                <option value="">All projects</option>{values("project").map((v) => <option key={v}>{v}</option>)}
               </select>
-              <p className="muted cc-count" role="status">{shown.length} of {scoped.length} services{loading && ", still loading"}</p>
+              <select aria-label="Filter by resource type" value={kind} onChange={filter(setKind)}>
+                <option value="">All types</option>{values("kind").map((v) => <option key={v}>{v}</option>)}
+              </select>
+              <select aria-label="Filter by environment" value={environment} onChange={filter(setEnvironment)}>
+                <option value="">All environments</option>{values("environment").map((v) => <option key={v}>{v}</option>)}
+              </select>
+              <select aria-label="Filter by sync state" value={sync} onChange={filter(setSync)}>
+                <option value="">Any sync state</option>{Object.entries(SYNC_LABEL).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+              </select>
+              <select aria-label="Sort by" value={sort} onChange={filter((v) => setSort(v as Sort))}>
+                {Object.entries(SORTS).map(([v, label]) => <option key={v} value={v}>Sort: {label.toLowerCase()}</option>)}
+              </select>
+              <select aria-label="Group by" value={group} onChange={filter((v) => setGroup(v as Group))}>
+                {Object.entries(GROUPS).map(([v, label]) => <option key={v} value={v}>{v ? `Group: ${label.toLowerCase()}` : label}</option>)}
+              </select>
+              <p className="muted cc-count" role="status">{shown.length} of {scoped.length} resources{loading && ", still loading"}</p>
             </div>
 
-            {shown.length ? <Inventory rows={shown} />
+            {shown.length ? <ResourceTable rows={view.items} sort={sort} group={group} readMetrics={readMetrics} />
               : loading ? <Skeleton lines={4} />
               : scoped.length ? <Empty title="Nothing matches" hint="Try a different search or filter." action="Clear filters" onAction={clear} />
               : <p className="muted">{inScope.some((a) => snapshots[a.id]?.state === "unavailable")
-                ? "The inventory is unavailable. Check the messages above." : "These accounts have no projects or services."}</p>}
+                ? "The inventory is unavailable. Check the messages above." : "These accounts have no resources."}</p>}
+
+            {view.pages > 1 && <nav className="toolbar" aria-label="Pages">
+              <Button disabled={view.page === 1} onClick={() => setPage(view.page - 1)}>Previous</Button>
+              <span className="muted">Page {view.page} of {view.pages}</span>
+              <Button disabled={view.page === view.pages} onClick={() => setPage(view.page + 1)}>Next</Button>
+            </nav>}
           </>}
       </div>
     </div>
@@ -122,21 +163,4 @@ function Overview() {
     {form && <AccountForm providers={listing.providers} account={form.account} initial={provider || undefined} onClose={() => setForm(null)}
       onSave={async (input) => { await save(input, form.account?.id); toast(form.account ? "Account saved" : "Account connected"); }} />}
   </>;
-}
-
-function Inventory({ rows }: { rows: Row[] }) {
-  return <div className="cc-scroll"><table className="cc-table">
-    <thead><tr><th scope="col">Service</th><th scope="col">Project</th><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Links</th></tr></thead>
-    <tbody>{rows.map((r) => <tr key={`${r.account.id}:${r.id}`}>
-      <td data-label="Service"><strong>{r.name}</strong><small>{r.kind}</small></td>
-      <td data-label="Project">{r.project ?? <span className="muted">None</span>}</td>
-      <td data-label="Account">{r.account.label}<small>{r.providerName}</small></td>
-      <td data-label="Status"><span className={`cc-status is-${r.status}`}>{STATUS_LABEL[r.status]}</span>{r.detail.toLowerCase() !== STATUS_LABEL[r.status].toLowerCase() && <small>{r.detail}</small>}</td>
-      <td data-label="Links"><span className="cc-links">
-        {r.url && <a href={r.url} target="_blank" rel="noreferrer">Open site</a>}
-        {r.dashboardUrl && <a href={r.dashboardUrl} target="_blank" rel="noreferrer">Dashboard</a>}
-        {!r.url && !r.dashboardUrl && <span className="muted">None</span>}
-      </span></td>
-    </tr>)}</tbody>
-  </table></div>;
 }
