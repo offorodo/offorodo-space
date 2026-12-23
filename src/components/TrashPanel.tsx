@@ -5,11 +5,11 @@ import { fmtWhen } from "@/lib/format";
 import { Button, Notice, Skeleton, Empty } from "./ui";
 import { toast } from "./toast";
 
-export function TrashPanel() {
+function formatBytes(bytes: number) {\n  if (bytes < 1024) return `${bytes} B`;\n  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;\n  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;\n  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;\n}\n\nexport function TrashPanel() {
   const [items, setItems] = useState<TrashItem[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");\n  const [celebration, setCelebration] = useState<{ count: number; bytes: number } | null>(null);
   const keyOf = (i: TrashItem) => `${i.type}:${i.id}`;
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export function TrashPanel() {
     return () => c.abort();
   }, []);
 
-  async function restore(chosen: TrashItem[]) {
+  async function clearTrash() {\n    if (!items?.length || busy) return;\n    if (!window.confirm(`Permanently delete all ${items.length} items in Trash? This cannot be undone.`)) return;\n    setBusy(true); setError("");\n    try {\n      const result = await getApi().clearTrash();\n      setItems([]); setPicked([]); setCelebration(result);\n    } catch (e) { setError(e instanceof ApiError ? e.message : "Could not clear the trash. Please try again."); }\n    finally { setBusy(false); }\n  }\n\n  async function restore(chosen: TrashItem[]) {
     setBusy(true); setError("");
     const done: string[] = [];
     for (const item of chosen) {
