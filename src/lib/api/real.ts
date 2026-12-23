@@ -54,7 +54,11 @@ export const realApi: SpaceApi = {
   async getTrash(signal) {
     return (await apiFetch<Envelope<TrashItem[]>>("/api/v1/trash", { signal })).data;
   },
-  async clearTrash(signal) {\n    const result = await apiFetch<Envelope<{ count: number; bytes: number }>>("/api/v1/trash", { method: "DELETE", headers: await csrf(signal), signal });\n    return result.data;\n  },\n  async restore(type, id, signal) {
+  async clearTrash(signal) {
+    const result = await apiFetch<Envelope<{ count: number; bytes: number }>>("/api/v1/trash", { method: "DELETE", headers: await csrf(signal), signal });
+    return result.data;
+  },
+  async restore(type, id, signal) {
     await apiFetch<void>(`/api/v1/trash/${type}/${encodeURIComponent(id)}/restore`, { method: "POST", headers: await csrf(signal), signal });
   },
   async getSessions(signal) {
