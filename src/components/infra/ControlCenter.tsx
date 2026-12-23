@@ -3,7 +3,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { fmtWhen } from "@/lib/format";
 import { GROUPS, SORTS, STATE_LABEL, STATUS_LABEL, SYNC_LABEL, filterRows, isOld, paginate, rowsOf, sortRows, stateOf, type Account, type Group, type Sort, type Status } from "@/lib/infra/inventory";
-import { InfraPanel } from "../InfraPanel";
+import { Monitor } from "./Monitor";
 import { toast } from "../toast";
 import { Button, Empty, Notice, Skeleton } from "../ui";
 import { AccountForm } from "./AccountForm";
@@ -18,9 +18,9 @@ export function ControlCenter() {
     <h1>Infrastructure Control Center</h1>
     <div className="segments cc-tabs" role="group" aria-label="View">
       <button type="button" aria-pressed={!usage} onClick={() => router.replace("/infrastructure")}>Overview</button>
-      <button type="button" aria-pressed={usage} onClick={() => router.replace("/infrastructure?tab=usage")}>Usage</button>
+      <button type="button" aria-pressed={usage} onClick={() => router.replace("/infrastructure?tab=usage")}>Monitoring</button>
     </div>
-    {usage ? <InfraPanel /> : <Overview />}
+    {usage ? <Monitor /> : <Overview />}
   </section>;
 }
 
@@ -110,7 +110,7 @@ function Overview() {
                   {snap && isOld(snap.fetched_at) && <p className="cc-warn">This data is out of date.</p>}
                 </div>
                 {a.source === "usage"
-                  ? <Button onClick={() => router.replace("/infrastructure?tab=usage")}>Manage in Usage</Button>
+                  ? <Button onClick={() => router.replace("/infrastructure?tab=usage")}>Manage in Monitoring</Button>
                   : <div className="inline-actions"><Button onClick={() => setForm({ account: a })}>Edit</Button><Button onClick={() => void disconnect(a)}>Disconnect</Button></div>}
               </li>;
             })}</ul>

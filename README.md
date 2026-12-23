@@ -44,6 +44,6 @@ favourites and pins, drag-and-drop, note autosave.
 
 ## Infrastructure Control Center
 
-`/infrastructure` lists projects and services from several Render, Railway, Vercel and Cloudflare accounts (Overview), and keeps the earlier usage view (Usage). Needs the matching API with migrations 0010 and 0011.
+`/infrastructure` lists projects and services from several Render, Railway, Vercel and Cloudflare accounts (Overview), and monitors consumption (Monitoring): CPU, RAM and bandwidth first, provider comparison, history, monthly limits and forecasts, and account and project breakdowns. Daily history and monthly limits are stored in the browser. Needs the matching API with migrations 0010 and 0011.
 
 The Overview lists services, databases, storage, Workers, Pages and zones, with search, filters, sorting, grouping, 50 rows per page, expandable details, refresh, full rescan and a five-minute sync. Render resources also show CPU and RAM. Keys are entered with "Connect account" and are stored encrypted by the API; the browser never reads them back.
