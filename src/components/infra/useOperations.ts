@@ -12,6 +12,7 @@ export function useOperations(onFinished?: (accountId: string) => void) {
   const [operations, setOperations] = useState<Operation[]>([]);
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const current = useRef<Operation[]>([]);
   const finished = useRef(onFinished);
   useEffect(() => { finished.current = onFinished; });
@@ -24,9 +25,10 @@ export function useOperations(onFinished?: (accountId: string) => void) {
   }, []);
 
   const load = useCallback(async () => {
+    setRefreshing(true);
     try { apply((await apiFetch<{ data: Operation[] }>(PATH)).data); setError(""); }
     catch (e) { setError(`Could not load the operation log. ${(e as Error).message}`); }
-    setLoaded(true);
+    finally { setLoaded(true); setRefreshing(false); }
   }, [apply]);
   useEffect(() => { void load(); }, [load]);
 
@@ -59,5 +61,5 @@ export function useOperations(onFinished?: (accountId: string) => void) {
     }
   }
 
-  return { operations, error, loaded, start };
+  return { operations, error, loaded, refreshing, refresh: load, start };
 }
