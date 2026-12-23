@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { fmtWhen } from "@/lib/format";
+import { Connections } from "./Connections";
 import { Button, Notice, Skeleton } from "./ui";
 
 type Metric = { key: string; label: string; unit: string; value: number | null; limit: number | null; state: string; series: [number, number][]; note?: string };
@@ -28,6 +29,7 @@ export function InfraPanel() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(0);
+  const [connect, setConnect] = useState(false);
 
   useEffect(() => {
     const c = new AbortController();
@@ -45,7 +47,9 @@ export function InfraPanel() {
     <div className="toolbar">
       <div className="segments" role="group" aria-label="Time range">{RANGES.map(([value, label]) => <button type="button" key={value} aria-pressed={range === value} onClick={() => { setData(null); setRange(value); }}>{label}</button>)}</div>
       <Button disabled={busy} onClick={() => setTick(tick + 1)}>{busy ? "Refreshing…" : "Refresh"}</Button>
+      <Button onClick={() => setConnect(true)}>Connections</Button>
     </div>
+    {connect && <Connections onClose={() => setConnect(false)} onSaved={() => setTick((t) => t + 1)} />}
     {error && <Notice>{error}</Notice>}
     {!data && !error && <Skeleton lines={5} />}
     {data && <>

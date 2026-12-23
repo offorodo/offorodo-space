@@ -231,3 +231,5 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .metric meter{width:100%}
 .spark{width:100%;height:48px;fill:none;stroke:var(--accent);stroke-width:1.5}
 .spark polyline{vector-effect:non-scaling-stroke}
+.key{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-bottom:14px}
+.key .field{flex:1 1 240px;margin:0}
