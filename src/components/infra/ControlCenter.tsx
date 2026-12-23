@@ -22,12 +22,13 @@ export function ControlCenter() {
   const router = useRouter();
   const tab = TABS.find(([id]) => id === params.get("tab"))?.[0] ?? "";
   return <section className="cc">
-    <h1>Control Center</h1>
-    <p className="muted">Every service and account, in one place.</p>
-    <div className="segments tabs" role="group" aria-label="View">
-      {TABS.map(([id, label]) => <button type="button" key={id} aria-pressed={tab === id}
-        onClick={() => router.replace(id ? `/infrastructure?tab=${id}` : "/infrastructure")}>{label}</button>)}
-    </div>
+    <header className="cc-head">
+      <h1>Control Center</h1>
+      <div className="segments tabs" role="group" aria-label="View">
+        {TABS.map(([id, label]) => <button type="button" key={id} aria-pressed={tab === id}
+          onClick={() => router.replace(id ? `/infrastructure?tab=${id}` : "/infrastructure")}>{label}</button>)}
+      </div>
+    </header>
     {tab === "usage" ? <Monitor /> : tab === "activity" ? <Activity /> : tab === "compare" ? <Comparison /> : <Overview accountsView={tab === "accounts"} />}
   </section>;
 }
@@ -56,6 +57,7 @@ function Overview({ accountsView }: { accountsView: boolean }) {
   const [sync_, setSync] = useState("");
   const [sort, setSort] = useState<Sort>("name");
   const [group, setGroup] = useState<Group>("provider");
+  const [panel, setPanel] = useState<"" | "filters" | "warnings">("");
   const [page, setPage] = useState(1);
   const [form, setForm] = useState<{ account?: Account } | null>(null);
   const provider = params.get("provider") ?? "";
@@ -146,21 +148,19 @@ function Overview({ accountsView }: { accountsView: boolean }) {
 
         <div className="cc-bar">
           <input className="input find" type="search" aria-label="Search services" placeholder="Search services" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
-          {sync}{connect}
+          {connected.length > 1 && <select aria-label="Provider" value={provider} onChange={(e) => go(e.target.value ? `?provider=${e.target.value}` : "")}>
+            <option value="">All providers</option>{connected.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>}
+          {!!problems.length && <IconButton className="cc-tool is-warning" icon="alert" label={`${problems.length} sync ${problems.length === 1 ? "warning" : "warnings"}`} aria-expanded={panel === "warnings"} onClick={() => setPanel(panel === "warnings" ? "" : "warnings")} />}
+          <IconButton className="cc-tool" icon="filter" label="Filters and sorting" aria-expanded={panel === "filters"} onClick={() => setPanel(panel === "filters" ? "" : "filters")} />
+          <IconButton className="cc-tool" icon="refresh" label={syncing ? "Syncing…" : "Refresh"} disabled={syncing} onClick={() => void refresh()} />
+          <IconButton className="cc-tool is-main" icon="plus" label="Connect account" disabled={!listing.ready} onClick={() => setForm({})} />
         </div>
-
-        {connected.length > 1 && <div className="segments tabs" role="group" aria-label="Provider">
-          <button type="button" aria-pressed={!provider && !account} onClick={() => go("")}>All</button>
-          {connected.map((p) => <button type="button" key={p.id} aria-pressed={provider === p.id} onClick={() => go(`?provider=${p.id}`)}>{p.name}</button>)}
-        </div>}
         {scopedAccount && <p className="cc-scope">Showing {scopedAccount.label}<Button onClick={() => go("")}>Show all</Button></p>}
 
-        {!!problems.length && <details className="cc-problems">
-          <summary>{problems.length} sync {problems.length === 1 ? "warning" : "warnings"}</summary>
-          <ul>{problems.map((p) => <li key={p.key}><strong>{p.account}:</strong> {p.message}</li>)}</ul>
-        </details>}
+        {panel === "warnings" && !!problems.length && <ul className="cc-panel">{problems.map((p) => <li key={p.key}><strong>{p.account}:</strong> {p.message}</li>)}</ul>}
 
-        <details className="cc-problems cc-filters"><summary>Filters and sorting</summary>
+        {panel === "filters" && <div className="cc-panel">
           <div className="toolbar">
             <select aria-label="Filter by project" value={project} onChange={filter(setProject)}>
               <option value="">All projects</option>{values("project").map((v) => <option key={v}>{v}</option>)}
@@ -182,7 +182,7 @@ function Overview({ accountsView }: { accountsView: boolean }) {
             </select>
             <Button onClick={() => void rescan()} disabled={syncing}>Full rescan</Button>
           </div>
-        </details>
+        </div>}
 
         {shown.length ? [...sections].map(([name, rows]) => <section key={name} className="cc-section">
             {name && <h2>{name}<span>{rows.length}</span></h2>}
