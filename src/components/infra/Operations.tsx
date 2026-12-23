@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { fmtWhen } from "@/lib/format";
 import { accountName, type Row } from "@/lib/infra/inventory";
-import { OPERATION_LABEL, confirmPhrase, isRunning, type Action, type Capabilities, type Operation, type Request } from "@/lib/infra/operations";
+import { OPERATION_LABEL, confirmPhrase, isLifecycleAction, isRunning, type Action, type Capabilities, type Operation, type Request } from "@/lib/infra/operations";
 import { Modal } from "../library";
 import { Button, Notice } from "../ui";
 
@@ -23,8 +23,8 @@ export function ResourceOperations({ row, operations, start }: { row: Row; opera
   // Read again once an operation on this resource finishes.
   const done = mine.filter((o) => !isRunning(o)).length;
   // Provider capabilities define which lifecycle controls are actually available.
-  const lifecycle = capabilities?.actions.filter((a) => ["start", "suspend", "resume", "stop"].includes(a.id)) ?? [];
-  const otherActions = capabilities?.actions.filter((a) => !["start", "suspend", "resume", "stop"].includes(a.id)) ?? [];
+  const lifecycle = capabilities?.actions.filter(isLifecycleAction) ?? [];
+  const otherActions = capabilities?.actions.filter((a) => !isLifecycleAction(a)) ?? [];
 
   const read = useCallback(async () => {
     setLoading(true); setError("");
