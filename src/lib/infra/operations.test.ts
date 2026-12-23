@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { confirmPhrase, isRunning, merge, type Action, type Operation, type Target } from "./operations";
+import { confirmPhrase, isLifecycleAction, isRunning, merge, type Action, type Operation, type Target } from "./operations";
 
 const target = { service: "api", environment: "staging" } as Target;
 const action = (id: string, risk: Action["risk"]) => ({ id, risk }) as Action;
@@ -15,4 +15,10 @@ it("replaces an operation with its newer state, newest first", () => {
   const list = merge([op("a", "pending", "1")], [op("b", "failed", "2"), op("a", "succeeded", "1")]);
   expect(list.map((o) => [o.id, o.state])).toEqual([["b", "failed"], ["a", "succeeded"]]);
   expect(list.some(isRunning)).toBe(false);
+});
+
+it("classifies only service start and stop controls as lifecycle actions", () => {
+  expect(["start", "suspend", "resume", "stop"].every((id) => isLifecycleAction(action(id, "disruptive")))).toBe(true);
+  expect(isLifecycleAction(action("deploy", "disruptive"))).toBe(false);
+  expect(isLifecycleAction(action("rollback", "destructive"))).toBe(false);
 });

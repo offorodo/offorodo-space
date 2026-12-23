@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { fmtWhen } from "@/lib/format";
 import { accountName, type Row } from "@/lib/infra/inventory";
-import { OPERATION_LABEL, confirmPhrase, isRunning, type Action, type Capabilities, type Operation, type Request } from "@/lib/infra/operations";
+import { OPERATION_LABEL, confirmPhrase, isLifecycleAction, isRunning, type Action, type Capabilities, type Operation, type Request } from "@/lib/infra/operations";
 import { Modal } from "../library";
 import { Button, Notice } from "../ui";
 
@@ -22,6 +22,9 @@ export function ResourceOperations({ row, operations, start }: { row: Row; opera
   const running = mine.find(isRunning);
   // Read again once an operation on this resource finishes.
   const done = mine.filter((o) => !isRunning(o)).length;
+  // Provider capabilities define which lifecycle controls are actually available.
+  const lifecycle = capabilities?.actions.filter(isLifecycleAction) ?? [];
+  const otherActions = capabilities?.actions.filter((a) => !isLifecycleAction(a)) ?? [];
 
   const read = useCallback(async () => {
     setLoading(true); setError("");
@@ -34,15 +37,21 @@ export function ResourceOperations({ row, operations, start }: { row: Row; opera
   const close = useCallback(() => setChosen(null), []);
 
   return <div className="cc-ops">
-    <h3>Operations</h3>
+    <h3>Service controls</h3>
+    <p className="muted">Controls apply only to this service in the selected provider account. Available actions are checked live with the provider.</p>
     {loading && !capabilities ? <p className="muted" aria-busy="true">Asking {row.providerName} what is possible</p>
       : error ? <><p className="cc-warn">{error}</p><Button onClick={() => void read()}>Try again</Button></>
       : capabilities && <>
         <p>Health now: <strong>{capabilities.health}</strong></p>
-        {!!capabilities.actions.length && <div className="cc-actions">
-          {capabilities.actions.map((a) => <Button key={a.id} className={a.risk === "destructive" ? "cc-danger" : ""} disabled={!!running || loading} onClick={() => setChosen(a)}>{a.label}</Button>)}
-          <Button disabled={loading} onClick={() => void read()}>{loading ? "Checking…" : "Check again"}</Button>
-        </div>}
+        {!!lifecycle.length && <>
+          <h4>Start / stop / suspend</h4>
+          <div className="cc-actions">{lifecycle.map((a) => <Button key={a.id} className={a.risk === "destructive" ? "cc-danger" : ""} disabled={!!running || loading} onClick={() => setChosen(a)}>{a.label}</Button>)}</div>
+        </>}
+        {!!otherActions.length && <>
+          <h4>Deploy & maintenance</h4>
+          <div className="cc-actions">{otherActions.map((a) => <Button key={a.id} className={a.risk === "destructive" ? "cc-danger" : ""} disabled={!!running || loading} onClick={() => setChosen(a)}>{a.label}</Button>)}</div>
+        </>}
+        <div className="cc-actions"><Button disabled={loading} onClick={() => void read()}>{loading ? "Checking…" : "Check again"}</Button></div>
         {capabilities.notes.map((n) => <p className="muted cc-help" key={n}>{n}</p>)}
       </>}
     {mine.slice(0, 3).map((o) => <p key={o.id} className="cc-help" role="status"><State operation={o} /> {o.action_label}, {fmtWhen(o.created_at)}. {o.message}</p>)}

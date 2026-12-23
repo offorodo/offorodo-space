@@ -50,6 +50,4 @@ The Overview lists services, databases, storage, Workers, Pages and zones, with 
 
 ### Operations
 
-Expanding a resource shows its live state and only the actions the provider's API allows for it right now. Every action
-shows the provider, account, project and service first; destructive ones need the name typed. Progress is followed until
-the provider answers, and the **Operations log** tab keeps the history. Needs the matching API with migration 0012.
+Expanding a resource opens **Service controls**, with lifecycle actions (Start, Resume, Suspend, Stop or provider-specific Pause) separated from deploy and maintenance actions. Controls are offered only when the connected provider API supports them for that exact service/account and current state. Render supports suspend/resume where provider policy permits; Railway exposes start/stop for eligible deployments; Vercel exposes project pause/unpause. Cloudflare resources do not expose generic start/stop controls. Each action shows provider, account, project and service before confirmation; destructive actions require typing the service name. Progress is followed until the provider responds, and the **Operations log** tab keeps the history. Needs the matching API with migration 0012.
