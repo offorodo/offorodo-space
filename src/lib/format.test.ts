@@ -7,3 +7,8 @@ it("formats sizes and activity", () => {
   expect(describeActivity("projects.created")).toBe("Project created");
   expect(describeActivity("auth.login")).toBe("Signed in");
 });
+
+import { excerpt } from "./format";
+it("strips Markdown marks from note excerpts", () => {
+  expect(excerpt("# Title\n\n- **bold** and [a link](https://a.example)")).toBe("Title bold and a link");
+});

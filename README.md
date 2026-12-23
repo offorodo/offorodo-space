@@ -23,7 +23,7 @@ Scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 - Overview with health, counts, recent edits and activity; command palette (⌘K / Ctrl+K) with search; quick capture (C).
 - Projects: duplicate, reorder, public/private, live preview, delete with undo.
 - Trash and restore; password change, active sessions and activity log; light and dark themes.
-- Admin page: status, a list of everything public or unlisted, link check, backup download and restore.
+- Admin page: homepage editor, status, a list of everything public or unlisted, link check, backup download and restore.
   The API returns at most 50 notes per vault, 200 projects, 300 bookmarks and 200 collections, so larger libraries back up only partly.
 - Homepage text sections (add, edit, hide, reorder, remove) with draft and publish.
 

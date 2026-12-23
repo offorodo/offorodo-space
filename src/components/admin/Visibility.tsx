@@ -48,7 +48,7 @@ export function Visibility() {
     {error && <Notice>{error}</Notice>}
     {!items.length ? !error && <p className="muted">No projects, bookmarks or collections are public or unlisted.</p> : <>
       <div className="bar">
-        <p className="muted">{items.length} item{items.length === 1 ? " is" : "s are"} not private. Homepage text is managed under Homepage.</p>
+        <p className="muted">{items.length} item{items.length === 1 ? " is" : "s are"} not private. Homepage text is edited in the Homepage tab.</p>
         <Button disabled={busy} onClick={() => { if (window.confirm(`Make all ${items.length} items private?`)) void makePrivate(items); }}>Make all private</Button>
       </div>
       <ul className="list">{items.map((i) => <li className="item" key={i.id}>

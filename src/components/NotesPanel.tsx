@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
+import { IconButton } from "./icons";
+import { excerpt } from "@/lib/format";
 import { getApi } from "@/lib/api";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
-import { Head, Modal, Row, Search, matches, ErrorNote, CopyButton } from "./library";
+import { Head, Modal, Search, matches, ErrorNote, CopyButton } from "./library";
 
 type Vault = { id: string; name: string };
 type Note = { id: string; name: string; content: string; updated_at: string };
@@ -112,19 +114,31 @@ export function NotesPanel() {
         <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>
-        {open && <article>
-          <h3>{open.name.replace(/\.md$/i, "")}</h3>
-          <div style={{ overflowWrap: "anywhere" }}><Markdown source={open.content} /></div>
-          <Button onClick={() => download(open)}>Export .md</Button> <Button onClick={() => setOpenId("")}>Close</Button>
-        </article>}
-      <ul className="list">
-        {notes.filter(x => matches(query, x.name, x.content)).map(note => <Row key={note.id} title={note.name.replace(/\.md$/i, "")} sub={new Date(note.updated_at).toLocaleDateString()} onOpen={() => setOpenId(note.id)}>
-          <CopyButton text={note.content} label="Copy text" />
-          <button onClick={() => setEdit({ id: note.id, content: note.content })}>Edit</button>
-          <button onClick={() => download(note)}>Export</button>
-          <button className="danger" onClick={() => void remove(note)}>Delete</button>
-        </Row>)}
+      <ul className="notes">
+        {notes.filter(x => matches(query, x.name, x.content)).map(note => <li className="note-card" key={note.id}>
+          <button type="button" className="note-main" onClick={() => setOpenId(note.id)}>
+            <strong>{note.name.replace(/\.md$/i, "")}</strong>
+            <span className="note-text">{excerpt(note.content) || "Empty note"}</span>
+          </button>
+          <div className="note-foot">
+            <small className="muted">{new Date(note.updated_at).toLocaleDateString()}</small>
+            <span className="note-actions">
+              <CopyButton text={note.content} label="Copy text" icon="copy" />
+              <IconButton icon="edit" label="Edit" onClick={() => setEdit({ id: note.id, content: note.content })} />
+              <IconButton icon="download" label="Export .md" onClick={() => download(note)} />
+              <IconButton icon="trash" label="Delete" className="danger" onClick={() => void remove(note)} />
+            </span>
+          </div>
+        </li>)}
       </ul>
+      {notes.length > 0 && !notes.some(x => matches(query, x.name, x.content)) && <p className="muted">Nothing matches your search.</p>}
+      {open && <Modal title={open.name.replace(/\.md$/i, "")} onClose={() => setOpenId("")}>
+        <div className="note-body"><Markdown source={open.content} /></div>
+        <div className="dialog-actions">
+          <Button onClick={() => download(open)}>Export .md</Button>
+          <Button primary onClick={() => { setEdit({ id: open.id, content: open.content }); setOpenId(""); }}>Edit</Button>
+        </div>
+      </Modal>}
       {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={() => setAdding(true)} />}
       {edit && <Modal title="Edit note" onClose={() => setEdit(null)}>
         <form onSubmit={saveEdit}>{error && <Notice>{error}</Notice>}

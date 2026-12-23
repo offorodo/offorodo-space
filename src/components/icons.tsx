@@ -5,6 +5,7 @@ const PATHS = {
   code: "M8 7l-5 5 5 5M16 7l5 5-5 5",
   check: "M5 13l4 4L19 7",
   edit: "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
+  download: "M12 4v11M7 11l5 5 5-5M5 20h14",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
   lock: "M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3",

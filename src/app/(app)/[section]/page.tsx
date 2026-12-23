@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { NAV } from "@/lib/nav";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { NotesPanel } from "@/components/NotesPanel";
 import { ProjectsPanel } from "@/components/ProjectsPanel";
 import { BookmarksPanel } from "@/components/BookmarksPanel";
 import { CollectionsPanel } from "@/components/CollectionsPanel";
-import { HomepagePanel } from "@/components/HomepagePanel";
 import { InfraPanel } from "@/components/InfraPanel";
 import { TrashPanel } from "@/components/TrashPanel";
 import { AdminPanel } from "@/components/AdminPanel";
@@ -26,8 +26,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (section === "projects") return <ProjectsPanel />;
   if (section === "bookmarks") return <BookmarksPanel />;
   if (section === "collections") return <CollectionsPanel />;
-  if (section === "homepage") return <HomepagePanel />;
-  if (section === "admin") return <AdminPanel />;
+  if (section === "admin") return <Suspense><AdminPanel /></Suspense>;
   if (section === "trash") return <TrashPanel />;
   if (section === "infrastructure") return <InfraPanel />;
   notFound();
