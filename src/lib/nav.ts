@@ -8,7 +8,7 @@ export const NAV_GROUPS = [
   ] },
   { label: "Manage", items: [
     { href: "/admin", label: "Admin" },
-    { href: "/infrastructure", label: "Infrastructure" },
+    { href: "/infrastructure", label: "Infrastructure Control Center" },
     { href: "/trash", label: "Trash" },
     { href: "/settings", label: "Settings" },
   ] },

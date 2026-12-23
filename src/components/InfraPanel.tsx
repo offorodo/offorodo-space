@@ -23,6 +23,7 @@ function Chart({ points, label }: { points: [number, number][]; label: string })
   return <svg className="spark" viewBox="0 0 100 32" preserveAspectRatio="none" role="img" aria-label={`${label} history, peak ${max}`}><polyline points={line} /></svg>;
 }
 
+/** The Usage tab of the Control Center. */
 export function InfraPanel() {
   const [range, setRange] = useState("24h");
   const [data, setData] = useState<Provider[] | null>(null);
@@ -42,12 +43,11 @@ export function InfraPanel() {
 
   const warnings = data?.flatMap((p) => p.warnings.map((w) => `${p.name}: ${w}`)) ?? [];
   return <section>
-    <h1>Infrastructure</h1>
-    <p className="muted">Usage and health across your providers.</p>
+    <p className="muted">Usage and health, read with one key per provider.</p>
     <div className="toolbar">
       <div className="segments" role="group" aria-label="Time range">{RANGES.map(([value, label]) => <button type="button" key={value} aria-pressed={range === value} onClick={() => { setData(null); setRange(value); }}>{label}</button>)}</div>
       <Button disabled={busy} onClick={() => setTick(tick + 1)}>{busy ? "Refreshing…" : "Refresh"}</Button>
-      <Button onClick={() => setConnect(true)}>Connections</Button>
+      <Button onClick={() => setConnect(true)}>Usage keys</Button>
     </div>
     {connect && <Connections onClose={() => setConnect(false)} onSaved={() => setTick((t) => t + 1)} />}
     {error && <Notice>{error}</Notice>}

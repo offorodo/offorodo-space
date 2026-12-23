@@ -33,7 +33,7 @@ export function Connections({ onClose, onSaved }: { onClose: () => void; onSaved
     finally { setBusy(""); }
   }
 
-  return <Modal title="Connections" onClose={onClose}>
+  return <Modal title="Usage keys" onClose={onClose}>
     {error && <Notice>{error}</Notice>}
     {!status && !error && <Skeleton />}
     {status && !status.ready && <Notice>Set SECRETS_KEY on the API Worker to save keys here.</Notice>}

@@ -7,9 +7,9 @@ export function baseUrl(): string {
 }
 
 /** Single place for base URL, cookie credentials, timeout, cancellation and error mapping. */
-export async function apiFetch<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
+export async function apiFetch<T>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {
   const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => timeout.abort(), init.timeoutMs ?? TIMEOUT_MS);
   const onAbort = () => timeout.abort();
   init.signal?.addEventListener("abort", onAbort);
   try {

@@ -41,3 +41,7 @@ favourites and pins, drag-and-drop, note autosave.
 3. Create the owner using the API repository's local bootstrap script and explicitly apply its SQL.
 4. Set `API_ORIGIN` in Vercel to the deployed Worker origin, then deploy this frontend branch.
 
+
+## Infrastructure Control Center
+
+`/infrastructure` lists projects and services from several Render, Railway, Vercel and Cloudflare accounts (Overview), and keeps the earlier usage view (Usage). Needs the matching API with migration 0010.
