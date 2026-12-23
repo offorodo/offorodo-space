@@ -15,6 +15,9 @@ export const OPERATION_LABEL: Record<OperationState, string> = {
   sending: "Sending", pending: "Waiting for the provider", succeeded: "Succeeded", accepted: "Accepted, result not reported", failed: "Failed", unknown: "Outcome unknown",
 };
 export const isRunning = (o: Pick<Operation, "state">) => o.state === "sending" || o.state === "pending";
+/** Provider-specific service state changes, distinct from deploy and maintenance actions. */
+const LIFECYCLE_ACTIONS = new Set(["start", "suspend", "resume", "stop"]);
+export const isLifecycleAction = (a: Pick<Action, "id">) => LIFECYCLE_ACTIONS.has(a.id);
 /** What has to be typed for a destructive action, or null when a button is enough. Mirrors the API's check. */
 export const confirmPhrase = (action: Action, target: Target) =>
   action.risk !== "destructive" ? null : action.id === "env.delete" ? target.environment : target.service;
