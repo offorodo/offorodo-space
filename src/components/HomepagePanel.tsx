@@ -93,7 +93,7 @@ export function HomepagePanel() {
     setSections(next);
   }
 
-  if(loading) return <><h1>Homepage</h1><Skeleton /></>;
+  if(loading) return <Skeleton />;
   const flag = (kind:Kind) => `show_${kind}s` as const;
   const tabs = [["intro","Intro"],["project","Projects"],["bookmark","Bookmarks"],["collection","Collections"],["text","Text"]] as const;
   const kind = tab==="intro"||tab==="text" ? null : tab;
@@ -103,7 +103,7 @@ export function HomepagePanel() {
     return (x<0?ids.length:x)-(y<0?ids.length:y);
   }) : [];
   return <form onSubmit={e=>{e.preventDefault(); void save(false);}}>
-    <div className="head"><h1>Homepage</h1><span className="inline-actions">
+    <div className="head"><h2>Homepage</h2><span className="inline-actions">
       <button className="btn" type="button" aria-pressed={preview} onClick={()=>setPreview(v=>!v)}>Preview</button>
       <button className="btn" type="button" disabled={saving} onClick={()=>void save(true)}>Save draft</button>
       <button className="btn primary" type="submit" disabled={saving}>{saving?"Saving…":"Publish"}</button>

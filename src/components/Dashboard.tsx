@@ -36,7 +36,7 @@ export function Dashboard() {
     <div className="quick">
       <Button primary onClick={() => window.dispatchEvent(new Event("quick-capture"))}>＋ Quick capture</Button>
       <Link className="btn" href="/projects">Manage projects</Link>
-      <Link className="btn" href="/homepage">Edit homepage</Link>
+      <Link className="btn" href="/admin?tab=homepage">Edit homepage</Link>
       <a className="btn" href="/" target="_blank" rel="noopener">View site ↗</a>
     </div>
     {failed && <Notice>The overview could not load ({failed}).</Notice>}

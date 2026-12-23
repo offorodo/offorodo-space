@@ -16,3 +16,11 @@ export function describeActivity(action: string) {
   const noun = area === "homepage" ? "Homepage" : area.charAt(0).toUpperCase() + area.slice(1, -1);
   return `${noun} ${verb ?? ""}`.trim();
 }
+
+/** Plain-text opening of a Markdown note, for its card. */
+export const excerpt = (markdown: string) => markdown.slice(0, 600)
+  .replace(/```[^\n]*/g, "")
+  .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
+  .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+  .replace(/[*`~]+/g, "")
+  .replace(/\s+/g, " ").trim().slice(0, 240);

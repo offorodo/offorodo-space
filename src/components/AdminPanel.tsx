@@ -1,23 +1,32 @@
 "use client";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ApiError, getApi, type ActiveSession, type ApiStatus, type Overview } from "@/lib/api";
 import { fmtBytes } from "@/lib/format";
 import { BackupTools } from "./admin/BackupTools";
+import { HomepagePanel } from "./HomepagePanel";
 import { LinkCheck } from "./admin/LinkCheck";
 import { Visibility } from "./admin/Visibility";
 import { Button, Notice, Skeleton } from "./ui";
 
-const TABS = [["status", "Status"], ["visibility", "Visibility"], ["links", "Link check"], ["backup", "Backup"]] as const;
+const TABS = [["status", "Status"], ["homepage", "Homepage"], ["visibility", "Visibility"], ["links", "Link check"], ["backup", "Backup"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export function AdminPanel() {
-  const [tab, setTab] = useState<Tab>("status");
+  const router = useRouter();
+  const asked = useSearchParams().get("tab");
+  const tab: Tab = TABS.find(([value]) => value === asked)?.[0] ?? "status";
+  const setTab = (next: Tab) => router.replace(`/admin?tab=${next}`, { scroll: false });
+  // Once opened, the editor stays mounted so switching tabs keeps unsaved edits.
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { if (tab === "homepage") setEditing(true); }, [tab]);
   return <section>
     <h1>Admin</h1>
-    <p className="muted">Check on your space, control what visitors see and keep a copy of your library.</p>
+    <p className="muted">Edit your homepage, control what visitors see and look after your library.</p>
     <div className="segments tabs" role="group" aria-label="Admin area">{TABS.map(([value, label]) => <button type="button" key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>{label}</button>)}</div>
     {tab === "status" && <Status />}
+    {(editing || tab === "homepage") && <div hidden={tab !== "homepage"}><HomepagePanel /></div>}
     {tab === "visibility" && <Visibility />}
     {tab === "links" && <LinkCheck />}
     {tab === "backup" && <BackupTools />}
