@@ -50,7 +50,7 @@ export function HomepagePanel() {
         selected_collection_ids:shown.selected_collection_ids ?? [],
       });
       setProjects(p); setBookmarks(b); setCollections(c);
-    }).catch(() => setError("Could not load homepage settings and library items."))
+    }).catch(() => { if (!controller.signal.aborted) setError("Could not load homepage settings and library items."); })
       .finally(() => setLoading(false));
     return () => controller.abort();
   }, []);

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Project, ProjectInput } from "@/lib/api/types";
-import { Button, Field, Notice, Skeleton } from "./ui";
+import { Button, Field, Notice, Skeleton, Empty } from "./ui";
 import { IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
@@ -138,7 +138,7 @@ export function ProjectsPanel() {
         </More>
       </Card>)}
     </ul>
-    {!ordered.length && !error && <p className="muted">No projects yet. Press + to add one.</p>}
+    {!ordered.length && !error && <Empty title="No projects yet" hint="Paste a link and the name and preview are filled in for you." action="Add a project" onAction={() => { reset(); setAdding(true); }} />}
     {previewing && <SitePreview url={previewing.url} title={previewing.title} onClose={() => setPreviewing(null)} />}
     {(adding || editing) && <Modal title={editing ? "Edit project" : "New project"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}

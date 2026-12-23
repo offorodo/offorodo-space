@@ -10,3 +10,6 @@ export const Skeleton = ({ lines = 3 }: { lines?: number }) =>
   <div aria-hidden="true">{Array.from({ length: lines }, (_, i) => <div key={i} className="skel" style={{ width: `${90 - i * 15}%` }} />)}</div>;
 
 export const Notice = ({ children }: { children: React.ReactNode }) => <div role="status" className="notice">{children}</div>;
+
+export const Empty = ({ title, hint, action, onAction }: { title: string; hint: string; action?: string; onAction?: () => void }) =>
+  <div className="empty"><strong>{title}</strong><p className="muted">{hint}</p>{action && <Button primary onClick={onAction}>{action}</Button>}</div>;

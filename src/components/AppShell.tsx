@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError, getApi, type Session } from "@/lib/api";
-import { NAV_GROUPS } from "@/lib/nav";
+import { NAV, NAV_GROUPS } from "@/lib/nav";
+import { Modal } from "./library";
 import { QuickCapture } from "./QuickCapture";
 import { CommandPalette } from "./CommandPalette";
 import { Toaster } from "./toast";
@@ -22,6 +23,8 @@ const ICONS: Record<string, string> = {
   "/trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   "/settings": "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
 };
+/** Shown in the phone tab bar; everything else is under More. */
+const TABS = ["/dashboard", "/projects", "/notes", "/bookmarks"];
 const Icon = ({ href }: { href: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[href]} /></svg>;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -29,12 +32,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const nav = useRef<HTMLElement>(null);
-  // On narrow screens the menu scrolls sideways; keep the current page in view.
-  useEffect(() => {
-    const bar = nav.current, link = bar?.querySelector<HTMLElement>("[aria-current=page]");
-    if (bar && link) bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
-  }, [path, session]);
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [path]);
 
   useEffect(() => {
     const c = new AbortController();
@@ -57,19 +56,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="side">
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
         <QuickCapture />
-        <nav className="nav" aria-label="Main" ref={nav}>
+        <nav className="nav" aria-label="Main">
           {NAV_GROUPS.map((group) => <div className="nav-group" key={group.label}>
             <span className="nav-title">{group.label}</span>
             {group.items.map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
           </div>)}
         </nav>
         <div className="side-foot">
-          <Button onClick={() => window.dispatchEvent(new Event("command-palette"))}>Search <kbd>⌘K</kbd></Button>
+          <Button className="search-open" onClick={() => window.dispatchEvent(new Event("command-palette"))}>Search <kbd>⌘K</kbd></Button>
           <Button onClick={toggleTheme} aria-label="Switch between light and dark theme">◐</Button>
-          <Button onClick={signOut}>Sign out</Button>
+          <Button className="sign-out" onClick={signOut}>Sign out</Button>
         </div>
       </aside>
       <main className="main" id="content" tabIndex={-1} key={path}>{children}</main>
+      <nav className="tabbar" aria-label="Sections">
+        {NAV.filter((n) => TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+        <button type="button" aria-haspopup="dialog" aria-current={TABS.some((t) => path.startsWith(t)) ? undefined : "page"} onClick={() => setMore(true)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" /></svg>More
+        </button>
+      </nav>
+      {more && <Modal title="More" onClose={() => setMore(false)}>
+        <div className="sheet-links">
+          {NAV.filter((n) => !TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+        </div>
+        <Button onClick={signOut}>Sign out</Button>
+      </Modal>}
       <CommandPalette />
       <Toaster />
     </div>
