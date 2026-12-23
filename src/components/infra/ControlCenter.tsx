@@ -4,6 +4,8 @@ import { useState } from "react";
 import { fmtWhen } from "@/lib/format";
 import { GROUPS, SORTS, STATE_LABEL, STATUS_LABEL, SYNC_LABEL, filterRows, groupName, isOld, paginate, rowsOf, sortRows, stateOf, type Account, type Group, type Sort, type Status } from "@/lib/infra/inventory";
 import { Monitor } from "./Monitor";
+import { IconButton } from "../icons";
+import { Card } from "../library";
 import { toast } from "../toast";
 import { Button, Empty, Notice, Skeleton } from "../ui";
 import { AccountForm } from "./AccountForm";
@@ -97,30 +99,27 @@ function Overview({ accountsView }: { accountsView: boolean }) {
   if (accountsView) return <>
     <div className="cc-bar">{connect}{sync}<Button onClick={() => void rescan()} disabled={syncing}>Full rescan</Button></div>
     {notices}
+    {listing.accounts.map((a) => snapshots[a.id]?.message && <p key={a.id} className="cc-warn">{a.label}: {snapshots[a.id]!.message}</p>)}
     {!listing.accounts.length && <Empty title="No accounts connected" hint="Connect an account to see its projects and services here." />}
     {listing.providers.map((p) => {
       const owned = listing.accounts.filter((a) => a.provider === p.id);
       if (!owned.length) return null;
       return <section key={p.id} className="cc-section">
         <h2>{p.name}<span>{owned.length}</span></h2>
-        <ul className="cc-grid">{owned.map((a) => {
+        <ul className="tiles">{owned.map((a) => {
           const snap = snapshots[a.id];
           const state = stateOf([a], snapshots);
-          return <li key={a.id} className="cc-account">
-            <div className="cc-card-head"><strong>{a.label}</strong><span className={`cc-pill is-${state}`}>{STATE_LABEL[state]}</span></div>
-            <p className="muted">
-              {snap?.state === "connected" ? `${snap.resources.length} ${snap.resources.length === 1 ? "service" : "services"}` : "No reading yet"}
-              {snap?.fetched_at && ` · read ${fmtWhen(snap.fetched_at)}`}
-            </p>
-            {snap?.message && <p className="cc-warn">{snap.message}{snap.fetched_at && " Showing earlier data."}</p>}
-            {snap && isOld(snap.fetched_at) && <p className="cc-warn">This data is out of date.</p>}
-            <div className="cc-card-actions">
-              <Button onClick={() => router.replace(`/infrastructure?account=${a.id}`)}>View services</Button>
-              {a.source === "usage"
-                ? <Button onClick={() => router.replace("/infrastructure?tab=usage")}>Manage in Monitoring</Button>
-                : <><Button onClick={() => setForm({ account: a })}>Edit</Button><Button onClick={() => void disconnect(a)}>Disconnect</Button></>}
-            </div>
-          </li>;
+          const stale = snap && isOld(snap.fetched_at);
+          return <Card key={a.id} title={a.label} onOpen={() => router.replace(`/infrastructure?account=${a.id}`)}
+            sub={<><span className={`cc-pill is-${state}`}>{STATE_LABEL[state]}</span>
+              {snap?.state === "connected" && ` · ${snap.resources.length} ${snap.resources.length === 1 ? "service" : "services"}`}
+              {snap?.message ? " · needs attention" : stale ? " · out of date" : snap?.fetched_at && ` · ${fmtWhen(snap.fetched_at)}`}</>}>
+            <IconButton icon="preview" label="View services" onClick={() => router.replace(`/infrastructure?account=${a.id}`)} />
+            {a.source === "usage"
+              ? <IconButton icon="edit" label="Manage in Monitoring" onClick={() => router.replace("/infrastructure?tab=usage")} />
+              : <><IconButton icon="edit" label="Edit account" onClick={() => setForm({ account: a })} />
+                <IconButton icon="trash" label="Disconnect" onClick={() => void disconnect(a)} /></>}
+          </Card>;
         })}</ul>
       </section>;
     })}

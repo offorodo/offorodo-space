@@ -101,20 +101,24 @@ function thumbnail(url: string) {
   return found;
 }
 
-export function Card({ url, title, sub, image, children }: { url: string; title: string; sub: string; image?: string | null; children: ReactNode }) {
+/** Preview card. Clicking it opens the link, or calls `onOpen` when given. Without a `url` it shows the initial. */
+export function Card({ url, title, sub, image, onOpen, children }: { url?: string | null; title: string; sub: ReactNode; image?: string | null; onOpen?: () => void; children: ReactNode }) {
   const [found, setFound] = useState<Thumb>({});
   useEffect(() => {
     let live = true;
     setFound({});
-    if (!image) void thumbnail(url).then((next) => { if (live) setFound(next); });
+    if (url && !image) void thumbnail(url).then((next) => { if (live) setFound(next); });
     return () => { live = false; };
   }, [url, image]);
+  const letter = <b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>;
+  const body = <>
+    <span className="tile-shot">{url ? <Shot url={url} image={image || found.image} fallback={letter} /> : letter}</span>
+    <strong>{title}</strong>
+    <span className="muted">{sub}</span>
+  </>;
   return <li className="tile">
-    <a className="tile-main" href={url} target="_blank" rel="noopener noreferrer">
-      <span className="tile-shot"><Shot url={url} image={image || found.image} fallback={<b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>} /></span>
-      <strong>{title}</strong>
-      <span className="muted">{sub}</span>
-    </a>
+    {onOpen ? <button type="button" className="tile-main" onClick={onOpen}>{body}</button>
+      : <a className="tile-main" href={url ?? undefined} target="_blank" rel="noopener noreferrer">{body}</a>}
     <div className="item-actions">{children}</div>
   </li>;
 }

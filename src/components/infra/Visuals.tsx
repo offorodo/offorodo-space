@@ -3,48 +3,30 @@ import { useState } from "react";
 import { fmtWhen } from "@/lib/format";
 import { STATUS_LABEL, fmtBytes, fmtCpu, rowKey, usage, type Row } from "@/lib/infra/inventory";
 import type { Operation } from "@/lib/infra/operations";
-import { Modal } from "../library";
-import { Shot } from "../Shot";
+import { Icon, IconButton, type IconName } from "../icons";
+import { Card, CopyButton, Modal } from "../library";
 import { Button } from "../ui";
 import type { Start } from "./Operations";
 import { Details } from "./ResourceTable";
 
 type Read = (accountId: string, resourceId: string) => Promise<void>;
 
-const ART = {
-  data: "M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zM5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3",
-  code: "M9 7l-5 5 5 5M15 7l5 5-5 5",
-  web: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
-};
-const artFor = (kind: string) => /database|postgres|redis|key.?value|d1|kv|r2|bucket|storage|volume|disk/i.test(kind) ? ART.data
-  : /worker|function|cron|job|workflow/i.test(kind) ? ART.code : ART.web;
-
-/** A screenshot of the running site; otherwise a drawing of what kind of service it is. */
-function Cover({ row: r }: { row: Row }) {
-  const art = <span className="cc-art"><svg viewBox="0 0 24 24"><path d={artFor(r.kind)} /></svg></span>;
-  // Only live sites are captured: a suspended or failed one would show the provider's error page.
-  return <span className="cc-cover" aria-hidden="true">{r.url && r.status === "live" ? <Shot url={r.url} fallback={art} /> : art}</span>;
-}
+const IconLink = ({ href, icon, label }: { href: string; icon: IconName; label: string }) =>
+  <a href={href} target="_blank" rel="noreferrer" title={label} aria-label={label}><Icon name={icon} /></a>;
 
 export function ServiceCards({ rows, readMetrics, operations, start }: { rows: Row[]; readMetrics: Read; operations: Operation[]; start: Start }) {
   const [open, setOpen] = useState("");
   const chosen = rows.find((r) => rowKey(r) === open);
   return <>
-    <ul className="cc-grid cc-services">{rows.map((r) => <li key={rowKey(r)} className="cc-service">
-      <Cover row={r} />
-      {/* Stretched over the whole card, under the quick actions. */}
-      <button type="button" className="cc-hit" aria-haspopup="dialog" aria-label={`Manage ${r.name}, ${STATUS_LABEL[r.status]}`} onClick={() => setOpen(rowKey(r))} />
-      <div className="cc-quick">
-        {r.sync !== "missing" && <button type="button" onClick={() => setOpen(rowKey(r))}>{r.status === "suspended" ? "Resume" : "Controls"}</button>}
-        {r.url && <a href={r.url} target="_blank" rel="noreferrer">Visit ↗</a>}
-        {r.dashboardUrl && <a href={r.dashboardUrl} target="_blank" rel="noreferrer">Dashboard ↗</a>}
-      </div>
-      <div className="cc-card-body">
-        <span className="cc-card-head"><strong>{r.name}</strong><span className={`cc-pill is-${r.status}`}>{STATUS_LABEL[r.status]}</span></span>
-        <span className="muted">{r.providerName} · {r.kind}</span>
-        <span className="muted">{r.account.label}{r.deployedAt && ` · ${fmtWhen(r.deployedAt)}`}</span>
-      </div>
-    </li>)}</ul>
+    <ul className="tiles">{rows.map((r) => <Card key={rowKey(r)} title={r.name} onOpen={() => setOpen(rowKey(r))}
+      // Only live sites are captured: a suspended or failed one would show the provider's error page.
+      url={r.status === "live" ? r.url : null}
+      sub={<><span className={`cc-pill is-${r.status}`}>{STATUS_LABEL[r.status]}</span> · {r.providerName} · {r.kind}</>}>
+      {r.sync !== "missing" && <IconButton icon={r.status === "suspended" ? "play" : "power"} label={r.status === "suspended" ? "Resume" : "Service controls"} onClick={() => setOpen(rowKey(r))} />}
+      {r.url && <IconLink href={r.url} icon="globe" label="Visit site" />}
+      {r.dashboardUrl && <IconLink href={r.dashboardUrl} icon="dashboard" label={`${r.providerName} dashboard`} />}
+      {r.url && <CopyButton text={r.url} label="Copy link" icon="link" />}
+    </Card>)}</ul>
     {chosen && <Modal title={chosen.name} onClose={() => setOpen("")}><Details row={chosen} readMetrics={readMetrics} operations={operations} start={start} /></Modal>}
   </>;
 }
