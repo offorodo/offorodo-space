@@ -19,8 +19,8 @@ export function ServiceCards({ rows, readMetrics, operations, start }: { rows: R
   const chosen = rows.find((r) => rowKey(r) === open);
   return <>
     <ul className="tiles">{rows.map((r) => <Card key={rowKey(r)} title={r.name} onOpen={() => setOpen(rowKey(r))}
-      // Only live sites are captured: a suspended or failed one would show the provider's error page.
-      url={r.status === "live" ? r.url : null}
+      // A suspended or failed service would only show the provider's error page.
+      url={r.status === "suspended" || r.status === "failed" ? null : r.url}
       sub={<><span className={`cc-pill is-${r.status}`}>{STATUS_LABEL[r.status]}</span> · {r.providerName} · {r.kind}</>}>
       {r.sync !== "missing" && <IconButton icon={r.status === "suspended" ? "play" : "power"} label={r.status === "suspended" ? "Resume" : "Service controls"} onClick={() => setOpen(rowKey(r))} />}
       {r.url && <IconLink href={r.url} icon="globe" label="Visit site" />}

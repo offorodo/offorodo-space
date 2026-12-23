@@ -9,8 +9,8 @@ function Screenshot({ url, fallback }: { url: string; fallback: React.ReactNode 
   const [waiting, setWaiting] = useState(false);
   const [broken, setBroken] = useState(false);
   useEffect(() => {
-    if (!waiting || attempt >= 6) return;
-    const timer = setTimeout(() => { setWaiting(false); setAttempt((n) => n + 1); }, 4000);
+    if (!waiting || attempt >= 10) return;
+    const timer = setTimeout(() => { setWaiting(false); setAttempt((n) => n + 1); }, 3000 + attempt * 1500);
     return () => clearTimeout(timer);
   }, [waiting, attempt]);
   if (broken || !/^https?:\/\//i.test(url)) return <>{fallback}</>;
