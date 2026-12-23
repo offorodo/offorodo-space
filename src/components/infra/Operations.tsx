@@ -105,9 +105,13 @@ export function Progress({ operations }: { operations: Operation[] }) {
   </li>)}</ul>;
 }
 
-export function AuditLog({ operations, loaded, error }: { operations: Operation[]; loaded: boolean; error: string }) {
+export function AuditLog({ operations, loaded, error, refreshing, refresh }: { operations: Operation[]; loaded: boolean; error: string; refreshing: boolean; refresh: () => Promise<void> }) {
   if (!loaded) return <p className="muted" aria-busy="true">Loading the operation log</p>;
   return <>
+    <div className="toolbar">
+      <p className="muted">Provider-confirmed operation history</p>
+      <Button onClick={() => void refresh()} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh log"}</Button>
+    </div>
     {error && <Notice>{error}</Notice>}
     {!operations.length && !error && <p className="muted">No operations yet. Open a resource in Overview to run one.</p>}
     {!!operations.length && <div className="cc-scroll"><table className="cc-table">
