@@ -362,6 +362,14 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .cc-detail h3{margin:16px 0 6px;font-size:14px}
 .cc-deploys{list-style:none;margin:0;padding:0}
 .cc-deploys li{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.cc-ops{margin-bottom:20px}
+.cc-ops h3{margin-top:0}
+.cc-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+:is(.shell,.center) .cc-actions .btn.cc-danger{color:var(--warn);border-color:var(--warn)}
+.cc-op{font-weight:600}
+.cc-op.is-succeeded{color:#2f9e5b}
+.cc-op.is-failed,.cc-op.is-unknown{color:var(--warn)}
+.cc-progress{display:block;width:100%;height:4px;accent-color:var(--accent)}
 .cc-problems{margin-bottom:20px;color:var(--warn);font-size:13px}
 .cc-problems summary{cursor:pointer}
 @media(max-width:1000px){

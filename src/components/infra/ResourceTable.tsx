@@ -2,13 +2,17 @@
 import { Fragment, useEffect, useState } from "react";
 import { fmtWhen } from "@/lib/format";
 import { STATUS_LABEL, SYNC_LABEL, accountName, fmtBytes, fmtCpu, groupName, rowKey, usage, type Group, type Row, type Sort } from "@/lib/infra/inventory";
+import type { Operation } from "@/lib/infra/operations";
 import { Button } from "../ui";
+import { ResourceOperations, type Start } from "./Operations";
 
 const Link = ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>;
 const shortRepo = (url: string) => url.replace(/^https:\/\/(github\.com\/)?/, "");
 type ReadMetrics = (accountId: string, resourceId: string) => Promise<void>;
 
-export function ResourceTable({ rows, sort, group, readMetrics }: { rows: Row[]; sort: Sort; group: Group; readMetrics: ReadMetrics }) {
+type Ops = { operations: Operation[]; start: Start };
+
+export function ResourceTable({ rows, sort, group, readMetrics, operations, start }: { rows: Row[]; sort: Sort; group: Group; readMetrics: ReadMetrics } & Ops) {
   const [open, setOpen] = useState<string[]>([]);
   return <div className="cc-scroll"><table className="cc-table">
     <thead><tr><th scope="col">Resource</th><th scope="col">Project</th><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Source and links</th></tr></thead>
@@ -40,13 +44,13 @@ export function ResourceTable({ rows, sort, group, readMetrics }: { rows: Row[];
             </span>
           </td>
         </tr>
-        {expanded && <tr className="cc-detail"><td colSpan={5}><Details row={r} readMetrics={readMetrics} /></td></tr>}
+        {expanded && <tr className="cc-detail"><td colSpan={5}><Details row={r} readMetrics={readMetrics} operations={operations} start={start} /></td></tr>}
       </Fragment>;
     })}</tbody>
   </table></div>;
 }
 
-function Details({ row: r, readMetrics }: { row: Row; readMetrics: ReadMetrics }) {
+function Details({ row: r, readMetrics, operations, start }: { row: Row; readMetrics: ReadMetrics } & Ops) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function read() {
@@ -71,6 +75,7 @@ function Details({ row: r, readMetrics }: { row: Row; readMetrics: ReadMetrics }
     ["Provider dashboard", r.dashboardUrl && <Link href={r.dashboardUrl}>Open in {r.providerName}</Link>],
   ];
   return <>
+    {r.sync !== "missing" && <ResourceOperations row={r} operations={operations} start={start} />}
     <dl className="cc-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     {r.metricsSupported ? <div>
       <dl className="cc-facts">

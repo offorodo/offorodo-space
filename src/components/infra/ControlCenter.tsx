@@ -7,27 +7,36 @@ import { Monitor } from "./Monitor";
 import { toast } from "../toast";
 import { Button, Empty, Notice, Skeleton } from "../ui";
 import { AccountForm } from "./AccountForm";
+import { AuditLog, Progress } from "./Operations";
 import { ResourceTable } from "./ResourceTable";
 import { useInventory } from "./useInventory";
+import { useOperations } from "./useOperations";
 
 export function ControlCenter() {
   const params = useSearchParams();
   const router = useRouter();
-  const usage = params.get("tab") === "usage";
+  const tab = params.get("tab");
+  const usage = tab === "usage", activity = tab === "activity";
   return <section>
     <h1>Infrastructure Control Center</h1>
     <div className="segments cc-tabs" role="group" aria-label="View">
-      <button type="button" aria-pressed={!usage} onClick={() => router.replace("/infrastructure")}>Overview</button>
+      <button type="button" aria-pressed={!usage && !activity} onClick={() => router.replace("/infrastructure")}>Overview</button>
       <button type="button" aria-pressed={usage} onClick={() => router.replace("/infrastructure?tab=usage")}>Monitoring</button>
+      <button type="button" aria-pressed={activity} onClick={() => router.replace("/infrastructure?tab=activity")}>Operations log</button>
     </div>
-    {usage ? <Monitor /> : <Overview />}
+    {usage ? <Monitor /> : activity ? <Activity /> : <Overview />}
   </section>;
+}
+
+function Activity() {
+  return <AuditLog {...useOperations()} />;
 }
 
 function Overview() {
   const params = useSearchParams();
   const router = useRouter();
-  const { listing, snapshots, error, syncing, refresh, rescan, readMetrics, save, remove } = useInventory();
+  const { listing, snapshots, error, syncing, refresh, rescan, readMetrics, reload, save, remove } = useInventory();
+  const { operations, start, error: logError } = useOperations(reload);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
   const [project, setProject] = useState("");
@@ -75,6 +84,9 @@ function Overview() {
     </div>
     <p className="muted">Syncs every five minutes.</p>
     {!listing.ready && <Notice>Set SECRETS_KEY on the API Worker to connect accounts.</Notice>}
+
+    {logError && <Notice>{logError}</Notice>}
+    <Progress operations={operations} />
 
     <div className="cc">
       <nav className="cc-nav" aria-label="Providers and accounts">
@@ -145,7 +157,7 @@ function Overview() {
               <p className="muted cc-count" role="status">{shown.length} of {scoped.length} resources{loading && ", still loading"}</p>
             </div>
 
-            {shown.length ? <ResourceTable rows={view.items} sort={sort} group={group} readMetrics={readMetrics} />
+            {shown.length ? <ResourceTable rows={view.items} sort={sort} group={group} readMetrics={readMetrics} operations={operations} start={start} />
               : loading ? <Skeleton lines={4} />
               : scoped.length ? <Empty title="Nothing matches" hint="Try a different search or filter." action="Clear filters" onAction={clear} />
               : <p className="muted">{inScope.some((a) => snapshots[a.id]?.state === "unavailable")

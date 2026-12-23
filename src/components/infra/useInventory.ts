@@ -37,6 +37,14 @@ export function useInventory() {
     if (run.current === current) setSyncing(false);
   }, []);
 
+  /** Reads one account again, for example after an operation on it. */
+  const reload = useCallback(async (accountId: string) => {
+    try {
+      const { data } = await apiFetch<{ data: Snapshot }>(`${PATH}/${accountId}/inventory`, { timeoutMs: 45_000 });
+      setSnapshots((s) => ({ ...s, [accountId]: data }));
+    } catch { /* the next sync tries again */ }
+  }, []);
+
   const load = useCallback(async (mode: Mode = "auto") => {
     setError("");
     try { await loadAll((await apiFetch<{ data: Listing }>(PATH)).data, mode); }
@@ -76,7 +84,7 @@ export function useInventory() {
   }, []);
 
   return {
-    listing, snapshots, error, syncing, readMetrics,
+    listing, snapshots, error, syncing, readMetrics, reload,
     refresh: () => load("refresh"),
     rescan: () => load("full"),
     save: (input: AccountInput, id?: string) => write(id ? "PATCH" : "POST", id ? `/${id}` : "", input),
