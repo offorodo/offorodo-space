@@ -1,10 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, getApi, type ActiveSession, type Activity, type ApiStatus, type Session } from "@/lib/api";
 import { describeActivity, fmtWhen } from "@/lib/format";
 import { toggleTheme } from "@/lib/theme";
 import { Button, Field, Notice, Skeleton } from "./ui";
-import { AdminTools } from "./AdminTools";
 import { toast } from "./toast";
 
 export function SettingsPanel() {
@@ -14,6 +14,7 @@ export function SettingsPanel() {
   const [sessionsError, setSessionsError] = useState("");
   const [activityError, setActivityError] = useState("");
   const [failed, setFailed] = useState(false);
+  const [all, setAll] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
@@ -34,11 +35,12 @@ export function SettingsPanel() {
     try { setActivity(await getApi().getActivity()); setActivityError(""); }
     catch (e) { setActivityError(why(e, "the activity log")); }
   }
-  const loadSecurity = () => Promise.all([loadSessions(), loadActivity()]);
   useEffect(() => {
     Promise.all([getApi().getSession(), getApi().getStatus()]).then(setData).catch(() => setFailed(true));
-    void loadSecurity();
+    void loadSessions();
+    void loadActivity();
   }, []);
+  const loadSecurity = () => Promise.all([loadSessions(), loadActivity()]);
 
   async function change(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError("");
@@ -59,7 +61,18 @@ export function SettingsPanel() {
     catch { setError("Could not sign out that session."); }
   }
 
+  async function revokeOthers() {
+    if (!window.confirm("Sign out every other session?")) return;
+    setError("");
+    try {
+      for (const s of sessions ?? []) if (!s.current) await getApi().revokeSession(s.id);
+      toast("Other sessions signed out");
+    } catch { setError("Not every session could be signed out. Try again."); }
+    await loadSecurity();
+  }
+
   return <><h1>Settings</h1>
+    <p className="muted">Your account and security. Backups and maintenance are under <Link href="/admin">Admin</Link>.</p>
     {failed ? <Notice>Could not load account details. Refresh to try again.</Notice> : !data ? <Skeleton /> :
       <section className="sec">
         <h2>Account</h2>
@@ -68,7 +81,6 @@ export function SettingsPanel() {
         <div className="quick"><Button onClick={toggleTheme}>Switch theme</Button></div>
       </section>}
     {error && <Notice>{error}</Notice>}
-    <AdminTools onDone={() => void loadSecurity()} />
     <section className="sec">
       <h2>Change password</h2>
       <form onSubmit={change} className="narrow">
@@ -79,7 +91,8 @@ export function SettingsPanel() {
       </form>
     </section>
     <section className="sec">
-      <h2>Active sessions</h2>
+      <div className="bar"><h2>Active sessions</h2>
+        {sessions?.some((s) => !s.current) && <Button onClick={() => void revokeOthers()}>Sign out all others</Button>}</div>
       {sessionsError ? <><Notice>{sessionsError}</Notice><Button onClick={() => void loadSessions()}>Try again</Button></>
         : !sessions ? <Skeleton /> : !sessions.length && <p className="muted">No active sessions found.</p>}
       {sessions?.map((s) => <div className="row" key={s.id}>
@@ -91,7 +104,8 @@ export function SettingsPanel() {
       <h2>Activity log</h2>
       {activityError ? <><Notice>{activityError}</Notice><Button onClick={() => void loadActivity()}>Try again</Button></>
         : !activity ? <Skeleton /> : !activity.length && <p className="muted">No activity yet.</p>}
-      {activity?.map((a) => <div className="row" key={a.id}><span>{describeActivity(a.action)}</span><span className="muted">{fmtWhen(a.created_at)}</span></div>)}
+      {activity?.slice(0, all ? undefined : 10).map((a) => <div className="row" key={a.id}><span>{describeActivity(a.action)}</span><span className="muted">{fmtWhen(a.created_at)}</span></div>)}
+      {activity && activity.length > 10 && <div className="quick after"><Button onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${activity.length}`}</Button></div>}
     </section>
   </>;
 }

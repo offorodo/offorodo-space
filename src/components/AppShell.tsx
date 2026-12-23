@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, getApi, type Session } from "@/lib/api";
-import { NAV } from "@/lib/nav";
+import { NAV_GROUPS } from "@/lib/nav";
 import { QuickCapture } from "./QuickCapture";
 import { CommandPalette } from "./CommandPalette";
 import { Toaster } from "./toast";
@@ -17,6 +17,7 @@ const ICONS: Record<string, string> = {
   "/projects": "M3 6h6l2 2h10v11H3z",
   "/bookmarks": "M6 3h12v18l-6-4-6 4z",
   "/collections": "M4 8h16v12H4zM7 4h10",
+  "/admin": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
   "/infrastructure": "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
   "/trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   "/settings": "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
@@ -28,6 +29,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const nav = useRef<HTMLElement>(null);
+  // On narrow screens the menu scrolls sideways; keep the current page in view.
+  useEffect(() => {
+    const bar = nav.current, link = bar?.querySelector<HTMLElement>("[aria-current=page]");
+    if (bar && link) bar.scrollLeft = link.offsetLeft - (bar.clientWidth - link.offsetWidth) / 2;
+  }, [path, session]);
 
   useEffect(() => {
     const c = new AbortController();
@@ -46,11 +53,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="shell">
+      <a className="skip" href="#content">Skip to content</a>
       <aside className="side">
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
         <QuickCapture />
-        <nav className="nav" aria-label="Main">
-          {NAV.map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+        <nav className="nav" aria-label="Main" ref={nav}>
+          {NAV_GROUPS.map((group) => <div className="nav-group" key={group.label}>
+            <span className="nav-title">{group.label}</span>
+            {group.items.map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+          </div>)}
         </nav>
         <div className="side-foot">
           <Button onClick={() => window.dispatchEvent(new Event("command-palette"))}>Search <kbd>⌘K</kbd></Button>
@@ -58,7 +69,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button onClick={signOut}>Sign out</Button>
         </div>
       </aside>
-      <main className="main" key={path}>{children}</main>
+      <main className="main" id="content" tabIndex={-1} key={path}>{children}</main>
       <CommandPalette />
       <Toaster />
     </div>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getApi, type HomepageConfig } from "@/lib/api";
 import { Shot } from "./Shot";
 import { IconButton, type IconName } from "./icons";
@@ -9,13 +9,29 @@ export function Head({ title, onAdd }: { title: string; onAdd: () => void }) {
 }
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLElement>(null);
+  // Captured during the first render, before autoFocus moves focus into the dialog.
+  const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
+  useEffect(() => {
+    const dialog = box.current;
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
+    // Keep Tab inside the dialog, and give focus back to whatever opened it.
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !dialog) return;
+      const items = [...dialog.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input:not(:disabled), select, textarea, summary")].filter((x) => x.offsetParent);
+      const edge = e.shiftKey ? items[0] : items[items.length - 1];
+      if (document.activeElement === edge) { e.preventDefault(); items[e.shiftKey ? items.length - 1 : 0]?.focus(); }
+    };
+    dialog?.addEventListener("keydown", trap);
+    return () => { dialog?.removeEventListener("keydown", trap); if (!dialog?.isConnected) opener?.focus(); };
+  }, [opener]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
   return <div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <section role="dialog" aria-modal="true" aria-label={title} className="dialog">
+    <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="dialog">
       <div className="dialog-head"><h2>{title}</h2><button type="button" className="btn" onClick={onClose} aria-label="Close">×</button></div>
       {children}
     </section>
