@@ -8,10 +8,16 @@ import { CollectionsPanel } from "@/components/CollectionsPanel";
 import { HomepagePanel } from "@/components/HomepagePanel";
 import { InfraPanel } from "@/components/InfraPanel";
 import { TrashPanel } from "@/components/TrashPanel";
+import { AdminPanel } from "@/components/AdminPanel";
 
 const sections = NAV.filter((n) => n.href !== "/dashboard");
 export const dynamicParams = false;
 export const generateStaticParams = () => sections.map((n) => ({ section: n.href.slice(1) }));
+
+export async function generateMetadata({ params }: { params: Promise<{ section: string }> }) {
+  const { section } = await params;
+  return { title: `${NAV.find((n) => n.href === `/${section}`)?.label ?? "Not found"} · Offorodo Space` };
+}
 
 export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
@@ -21,6 +27,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (section === "bookmarks") return <BookmarksPanel />;
   if (section === "collections") return <CollectionsPanel />;
   if (section === "homepage") return <HomepagePanel />;
+  if (section === "admin") return <AdminPanel />;
   if (section === "trash") return <TrashPanel />;
   if (section === "infrastructure") return <InfraPanel />;
   notFound();
