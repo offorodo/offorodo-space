@@ -439,3 +439,22 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 @keyframes trash-spark{0%,100%{opacity:.25;transform:scale(.65)}50%{opacity:1;transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){.trash-celebrate,.trash-success-card,.trash-success-check,.trash-success-orbit,.trash-success-orbit i{animation:none!important}}
 @media(max-width:600px){.trash-toolbar{align-items:flex-start;flex-direction:column}.trash-actions{width:100%}.trash-actions>*{flex:1 1 auto}.trash-success-card{padding:28px 20px 22px;border-radius:24px}}
+
+/* Control Center visuals */
+.vz-live { --c: #2f9e62 } .vz-deploying { --c: #3b7dd8 } .vz-failed { --c: #d2483f } .vz-suspended { --c: #c98a1b } .vz-unknown { --c: #8a8f98 } .vz-bar { --c: #3b7dd8 }
+.vz-legend { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0; list-style: none }
+.vz-legend i, .vz-status i { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .4rem; background: var(--c) }
+.vz-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem }
+.vz-panel, .vz-card, .cc-accounts > li { border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 14px }
+.vz-panel { margin: 0 0 1rem; padding: 1rem }
+.vz-row { display: grid; grid-template-columns: minmax(5rem, 9rem) 1fr auto; gap: .75rem; align-items: center; margin-top: .6rem }
+.vz-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vz-track { display: flex; height: .7rem; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, currentColor 8%, transparent) }
+.vz-track i { background: var(--c) }
+.vz-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .9rem; padding: 0; list-style: none }
+.vz-card { display: flex; flex-direction: column; justify-content: space-between; padding: .9rem; transition: transform .16s, box-shadow .16s }
+.vz-card:hover, .vz-card:focus-within { transform: translateY(-3px); box-shadow: 0 10px 24px rgb(0 0 0 / .14) }
+.vz-open { display: grid; gap: .35rem; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer }
+.vz-actions { display: flex; gap: .75rem; align-items: center; margin-top: .8rem; font-size: .85rem }
+.cc-accounts > li { padding: .8rem 1rem }
+@media (prefers-reduced-motion: reduce) { .vz-card { transition: none } .vz-card:hover { transform: none } }

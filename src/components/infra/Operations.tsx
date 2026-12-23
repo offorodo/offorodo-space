@@ -40,9 +40,7 @@ export function ResourceOperations({ row, operations, start }: { row: Row; opera
     <header className="cc-control-head">
       <div className="cc-control-mark" aria-hidden="true">⌘</div>
       <div className="cc-control-title">
-        <span className="cc-eyebrow">RESOURCE MANAGEMENT</span>
         <h3>System Control</h3>
-        <p className="muted">Manage this service securely, using actions supported by its provider.</p>
       </div>
     </header>
     {loading && !capabilities ? <p className="muted" aria-busy="true">Asking {row.providerName} what is possible</p>
