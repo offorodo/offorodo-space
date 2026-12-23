@@ -51,7 +51,7 @@ export function ResourceOperations({ row, operations, start }: { row: Row; opera
           <h4>Deploy & maintenance</h4>
           <div className="cc-actions">{otherActions.map((a) => <Button key={a.id} className={a.risk === "destructive" ? "cc-danger" : ""} disabled={!!running || loading} onClick={() => setChosen(a)}>{a.label}</Button>)}</div>
         </>}
-        <div className="cc-actions"><Button disabled={loading} onClick={() => void read()}>{loading ? "Checking…" : "Check again"}</Button></div>}
+        <div className="cc-actions"><Button disabled={loading} onClick={() => void read()}>{loading ? "Checking…" : "Check again"}</Button></div>
         {capabilities.notes.map((n) => <p className="muted cc-help" key={n}>{n}</p>)}
       </>}
     {mine.slice(0, 3).map((o) => <p key={o.id} className="cc-help" role="status"><State operation={o} /> {o.action_label}, {fmtWhen(o.created_at)}. {o.message}</p>)}
