@@ -1,84 +1,91 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Art } from "./Art";
-import { DEFAULT_SECTIONS } from "@/lib/sections";
+import { Plate } from "./Art";
+import { Reveal } from "./Reveal";
+import { DEFAULT_SECTIONS, kindOf, splitBody } from "@/lib/sections";
+import type { HomepageConfig, Bookmark, Section } from "@/lib/api/types";
 
-type Config = { sections?:{id:string;heading:string;body:string}[]; title: string; description: string; show_projects: boolean; show_bookmarks: boolean; show_collections: boolean; selected_project_ids?:string[]; selected_bookmark_ids?:string[]; selected_collection_ids?:string[] };
-type Project = { id:string; title:string; description:string; url:string; category:string; preview_url:string|null; repository_url:string|null };
-type Bookmark = { id:string; title:string; description:string; url:string; category:string };
-type Collection = { id:string; title:string; description:string };
+const fallback: Pick<HomepageConfig, "title" | "description" | "show_bookmarks" | "sections" | "selected_bookmark_ids"> =
+  { title: "A place for things worth keeping", description: "Posts, links and notes, gathered with care.", show_bookmarks: false, selected_bookmark_ids: undefined as unknown as string[] };
 
-const fallback: Config = { title:"A place for things worth keeping", description:"Projects, notes, photographs and ideas, gathered with care.", show_projects:true, show_bookmarks:false, show_collections:false };
+async function read<T>(path: string): Promise<T> {
+  const res = await fetch(path, { cache: "no-store" });
+  if (!res.ok) throw new Error(path);
+  return ((await res.json()) as { data: T }).data;
+}
 
-function curated<T extends {id:string}>(items:T[], ids?:string[]) { return ids ? ids.map(id=>items.find(item=>item.id===id)).filter((item):item is T=>Boolean(item)) : items; }
+function Entry({ item, index }: { item: Section; index: number }) {
+  const { image, text } = splitBody(item.body);
+  const long = text.length > 180;
+  return <Reveal delay={(index % 3) * 120} className="card">
+    <article>
+      <div className="frame">{image.startsWith("https://") ? <img src={image} alt="" loading="lazy" /> : <Plate kind={index % 3} />}</div>
+      <h3>{item.heading}</h3>
+      <p className="preview">{long ? `${text.slice(0, 160).trimEnd()}…` : text}</p>
+      {long && <details><summary>Read in full</summary><p>{text}</p></details>}
+    </article>
+  </Reveal>;
+}
 
-async function readData<T>(path:string):Promise<T[]> {
-  const response = await fetch(path, { credentials:"include", cache:"no-store" });
-  if (!response.ok) return [];
-  const payload = await response.json() as { data?: T[] };
-  return Array.isArray(payload.data) ? payload.data : [];
+function Part({ id, title, empty, children }: { id: string; title: string; empty: string | null; children: React.ReactNode }) {
+  return <section className="part" id={id} aria-labelledby={`${id}-h`}>
+    <Reveal><h2 id={`${id}-h`}>{title}</h2></Reveal>
+    {empty ? <p className="empty">{empty}</p> : <div className={`grid ${id}`}>{children}</div>}
+  </section>;
 }
 
 export default function Home() {
-  const [config,setConfig] = useState<Config>(fallback);
-  const [projects,setProjects] = useState<Project[]>([]);
-  const [bookmarks,setBookmarks] = useState<Bookmark[]>([]);
-  const [collections,setCollections] = useState<Collection[]>([]);
+  const [config, setConfig] = useState(fallback);
+  const [links, setLinks] = useState<Bookmark[]>([]);
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetch("/api/v1/public/homepage",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null),
-      readData<Project>("/api/v1/public/projects"),
-      readData<Bookmark>("/api/v1/public/bookmarks"),
-      readData<Collection>("/api/v1/public/collections")
-    ]).then(([settings,p,b,c]) => {
-      if (!active) return;
-      if (settings?.data) setConfig({...fallback,...settings.data});
-      setProjects(p); setBookmarks(b); setCollections(c);
-    });
+    Promise.all([read<typeof fallback | null>("/api/v1/public/homepage"), read<Bookmark[]>("/api/v1/public/bookmarks")])
+      .then(([settings, bookmarks]) => {
+        if (!active) return;
+        if (settings) setConfig({ ...fallback, ...settings });
+        setLinks(bookmarks ?? []); setState("ready");
+      })
+      .catch(() => { if (active) setState("failed"); });
     return () => { active = false; };
   }, []);
-  const poem = ["There is no Frigate like a Book","To take us Lands away","Nor any Coursers like a Page","Of prancing Poetry –","This Traverse may the poorest take","Without oppress of Toll –","How frugal is the Chariot","That bears the Human Soul –"];
-  return (
-    <>
-      <section className="spread">
-        <div className="verso">
-          <h1>{config.title}</h1>
-          <p>{config.description}</p>
-          <Art />
-        </div>
-        <figure className="recto">
-          <blockquote>{poem.map((l) => <span key={l}>{l}</span>)}</blockquote>
-          <figcaption>Emily Dickinson</figcaption>
-        </figure>
-      </section>
-      {config.show_projects && projects.length > 0 && <section className="story">
-        <h2>Selected work</h2>
-        <div className="public-grid">{curated(projects,config.selected_project_ids).map(item=><article className="public-entry" key={item.id}>
-          <p className="eyebrow">{item.category}</p><h3>{item.title}</h3><p>{item.description}</p>
-          <a href={item.url} target="_blank" rel="noreferrer">Visit project ↗</a>
-          {item.repository_url && <a href={item.repository_url} target="_blank" rel="noreferrer">Source ↗</a>}
-        </article>)}</div>
-      </section>}
-      {config.show_bookmarks && bookmarks.length > 0 && <section className="story">
-        <h2>Collected links</h2>
-        <div className="public-grid">{curated(bookmarks,config.selected_bookmark_ids).map(item=><article className="public-entry" key={item.id}>
-          <p className="eyebrow">{item.category}</p><h3>{item.title}</h3><p>{item.description}</p>
-          <a href={item.url} target="_blank" rel="noreferrer">Open link ↗</a>
-        </article>)}</div>
-      </section>}
-      {config.show_collections && collections.length > 0 && <section className="story">
-        <h2>Collections</h2>
-        <div className="public-grid">{curated(collections,config.selected_collection_ids).map(item=><article className="public-entry" key={item.id}>
-          <h3>{item.title}</h3><p>{item.description}</p>
-        </article>)}</div>
-      </section>}
-      {(config.sections ?? DEFAULT_SECTIONS).map(section=><section className="story" key={section.id}>
-        <h2>{section.heading}</h2>
-        <p style={{whiteSpace:"pre-line"}}>{section.body}</p>
-      </section>)}
-    </>
-  );
+
+  const sections = (config.sections ?? DEFAULT_SECTIONS).filter(s => !s.hidden);
+  const posts = sections.filter(s => kindOf(s.id) === "post");
+  const notes = sections.filter(s => kindOf(s.id) === "note");
+  const chosen = config.selected_bookmark_ids
+    ? config.selected_bookmark_ids.flatMap(id => links.filter(l => l.id === id))
+    : links;
+  const note = (count: number, none: string) =>
+    state === "loading" ? "Turning the pages…" : state === "failed" ? "This section could not be loaded. Refresh to try again." : count ? null : none;
+
+  return <>
+    <div className="cover">
+      <h1>{config.title}</h1>
+      <div className="vista"><Plate kind={0} /></div>
+      <div className="standfirst">
+        <p>{config.description}</p>
+        <nav aria-label="Sections"><a href="#posts">Posts</a><a href="#links">Links</a><a href="#notes">Notes</a></nav>
+      </div>
+    </div>
+    <Part id="posts" title="Posts" empty={note(posts.length, "No posts yet.")}>
+      {posts.map((p, i) => <Entry key={p.id} item={p} index={i} />)}
+    </Part>
+    <Part id="links" title="Links" empty={note(config.show_bookmarks ? chosen.length : 0, "No links yet.")}>
+      {chosen.map((l, i) => <Reveal key={l.id} delay={(i % 3) * 120} className="card">
+        <article>
+          <a className="whole" href={l.url} target="_blank" rel="noreferrer">
+            <div className="frame"><Plate kind={(i + 1) % 3} /></div>
+            <h3>{l.title}</h3>
+          </a>
+          <p className="preview">{l.description}</p>
+          <p className="source">{l.category}</p>
+        </article>
+      </Reveal>)}
+    </Part>
+    <Part id="notes" title="Notes" empty={note(notes.length, "No notes yet.")}>
+      {notes.map((p, i) => <Entry key={p.id} item={p} index={i + 2} />)}
+    </Part>
+  </>;
 }

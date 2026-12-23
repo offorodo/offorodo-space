@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { getApi, type HomepageConfig, type Project, type Bookmark, type Collection } from "@/lib/api";
 import { Notice, Skeleton } from "./ui";
 import { toast } from "./toast";
-import { DEFAULT_SECTIONS } from "@/lib/sections";
+import { kindOf, splitBody, joinBody, DEFAULT_SECTIONS } from "@/lib/sections";
 
 const defaults: HomepageConfig = {
   title: "A place for things worth keeping",
@@ -18,7 +19,8 @@ const defaults: HomepageConfig = {
 };
 
 type Kind = "project" | "bookmark" | "collection";
-const labels: Record<Kind,string> = { project:"Projects", bookmark:"Bookmarks", collection:"Collections" };
+type Entry = "post" | "note";
+const labels: Record<Kind,string> = { project:"Projects", bookmark:"Links", collection:"Collections" };
 
 export function HomepagePanel() {
   const [config,setConfig] = useState<HomepageConfig>(defaults);
@@ -30,7 +32,7 @@ export function HomepagePanel() {
   const [error,setError] = useState("");
   const [hasDraft,setHasDraft] = useState(false);
   const [preview,setPreview] = useState(false);
-  const [tab,setTab] = useState<"intro"|Kind|"text">("intro");
+  const [tab,setTab] = useState<"intro"|"bookmark"|Entry>("intro");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -87,16 +89,18 @@ export function HomepagePanel() {
   const sections = config.sections ?? [];
   const setSections = (next: typeof sections) => setConfig(current=>({...current,sections:next}));
   const edit = (index:number, patch:Partial<(typeof sections)[number]>) => setSections(sections.map((s,i)=>i===index?{...s,...patch}:s));
-  function shift(index:number, step:-1|1) {
+  function shift(index:number, other:number) {
     const next=[...sections];
-    [next[index],next[index+step]]=[next[index+step],next[index]];
+    [next[index],next[other]]=[next[other],next[index]];
     setSections(next);
   }
 
   if(loading) return <Skeleton />;
   const flag = (kind:Kind) => `show_${kind}s` as const;
-  const tabs = [["intro","Intro"],["project","Projects"],["bookmark","Bookmarks"],["collection","Collections"],["text","Text"]] as const;
-  const kind = tab==="intro"||tab==="text" ? null : tab;
+  const tabs = [["intro","Intro"],["post","Posts"],["bookmark","Links"],["note","Notes"]] as const;
+  const kind = tab==="bookmark" ? tab : null;
+  const entry = tab==="post"||tab==="note" ? tab : null;
+  const mine = sections.map((s,i)=>({s,i})).filter(x=>kindOf(x.s.id)===entry);
   // Chosen items first, in homepage order, then the rest.
   const rows = kind ? [...lists[kind]].filter(i=>i.visibility==="public").sort((a,b)=>{
     const ids=selected(kind), x=ids.indexOf(a.id), y=ids.indexOf(b.id);
@@ -119,7 +123,8 @@ export function HomepagePanel() {
         </>}
         {kind && <>
           <label className="line"><input type="checkbox" className="switch" checked={config[flag(kind)]} onChange={e=>setConfig({...config,[flag(kind)]:e.target.checked})}/><strong>Show {labels[kind].toLowerCase()} section</strong></label>
-          {!rows.length && <p className="muted">Nothing public yet. Set an item to Public in <a href={`/${kind}s`}>{labels[kind]}</a>.</p>}
+          {!rows.length && <p className="muted">Nothing public yet. Set a bookmark to Public in <Link href="/bookmarks">Bookmarks</Link>.</p>}
+          <p className="muted">Add, edit and delete links in <Link href="/bookmarks">Bookmarks</Link>.</p>
           {rows.map(item=>{ const at=selected(kind).indexOf(item.id); return <div className="line" key={item.id}>
             <input type="checkbox" className="switch" aria-label={`Feature ${item.title}`} checked={at>=0} onChange={()=>toggle(kind,item.id)}/>
             <span>{item.title}</span>
@@ -127,28 +132,30 @@ export function HomepagePanel() {
             <button type="button" className="mini" disabled={at===selected(kind).length-1} onClick={()=>move(kind,at,1)} aria-label="Move down">↓</button></>}
           </div>;})}
         </>}
-        {tab==="text" && <>
-          {sections.map((section,index)=><details key={section.id} className="block">
-            <summary>{section.heading||"Untitled"}{section.hidden&&<span className="muted"> · hidden</span>}</summary>
-            <input aria-label="Heading" value={section.heading} maxLength={120} onChange={e=>edit(index,{heading:e.target.value})}/>
-            <textarea aria-label="Text" rows={4} maxLength={2000} value={section.body} onChange={e=>edit(index,{body:e.target.value})}/>
+        {entry && <>
+          {mine.map(({s:section,i:index},at)=>{ const {image,text}=splitBody(section.body); return <details key={section.id} className="block">
+            <summary>{section.heading||"Untitled"}{section.hidden&&<span className="muted"> (hidden)</span>}</summary>
+            <input aria-label="Title" value={section.heading} maxLength={120} onChange={e=>edit(index,{heading:e.target.value})}/>
+            <input aria-label="Image address" type="url" placeholder="Image address, https:// (optional)" value={image} maxLength={500} onChange={e=>edit(index,{body:joinBody(e.target.value,text)})}/>
+            <textarea aria-label="Text" rows={8} maxLength={2000-(section.body.length-text.length)} value={text} onChange={e=>edit(index,{body:joinBody(image,e.target.value)})}/>
             <span className="inline-actions">
-              <button type="button" className="mini" disabled={index===0} onClick={()=>shift(index,-1)} aria-label="Move section up">↑</button>
-              <button type="button" className="mini" disabled={index===sections.length-1} onClick={()=>shift(index,1)} aria-label="Move section down">↓</button>
+              <button type="button" className="mini" disabled={at===0} onClick={()=>shift(index,mine[at-1].i)} aria-label="Move up">↑</button>
+              <button type="button" className="mini" disabled={at===mine.length-1} onClick={()=>shift(index,mine[at+1].i)} aria-label="Move down">↓</button>
               <button type="button" className="mini" onClick={()=>edit(index,{hidden:!section.hidden})}>{section.hidden?"Show":"Hide"}</button>
-              <button type="button" className="mini" onClick={()=>{ if(window.confirm(`Remove “${section.heading||"this section"}”?`)) setSections(sections.filter((_,i)=>i!==index)); }}>Remove</button>
+              <button type="button" className="mini" onClick={()=>{ if(window.confirm(`Delete “${section.heading||"this entry"}”? It leaves the site when you publish.`)) setSections(sections.filter((_,i)=>i!==index)); }}>Delete</button>
             </span>
-          </details>)}
-          <button type="button" className="btn" disabled={sections.length>=20} onClick={()=>setSections([...sections,{id:crypto.randomUUID(),heading:"New section",body:""}])}>+ Add section</button>
+          </details>;})}
+          <button type="button" className="btn" disabled={sections.length>=20} onClick={()=>setSections([...sections,{id:`${entry}_${crypto.randomUUID()}`,heading:`New ${entry}`,body:""}])}>Add {entry}</button>
+          <p className="muted">{sections.length} of 20 posts and notes used.</p>
         </>}
       </div>
       {preview && <aside className="mock" aria-label="Preview">
         <h2>{config.title}</h2><p>{config.description}</p>
-        {(["project","bookmark","collection"] as Kind[]).map(k=>{
+        {(["bookmark"] as Kind[]).map(k=>{
           const shown=selected(k).map(id=>lists[k].find(item=>item.id===id && item.visibility==="public")).filter(Boolean);
           return config[flag(k)] && shown.length>0 ? <div key={k}><h3>{labels[k]}</h3>{shown.map(item=><p key={item!.id}>{item!.title}</p>)}</div>:null;
         })}
-        {sections.filter(x=>!x.hidden).map(x=><div key={x.id}><h3>{x.heading}</h3><p>{x.body}</p></div>)}
+        {sections.filter(x=>!x.hidden).map(x=><div key={x.id}><h3>{x.heading}</h3><p>{splitBody(x.body).text}</p></div>)}
       </aside>}
     </div>
   </form>;

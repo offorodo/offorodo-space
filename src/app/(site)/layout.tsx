@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Young_Serif, Newsreader } from "next/font/google";
+import { Cormorant_Garamond, Newsreader } from "next/font/google";
 import { Header } from "./Header";
 import { themeScript } from "@/lib/theme";
 import "./journal.css";
 
 const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], variable: "--serif" });
-const display = Young_Serif({ subsets: ["latin"], weight: "400", variable: "--display" });
+const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--display" });
 
 export const metadata: Metadata = {
   title: { default: "Offorodo Space", template: "%s · Offorodo Space" },
