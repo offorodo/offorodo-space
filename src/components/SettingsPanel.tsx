@@ -4,6 +4,7 @@ import { ApiError, getApi, type ActiveSession, type Activity, type ApiStatus, ty
 import { describeActivity, fmtWhen } from "@/lib/format";
 import { toggleTheme } from "@/lib/theme";
 import { Button, Field, Notice, Skeleton } from "./ui";
+import { AdminTools } from "./AdminTools";
 import { toast } from "./toast";
 
 export function SettingsPanel() {
@@ -67,6 +68,7 @@ export function SettingsPanel() {
         <div className="quick"><Button onClick={toggleTheme}>Switch theme</Button></div>
       </section>}
     {error && <Notice>{error}</Notice>}
+    <AdminTools onDone={() => void loadSecurity()} />
     <section className="sec">
       <h2>Change password</h2>
       <form onSubmit={change} className="narrow">

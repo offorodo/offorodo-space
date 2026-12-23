@@ -30,6 +30,7 @@ export function HomepagePanel() {
   const [error,setError] = useState("");
   const [hasDraft,setHasDraft] = useState(false);
   const [preview,setPreview] = useState(false);
+  const [tab,setTab] = useState<"intro"|Kind|"text">("intro");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -73,6 +74,7 @@ export function HomepagePanel() {
     setSelected(kind,ids);
   }
   async function save(draft:boolean) {
+    if(!config.title.trim()||!config.description.trim()||(config.sections??[]).some(x=>!x.heading.trim())) { setError("Add a headline, an introduction and a heading for every text section."); return; }
     setSaving(true); setError("");
     const { draft: _old, publish: _flag, ...input } = config;
     try {
@@ -92,68 +94,62 @@ export function HomepagePanel() {
   }
 
   if(loading) return <><h1>Homepage</h1><Skeleton /></>;
-  return <section className="panel">
-    <h1>Public homepage</h1>
-    <p className="muted">Curate exactly what visitors can see. Only items already marked Public are eligible to appear.</p>
-    {hasDraft && <Notice>You are editing an unpublished draft.</Notice>}
-    <form onSubmit={e=>{e.preventDefault(); void save(false);}} className="stack">
-      <label className="field"><span>Headline</span><input value={config.title} maxLength={120} required onChange={e=>setConfig({...config,title:e.target.value})}/></label>
-      <label className="field"><span>Introduction</span><textarea value={config.description} maxLength={300} required rows={3} onChange={e=>setConfig({...config,description:e.target.value})}/></label>
-      {(["project","bookmark","collection"] as Kind[]).map(kind => {
-        const enabled=kind==="project"?config.show_projects:kind==="bookmark"?config.show_bookmarks:config.show_collections;
-        const toggleEnabled=(value:boolean)=>setConfig(current=>({...current,[kind==="project"?"show_projects":kind==="bookmark"?"show_bookmarks":"show_collections"]:value}));
-        const eligible=lists[kind].filter(item=>item.visibility==="public");
-        const ids=selected(kind);
-        const ordered=ids.map(id=>eligible.find(item=>item.id===id)).filter(Boolean) as typeof eligible;
-        return <fieldset className="stack" key={kind}>
-          <legend>{labels[kind]}</legend>
-          <label className="check-row"><input type="checkbox" checked={enabled} onChange={e=>toggleEnabled(e.target.checked)}/><span>Show on homepage</span></label>
-          {eligible.length===0 ? <p className="muted">No public {kind}s yet. Change an item&apos;s visibility to Public first.</p> :
-            <div className="stack">{eligible.map(item=><label className="check-row" key={item.id}>
-              <input type="checkbox" checked={ids.includes(item.id)} onChange={()=>toggle(kind,item.id)}/>
-              <span>{item.title}</span>
-            </label>)}</div>}
-          {ordered.length>0 && <div className="stack">
-            <p><strong>Homepage order</strong></p>
-            {ordered.map((item,index)=><div className="check-row" key={item.id}>
-              <span>{index+1}. {item.title}</span>
-              <span className="inline-actions">
-                <button type="button" className="button button-small" disabled={index===0} onClick={()=>move(kind,index,-1)} aria-label="Move up">↑</button>
-                <button type="button" className="button button-small" disabled={index===ordered.length-1} onClick={()=>move(kind,index,1)} aria-label="Move down">↓</button>
-              </span>
-            </div>)}
-          </div>}
-        </fieldset>;
-      })}
-      <fieldset className="stack">
-        <legend>Text sections</legend>
-        {sections.map((section,index)=><div className="stack section-edit" key={section.id}>
-          <label className="field"><span>Heading</span><input value={section.heading} maxLength={120} required onChange={e=>edit(index,{heading:e.target.value})}/></label>
-          <label className="field"><span>Text</span><textarea rows={3} maxLength={2000} value={section.body} onChange={e=>edit(index,{body:e.target.value})}/></label>
-          <span className="inline-actions">
-            <button type="button" className="button" disabled={index===0} onClick={()=>shift(index,-1)} aria-label="Move section up">↑</button>
-            <button type="button" className="button" disabled={index===sections.length-1} onClick={()=>shift(index,1)} aria-label="Move section down">↓</button>
-            <button type="button" className="button" aria-pressed={Boolean(section.hidden)} onClick={()=>edit(index,{hidden:!section.hidden})}>{section.hidden?"Hidden":"Hide"}</button>
-            <button type="button" className="button" onClick={()=>{ if(window.confirm(`Remove “${section.heading||"this section"}”?`)) setSections(sections.filter((_,i)=>i!==index)); }}>Remove</button>
-          </span>
-        </div>)}
-        <div><button type="button" className="button" disabled={sections.length>=20} onClick={()=>setSections([...sections,{id:crypto.randomUUID(),heading:"New section",body:""}])}>Add section</button></div>
-      </fieldset>
-      {error && <Notice>{error}</Notice>}
-      <div className="inline-actions">
-        <button className="button primary" type="submit" disabled={saving}>{saving?"Saving…":"Publish"}</button>
-        <button className="button" type="button" disabled={saving} onClick={e=>{ if(e.currentTarget.form?.reportValidity()) void save(true); }}>Save draft</button>
-        <button className="button button-secondary" type="button" onClick={()=>setPreview(v=>!v)}>{preview?"Hide preview":"Preview"}</button>
+  const flag = (kind:Kind) => `show_${kind}s` as const;
+  const tabs = [["intro","Intro"],["project","Projects"],["bookmark","Bookmarks"],["collection","Collections"],["text","Text"]] as const;
+  const kind = tab==="intro"||tab==="text" ? null : tab;
+  // Chosen items first, in homepage order, then the rest.
+  const rows = kind ? [...lists[kind]].filter(i=>i.visibility==="public").sort((a,b)=>{
+    const ids=selected(kind), x=ids.indexOf(a.id), y=ids.indexOf(b.id);
+    return (x<0?ids.length:x)-(y<0?ids.length:y);
+  }) : [];
+  return <form onSubmit={e=>{e.preventDefault(); void save(false);}}>
+    <div className="head"><h1>Homepage</h1><span className="inline-actions">
+      <button className="btn" type="button" aria-pressed={preview} onClick={()=>setPreview(v=>!v)}>Preview</button>
+      <button className="btn" type="button" disabled={saving} onClick={()=>void save(true)}>Save draft</button>
+      <button className="btn primary" type="submit" disabled={saving}>{saving?"Saving…":"Publish"}</button>
+    </span></div>
+    {hasDraft && <p className="muted">You are editing an unpublished draft.</p>}
+    {error && <Notice>{error}</Notice>}
+    <div className="segments tabs" role="group" aria-label="Homepage part">{tabs.map(([value,label])=><button type="button" key={value} aria-pressed={tab===value} onClick={()=>setTab(value)}>{label}</button>)}</div>
+    <div className={preview?"editor split":"editor"}>
+      <div>
+        {tab==="intro" && <>
+          <label className="field"><span>Headline</span><input value={config.title} maxLength={120} onChange={e=>setConfig({...config,title:e.target.value})}/></label>
+          <label className="field"><span>Introduction</span><textarea value={config.description} maxLength={300} rows={3} onChange={e=>setConfig({...config,description:e.target.value})}/></label>
+        </>}
+        {kind && <>
+          <label className="line"><input type="checkbox" className="switch" checked={config[flag(kind)]} onChange={e=>setConfig({...config,[flag(kind)]:e.target.checked})}/><strong>Show {labels[kind].toLowerCase()} section</strong></label>
+          {!rows.length && <p className="muted">Nothing public yet. Set an item to Public in <a href={`/${kind}s`}>{labels[kind]}</a>.</p>}
+          {rows.map(item=>{ const at=selected(kind).indexOf(item.id); return <div className="line" key={item.id}>
+            <input type="checkbox" className="switch" aria-label={`Feature ${item.title}`} checked={at>=0} onChange={()=>toggle(kind,item.id)}/>
+            <span>{item.title}</span>
+            {at>=0 && <><button type="button" className="mini" disabled={at===0} onClick={()=>move(kind,at,-1)} aria-label="Move up">↑</button>
+            <button type="button" className="mini" disabled={at===selected(kind).length-1} onClick={()=>move(kind,at,1)} aria-label="Move down">↓</button></>}
+          </div>;})}
+        </>}
+        {tab==="text" && <>
+          {sections.map((section,index)=><details key={section.id} className="block">
+            <summary>{section.heading||"Untitled"}{section.hidden&&<span className="muted"> · hidden</span>}</summary>
+            <input aria-label="Heading" value={section.heading} maxLength={120} onChange={e=>edit(index,{heading:e.target.value})}/>
+            <textarea aria-label="Text" rows={4} maxLength={2000} value={section.body} onChange={e=>edit(index,{body:e.target.value})}/>
+            <span className="inline-actions">
+              <button type="button" className="mini" disabled={index===0} onClick={()=>shift(index,-1)} aria-label="Move section up">↑</button>
+              <button type="button" className="mini" disabled={index===sections.length-1} onClick={()=>shift(index,1)} aria-label="Move section down">↓</button>
+              <button type="button" className="mini" onClick={()=>edit(index,{hidden:!section.hidden})}>{section.hidden?"Show":"Hide"}</button>
+              <button type="button" className="mini" onClick={()=>{ if(window.confirm(`Remove “${section.heading||"this section"}”?`)) setSections(sections.filter((_,i)=>i!==index)); }}>Remove</button>
+            </span>
+          </details>)}
+          <button type="button" className="btn" disabled={sections.length>=20} onClick={()=>setSections([...sections,{id:crypto.randomUUID(),heading:"New section",body:""}])}>+ Add section</button>
+        </>}
       </div>
-      {preview && <section className="panel">
-        <p className="eyebrow">Preview · unsaved changes</p><h2>{config.title}</h2><p>{config.description}</p>
-        {(["project","bookmark","collection"] as Kind[]).map(kind=>{
-          const enabled=kind==="project"?config.show_projects:kind==="bookmark"?config.show_bookmarks:config.show_collections;
-          const ordered=selected(kind).map(id=>lists[kind].find(item=>item.id===id && item.visibility==="public")).filter(Boolean);
-          return enabled && ordered.length>0 ? <div key={kind}><h3>{labels[kind]}</h3><ul>{ordered.map(item=><li key={item!.id}>{item!.title}</li>)}</ul></div>:null;
+      {preview && <aside className="mock" aria-label="Preview">
+        <h2>{config.title}</h2><p>{config.description}</p>
+        {(["project","bookmark","collection"] as Kind[]).map(k=>{
+          const shown=selected(k).map(id=>lists[k].find(item=>item.id===id && item.visibility==="public")).filter(Boolean);
+          return config[flag(k)] && shown.length>0 ? <div key={k}><h3>{labels[k]}</h3>{shown.map(item=><p key={item!.id}>{item!.title}</p>)}</div>:null;
         })}
         {sections.filter(x=>!x.hidden).map(x=><div key={x.id}><h3>{x.heading}</h3><p>{x.body}</p></div>)}
-      </section>}
-    </form>
-  </section>;
+      </aside>}
+    </div>
+  </form>;
 }
