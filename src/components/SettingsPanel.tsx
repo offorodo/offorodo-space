@@ -8,8 +8,10 @@ import { toast } from "./toast";
 
 export function SettingsPanel() {
   const [data, setData] = useState<[Session, ApiStatus] | null>(null);
-  const [sessions, setSessions] = useState<ActiveSession[]>([]);
-  const [activity, setActivity] = useState<Activity[]>([]);
+  const [sessions, setSessions] = useState<ActiveSession[] | null>(null);
+  const [activity, setActivity] = useState<Activity[] | null>(null);
+  const [sessionsError, setSessionsError] = useState("");
+  const [activityError, setActivityError] = useState("");
   const [failed, setFailed] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -17,13 +19,24 @@ export function SettingsPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function loadSecurity() {
-    const [s, a] = await Promise.all([getApi().getSessions(), getApi().getActivity()]);
-    setSessions(s); setActivity(a);
+  const why = (e: unknown, what: string) => {
+    if (e instanceof ApiError && e.kind === "unauthorized") return "Your session has expired. Sign in again.";
+    if (e instanceof ApiError && e.kind === "not_implemented") return `Could not load ${what}: the deployed API is out of date and needs redeploying.`;
+    return `Could not load ${what}. ${e instanceof ApiError ? e.message : "Try again."}`;
+  };
+  // The two requests are independent, so one failing never hides the other.
+  async function loadSessions() {
+    try { setSessions(await getApi().getSessions()); setSessionsError(""); }
+    catch (e) { setSessionsError(why(e, "your sessions")); }
   }
+  async function loadActivity() {
+    try { setActivity(await getApi().getActivity()); setActivityError(""); }
+    catch (e) { setActivityError(why(e, "the activity log")); }
+  }
+  const loadSecurity = () => Promise.all([loadSessions(), loadActivity()]);
   useEffect(() => {
     Promise.all([getApi().getSession(), getApi().getStatus()]).then(setData).catch(() => setFailed(true));
-    loadSecurity().catch(() => setError("Could not load security details."));
+    void loadSecurity();
   }, []);
 
   async function change(event: React.FormEvent<HTMLFormElement>) {
@@ -65,14 +78,18 @@ export function SettingsPanel() {
     </section>
     <section className="sec">
       <h2>Active sessions</h2>
-      {sessions.map((s) => <div className="row" key={s.id}>
+      {sessionsError ? <><Notice>{sessionsError}</Notice><Button onClick={() => void loadSessions()}>Try again</Button></>
+        : !sessions ? <Skeleton /> : !sessions.length && <p className="muted">No active sessions found.</p>}
+      {sessions?.map((s) => <div className="row" key={s.id}>
         <span>{s.current ? "This session" : "Other session"}<br /><small className="muted">Started {fmtWhen(s.created_at)} · expires {fmtWhen(s.expires_at)}</small></span>
         {!s.current && <Button onClick={() => void revoke(s.id)}>Sign out</Button>}
       </div>)}
     </section>
     <section className="sec">
       <h2>Activity log</h2>
-      {activity.map((a) => <div className="row" key={a.id}><span>{describeActivity(a.action)}</span><span className="muted">{fmtWhen(a.created_at)}</span></div>)}
+      {activityError ? <><Notice>{activityError}</Notice><Button onClick={() => void loadActivity()}>Try again</Button></>
+        : !activity ? <Skeleton /> : !activity.length && <p className="muted">No activity yet.</p>}
+      {activity?.map((a) => <div className="row" key={a.id}><span>{describeActivity(a.action)}</span><span className="muted">{fmtWhen(a.created_at)}</span></div>)}
     </section>
   </>;
 }
