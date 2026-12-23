@@ -19,7 +19,7 @@ export function ControlCenter() {
   const tab = params.get("tab");
   const usage = tab === "usage", activity = tab === "activity";
   return <section>
-    <h1>Infrastructure Control Center</h1>
+    <h1>Control Center</h1>
     <div className="segments cc-tabs" role="group" aria-label="View">
       <button type="button" aria-pressed={!usage && !activity} onClick={() => router.replace("/infrastructure")}>Overview</button>
       <button type="button" aria-pressed={usage} onClick={() => router.replace("/infrastructure?tab=usage")}>Monitoring</button>
