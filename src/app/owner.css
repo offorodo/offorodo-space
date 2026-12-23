@@ -221,3 +221,13 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .shell .item-actions .menu button{text-align:left;color:var(--fg);white-space:nowrap}
 .shell .item-actions .menu .danger{color:var(--warn)}
 .more summary .icon{stroke-width:2.8}
+/* Infrastructure */
+.summary,.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+.summary{margin:16px 0 24px}
+.summary a,.metric{display:grid;align-content:start;gap:4px;min-width:0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-decoration:none}
+.summary strong,.metric strong{font:26px/1.2 var(--serif)}
+.provider{margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
+.provider .metrics{margin-bottom:16px}
+.metric meter{width:100%}
+.spark{width:100%;height:48px;fill:none;stroke:var(--accent);stroke-width:1.5}
+.spark polyline{vector-effect:non-scaling-stroke}

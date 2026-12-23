@@ -17,6 +17,7 @@ const ICONS: Record<string, string> = {
   "/projects": "M3 6h6l2 2h10v11H3z",
   "/bookmarks": "M6 3h12v18l-6-4-6 4z",
   "/collections": "M4 8h16v12H4zM7 4h10",
+  "/infrastructure": "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
   "/trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   "/settings": "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
 };

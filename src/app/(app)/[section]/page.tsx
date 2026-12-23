@@ -6,6 +6,7 @@ import { ProjectsPanel } from "@/components/ProjectsPanel";
 import { BookmarksPanel } from "@/components/BookmarksPanel";
 import { CollectionsPanel } from "@/components/CollectionsPanel";
 import { HomepagePanel } from "@/components/HomepagePanel";
+import { InfraPanel } from "@/components/InfraPanel";
 import { TrashPanel } from "@/components/TrashPanel";
 
 const sections = NAV.filter((n) => n.href !== "/dashboard");
@@ -21,5 +22,6 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (section === "collections") return <CollectionsPanel />;
   if (section === "homepage") return <HomepagePanel />;
   if (section === "trash") return <TrashPanel />;
+  if (section === "infrastructure") return <InfraPanel />;
   notFound();
 }
