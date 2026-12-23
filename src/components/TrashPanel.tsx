@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { ApiError, getApi, type TrashItem } from "@/lib/api";
 import { fmtWhen } from "@/lib/format";
-import { Button, Notice, Skeleton } from "./ui";
+import { Button, Notice, Skeleton, Empty } from "./ui";
 import { toast } from "./toast";
 
 export function TrashPanel() {
@@ -35,7 +35,7 @@ export function TrashPanel() {
     <h1>Trash</h1>
     <p className="muted">Deleted items stay here until you restore them.</p>
     {error && <Notice>{error}</Notice>}
-    {!items ? <Skeleton /> : !items.length ? !error && <p className="muted">The trash is empty.</p> : <>
+    {!items ? <Skeleton /> : !items.length ? !error && <Empty title="The trash is empty" hint="Anything you delete can be restored from here." /> : <>
       <div className="quick">
         <Button disabled={busy} onClick={() => setPicked(picked.length === items.length ? [] : items.map(keyOf))}>{picked.length === items.length ? "Clear selection" : "Select all"}</Button>
         <Button primary disabled={busy || !picked.length} onClick={() => void restore(items.filter((i) => picked.includes(keyOf(i))))}>Restore selected ({picked.length})</Button>

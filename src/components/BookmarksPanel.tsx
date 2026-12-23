@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
-import { Button, Field, Notice, Skeleton } from "./ui";
+import { Button, Field, Notice, Skeleton, Empty } from "./ui";
 import { IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
@@ -81,7 +81,7 @@ export function BookmarksPanel() {
         </More>
       </Card>)}
     </ul>
-    {!ordered.length && !error && <p className="muted">No bookmarks yet. Press + to add one.</p>}
+    {!ordered.length && !error && <Empty title="No bookmarks yet" hint="Keep the links you want to come back to." action="Add a bookmark" onAction={() => { reset(); setAdding(true); }} />}
     {(adding || editing) && <Modal title={editing ? "Edit bookmark" : "New bookmark"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}
       

@@ -3,7 +3,7 @@
 import { useEffect,useMemo,useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Collection,CollectionDetail,LibraryItemType } from "@/lib/api/types";
-import { Button,Field,Notice,Skeleton } from "./ui";
+import { Button,Field,Notice,Skeleton,Empty } from "./ui";
 import { Head, Modal, Row, useHomepage, Search, matches, ErrorNote } from "./library";
 
 type Choice={type:LibraryItemType;id:string;title:string};
@@ -102,7 +102,7 @@ export function CollectionsPanel(){
         <button className="danger" disabled={busy} onClick={()=>void removeCollection(item.id)}>Delete</button>
       </Row>)}
     </ul>
-    {!collections.length&&!error&&<p className="muted">No collections yet. Press + to add one.</p>}
+    {!collections.length&&!error&&<Empty title="No collections yet" hint="Group projects, bookmarks and notes that belong together." action="New collection" onAction={()=>{close();setAdding(true);}} />}
     {detail&&<section><h2>{detail.title}</h2>
       <div className="adder">
           <label className="field"><span>Add an existing item</span><select className="input" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Choose an item</option>{available.map(x=><option key={x.type+":"+x.id} value={x.type+":"+x.id}>{x.title} · {x.type}</option>)}</select></label>

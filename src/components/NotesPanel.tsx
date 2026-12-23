@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
 import { getApi } from "@/lib/api";
-import { Button, Field, Notice, Skeleton } from "./ui";
+import { Button, Field, Notice, Skeleton, Empty } from "./ui";
 import { Head, Modal, Row, Search, matches, ErrorNote, CopyButton } from "./library";
 
 type Vault = { id: string; name: string };
@@ -125,7 +125,7 @@ export function NotesPanel() {
           <button className="danger" onClick={() => void remove(note)}>Delete</button>
         </Row>)}
       </ul>
-      {!notes.length && <p className="muted">No notes yet. Press + to add one.</p>}
+      {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={() => setAdding(true)} />}
       {edit && <Modal title="Edit note" onClose={() => setEdit(null)}>
         <form onSubmit={saveEdit}>{error && <Notice>{error}</Notice>}
           <textarea className="input" aria-label="Content" rows={12} autoFocus value={edit.content} onChange={(e) => setEdit({ ...edit, content: e.target.value })} />
