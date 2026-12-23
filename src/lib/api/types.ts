@@ -46,7 +46,7 @@ export interface SpaceApi {
   getOverview(signal?: AbortSignal): Promise<Overview>;
   search(query: string, signal?: AbortSignal): Promise<SearchHit[]>;
   getActivity(signal?: AbortSignal): Promise<Activity[]>;
-  getTrash(signal?: AbortSignal): Promise<TrashItem[]>;
+  getTrash(signal?: AbortSignal): Promise<TrashItem[]>;\n  clearTrash(signal?: AbortSignal): Promise<{ count: number; bytes: number }>;
   restore(type: ItemType, id: string, signal?: AbortSignal): Promise<void>;
   getSessions(signal?: AbortSignal): Promise<ActiveSession[]>;
   revokeSession(id: string, signal?: AbortSignal): Promise<void>;
