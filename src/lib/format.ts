@@ -3,6 +3,11 @@ export const fmtBytes = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` 
 export const fmtWhen = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 const SPECIAL: Record<string, string> = {
+  "infrastructure.account_added": "Provider account connected",
+  "infrastructure.account_updated": "Provider account changed",
+  "infrastructure.account_removed": "Provider account removed",
+  "infrastructure.request_denied": "Infrastructure request refused",
+  "infrastructure.encryption_key_rotated": "Encryption key rotated",
   "infrastructure.operation_started": "Infrastructure operation started",
   "infrastructure.operation_succeeded": "Infrastructure operation succeeded",
   "infrastructure.operation_accepted": "Infrastructure operation accepted by the provider",

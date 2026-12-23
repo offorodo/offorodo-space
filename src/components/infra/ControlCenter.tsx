@@ -8,6 +8,7 @@ import { toast } from "../toast";
 import { Button, Empty, Notice, Skeleton } from "../ui";
 import { AccountForm } from "./AccountForm";
 import { AuditLog, Progress } from "./Operations";
+import { SecurityLog } from "./SecurityLog";
 import { ResourceTable } from "./ResourceTable";
 import { useInventory } from "./useInventory";
 import { useOperations } from "./useOperations";
@@ -29,7 +30,7 @@ export function ControlCenter() {
 }
 
 function Activity() {
-  return <AuditLog {...useOperations()} />;
+  return <><AuditLog {...useOperations()} /><SecurityLog /></>;
 }
 
 function Overview() {
