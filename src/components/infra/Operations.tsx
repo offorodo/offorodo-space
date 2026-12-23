@@ -36,26 +36,20 @@ export function ResourceOperations({ row, operations, start }: { row: Row; opera
   useEffect(() => { void read(); }, [read, done]);
   const close = useCallback(() => setChosen(null), []);
 
-  return <section className="cc-ops cc-system-control">
-    <header className="cc-control-head">
-      <div className="cc-control-mark" aria-hidden="true">⌘</div>
-      <div className="cc-control-title">
-        <h3>System Control</h3>
-      </div>
-    </header>
-    {loading && !capabilities ? <p className="muted" aria-busy="true">Asking {row.providerName} what is possible</p>
+  return <section className="cc-block cc-ops">
+    {loading && !capabilities ? <p className="muted" aria-busy="true">Asking {row.providerName} what is possible…</p>
       : error ? <><p className="cc-warn">{error}</p><Button onClick={() => void read()}>Try again</Button></>
       : capabilities && <>
-        <div className="cc-health-card"><span className="cc-health-dot" /><div><span className="cc-eyebrow">LIVE PROVIDER STATUS</span><strong>{capabilities.health}</strong></div><span className="cc-health-caption">{row.providerName}</span></div>
-        {!!lifecycle.length && <>
-          <div className="cc-control-group"><div className="cc-group-heading"><h4>Power &amp; availability</h4><span>Service lifecycle</span></div>
-          <div className="cc-actions cc-control-actions">{lifecycle.map((a) => <Button key={a.id} className={a.risk === "destructive" ? "cc-danger" : ""} disabled={!!running || loading} onClick={() => setChosen(a)}>{a.label}</Button>)}</div></div>
-        </>}
-        {!!otherActions.length && <>
-          <div className="cc-control-group"><div className="cc-group-heading"><h4>Deploy &amp; maintenance</h4><span>Build &amp; operations</span></div>
-          <div className="cc-actions cc-control-actions">{otherActions.map((a) => <Button key={a.id} className={a.risk === "destructive" ? "cc-danger" : ""} disabled={!!running || loading} onClick={() => setChosen(a)}>{a.label}</Button>)}</div></div>
-        </>}
-        <div className="cc-control-footer"><span className="muted">Actions are verified against live provider capabilities.</span><Button disabled={loading} onClick={() => void read()}>{loading ? "Checking…" : "↻ Refresh status"}</Button></div>
+        <div className="cc-health"><span className="muted">Live status</span><strong>{capabilities.health}</strong>
+          <Button disabled={loading} onClick={() => void read()}>{loading ? "Checking…" : "Refresh"}</Button></div>
+        {!!lifecycle.length && <div>
+          <h3>Power</h3>
+          <div className="cc-actions">{lifecycle.map((a) => <Button key={a.id} className={a.risk === "destructive" ? "cc-danger" : ""} disabled={!!running || loading} onClick={() => setChosen(a)}>{a.label}</Button>)}</div>
+        </div>}
+        {!!otherActions.length && <div>
+          <h3>Deploy and maintenance</h3>
+          <div className="cc-actions">{otherActions.map((a) => <Button key={a.id} className={a.risk === "destructive" ? "cc-danger" : ""} disabled={!!running || loading} onClick={() => setChosen(a)}>{a.label}</Button>)}</div>
+        </div>}
         {capabilities.notes.map((n) => <p className="muted cc-help" key={n}>{n}</p>)}
       </>}
     {mine.slice(0, 3).map((o) => <p key={o.id} className="cc-help" role="status"><State operation={o} /> {o.action_label}, {fmtWhen(o.created_at)}. {o.message}</p>)}

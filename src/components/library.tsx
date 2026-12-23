@@ -88,7 +88,7 @@ export function ErrorNote({ text }: { text: string }) {
   return <div role="alert" className="notice">{text}{text.startsWith("Could not load") && <button type="button" className="btn" onClick={() => window.location.reload()}>Try again</button>}</div>;
 }
 
-type Thumb = { image?: string; frameable?: boolean };
+type Thumb = { image?: string };
 const thumbs = new Map<string, Promise<Thumb>>();
 function thumbnail(url: string) {
   let found = thumbs.get(url);
@@ -111,7 +111,7 @@ export function Card({ url, title, sub, image, children }: { url: string; title:
   }, [url, image]);
   return <li className="tile">
     <a className="tile-main" href={url} target="_blank" rel="noopener noreferrer">
-      <span className="tile-shot"><Shot url={url} image={image || found.image} frameable={found.frameable} fallback={<b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>} /></span>
+      <span className="tile-shot"><Shot url={url} image={image || found.image} fallback={<b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>} /></span>
       <strong>{title}</strong>
       <span className="muted">{sub}</span>
     </a>

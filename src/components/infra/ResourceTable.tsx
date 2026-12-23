@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { fmtWhen } from "@/lib/format";
-import { fmtBytes, fmtCpu, usage, type Row } from "@/lib/infra/inventory";
+import { accountName, fmtBytes, fmtCpu, usage, type Row } from "@/lib/infra/inventory";
 import type { Operation } from "@/lib/infra/operations";
 import { Button } from "../ui";
 import { ResourceOperations, type Start } from "./Operations";
@@ -33,22 +33,26 @@ export function Details({ row: r, readMetrics, operations, start }: { row: Row; 
     ["Stored size", r.sizeBytes == null ? null : fmtBytes(r.sizeBytes)],
     ["Created", when(r.createdAt)], ["Last activity", when(r.updatedAt)], ["Last deployment", when(r.deployedAt)],
     ["Last seen", r.sync && r.sync !== "current" ? when(r.lastSeenAt) : null],
-    ["Provider dashboard", r.dashboardUrl && <Link href={r.dashboardUrl}>Open in {r.providerName}</Link>],
-  ];
+      ];
   return <>
+    <p className="muted cc-sheet-meta">{r.providerName} · {r.kind} · {accountName(r)}</p>
+    {(r.url || r.dashboardUrl) && <div className="cc-links">
+      {r.url && <Link href={r.url}>Open site ↗</Link>}
+      {r.dashboardUrl && <Link href={r.dashboardUrl}>{r.providerName} dashboard ↗</Link>}
+    </div>}
     {r.sync !== "missing" && <ResourceOperations row={r} operations={operations} start={start} />}
-    <dl className="cc-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-    {r.metricsSupported ? <div>
+    {r.metricsSupported && <section className="cc-block">
+      <h3>Usage</h3>
       <dl className="cc-facts">
         <div><dt>CPU</dt><dd>{usage(r.cpu, r.cpuLimit, fmtCpu)}</dd></div>
         <div><dt>RAM</dt><dd>{usage(r.memory, r.memoryLimit, fmtBytes)}</dd></div>
       </dl>
       <p className="muted">{r.metricsAt ? `Read ${fmtWhen(r.metricsAt)}. ` : ""}{error || r.metricsNote}</p>
       <Button disabled={busy || r.sync === "missing"} onClick={() => void read()}>{busy ? "Reading…" : "Read usage now"}</Button>
-    </div> : <p className="muted">CPU and RAM readings aren’t available for this resource.</p>}
-    {!!r.deployments?.length && <>
-      <h3>Recent deployments</h3>
-      <ul className="cc-deploys">{r.deployments.map((d) => <li key={d.id}><span>{d.status || "status not reported"}</span><span className="muted">{when(d.at)}</span></li>)}</ul>
-    </>}
+    </section>}
+    <details className="cc-block"><summary>Details and deployments</summary>
+      <dl className="cc-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {!!r.deployments?.length && <ul className="cc-deploys">{r.deployments.map((d) => <li key={d.id}><span>{d.status || "status not reported"}</span><span className="muted">{when(d.at)}</span></li>)}</ul>}
+    </details>
   </>;
 }

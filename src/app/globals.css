@@ -23,19 +23,3 @@ h3{font-size:25px;line-height:1.2;margin:0}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
-
-/* System Control — calm, editorial dashboard treatment */
-.cc-system-control{display:grid;gap:22px;padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
-.cc-control-head{display:flex;align-items:flex-start;gap:16px;padding-bottom:20px;border-bottom:1px solid var(--line)}
-.cc-control-mark{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft);color:var(--accent);font-size:24px}
-.cc-control-title{display:grid;gap:5px}.cc-control-title h3{font-size:clamp(25px,3vw,32px)}.cc-control-title p{max-width:560px;font-size:13px}
-.cc-eyebrow{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
-.cc-health-card{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
-.cc-health-card>div{display:grid;gap:2px}.cc-health-card strong{font-size:15px;font-weight:600}.cc-health-caption{margin-left:auto;font-size:12px;color:var(--muted)}
-.cc-health-dot{width:8px;height:8px;border-radius:50%;background:#5e9a75;box-shadow:0 0 0 4px rgba(94,154,117,.12)}
-.cc-control-group{display:grid;gap:12px}.cc-group-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.cc-group-heading h4{margin:0;font-size:14px;font-weight:650;letter-spacing:-.01em}.cc-group-heading span{font-size:11px;color:var(--muted)}
-.cc-control-actions{display:flex;flex-wrap:wrap;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.cc-control-actions button{min-height:40px;border-radius:9px}
-.cc-control-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:4px}.cc-control-footer .muted{font-size:11px}
-.cc-system-control .cc-help{padding:10px 12px;border-left:2px solid var(--line);font-size:12px}
-@media(max-width:560px){.cc-system-control{padding:16px;gap:18px}.cc-control-head{gap:12px}.cc-control-mark{width:40px;height:40px;flex-basis:40px}.cc-group-heading{align-items:flex-start;flex-direction:column;gap:2px}.cc-control-footer{align-items:flex-start;flex-direction:column}}

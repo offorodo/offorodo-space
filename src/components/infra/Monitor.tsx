@@ -88,7 +88,6 @@ export function Monitor() {
       <Button disabled={usage.busy} onClick={() => { void usage.refresh(); void inventory.refresh(); }}>{usage.busy ? "Syncing…" : "Sync now"}</Button>
       <Button onClick={() => setConnect(true)}>Usage keys</Button>
     </div>
-    <p className="muted">Syncs every five minutes while this page is open. Dates are UTC.{custom && " The API returns the last 30 days. Older days appear in history only if this browser saved them."}</p>
     {connect && <Connections onClose={() => setConnect(false)} onSaved={() => void usage.reload()} />}
     {usage.error && <Notice>{usage.error}{data && " Showing earlier data."}</Notice>}
     {!data && !usage.error && <Skeleton lines={6} />}
@@ -158,6 +157,7 @@ export function Monitor() {
 
     <Breakdown rows={rows} loading={!inventory.listing || inventory.syncing} error={inventory.error} />
     <Services rows={rows} readMetrics={inventory.readMetrics} />
+    <p className="muted">Syncs every five minutes while this page is open. Dates are UTC.{custom && " The API returns the last 30 days. Older days appear in history only if this browser saved them."}</p>
   </section>;
 }
 

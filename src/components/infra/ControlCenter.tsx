@@ -2,31 +2,31 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { fmtWhen } from "@/lib/format";
-import { GROUPS, SORTS, STATE_LABEL, STATUS_LABEL, SYNC_LABEL, filterRows, isOld, paginate, rowsOf, sortRows, stateOf, type Account, type Group, type Sort, type Status } from "@/lib/infra/inventory";
+import { GROUPS, SORTS, STATE_LABEL, STATUS_LABEL, SYNC_LABEL, filterRows, groupName, isOld, paginate, rowsOf, sortRows, stateOf, type Account, type Group, type Sort, type Status } from "@/lib/infra/inventory";
 import { Monitor } from "./Monitor";
 import { toast } from "../toast";
 import { Button, Empty, Notice, Skeleton } from "../ui";
 import { AccountForm } from "./AccountForm";
 import { AuditLog, Progress } from "./Operations";
 import { SecurityLog } from "./SecurityLog";
-import { Compare, ServiceCards, Summary } from "./Visuals";
+import { Compare, ServiceCards } from "./Visuals";
 import { useInventory } from "./useInventory";
 import { useOperations } from "./useOperations";
+
+const TABS = [["", "Services"], ["accounts", "Accounts"], ["compare", "Compare"], ["usage", "Monitoring"], ["activity", "Operations log"]] as const;
 
 export function ControlCenter() {
   const params = useSearchParams();
   const router = useRouter();
-  const tab = params.get("tab");
-  const usage = tab === "usage", compare = tab === "compare", activity = tab === "activity";
-  return <section className="cc-apple">
+  const tab = TABS.find(([id]) => id === params.get("tab"))?.[0] ?? "";
+  return <section className="cc">
     <h1>Control Center</h1>
-    <div className="segments cc-tabs" role="group" aria-label="View">
-      <button type="button" aria-pressed={!usage && !activity && !compare} onClick={() => router.replace("/infrastructure")}>Overview</button>
-      <button type="button" aria-pressed={compare} onClick={() => router.replace("/infrastructure?tab=compare")}>Compare</button>
-      <button type="button" aria-pressed={usage} onClick={() => router.replace("/infrastructure?tab=usage")}>Monitoring</button>
-      <button type="button" aria-pressed={activity} onClick={() => router.replace("/infrastructure?tab=activity")}>Operations log</button>
+    <p className="muted">Every service and account, in one place.</p>
+    <div className="segments tabs" role="group" aria-label="View">
+      {TABS.map(([id, label]) => <button type="button" key={id} aria-pressed={tab === id}
+        onClick={() => router.replace(id ? `/infrastructure?tab=${id}` : "/infrastructure")}>{label}</button>)}
     </div>
-    {usage ? <Monitor /> : activity ? <Activity /> : compare ? <Comparison /> : <Overview />}
+    {tab === "usage" ? <Monitor /> : tab === "activity" ? <Activity /> : tab === "compare" ? <Comparison /> : <Overview accountsView={tab === "accounts"} />}
   </section>;
 }
 
@@ -41,7 +41,7 @@ function Activity() {
   return <><AuditLog {...useOperations()} /><SecurityLog /></>;
 }
 
-function Overview() {
+function Overview({ accountsView }: { accountsView: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
   const { listing, snapshots, error, syncing, refresh, rescan, readMetrics, reload, save, remove } = useInventory();
@@ -51,9 +51,9 @@ function Overview() {
   const [project, setProject] = useState("");
   const [kind, setKind] = useState("");
   const [environment, setEnvironment] = useState("");
-  const [sync, setSync] = useState("");
+  const [sync_, setSync] = useState("");
   const [sort, setSort] = useState<Sort>("name");
-  const [group, setGroup] = useState<Group>("");
+  const [group, setGroup] = useState<Group>("provider");
   const [page, setPage] = useState(1);
   const [form, setForm] = useState<{ account?: Account } | null>(null);
   const provider = params.get("provider") ?? "";
@@ -67,7 +67,7 @@ function Overview() {
   const inScope = listing.accounts.filter((a) => (!provider || a.provider === provider) && (!account || a.id === account));
   const all = rowsOf(listing, snapshots);
   const scoped = filterRows(all, { q: "", status: "", project: "", provider, account });
-  const shown = sortRows(filterRows(all, { q, status, project, kind, environment, sync, provider, account }), sort, group);
+  const shown = sortRows(filterRows(all, { q, status, project, kind, environment, sync: sync_, provider, account }), sort, group);
   const view = paginate(shown, page);
   const values = (key: "project" | "kind" | "environment") => [...new Set(scoped.flatMap((r) => r[key] ?? []))].sort();
   const loading = inScope.some((a) => !snapshots[a.id]);
@@ -84,106 +84,122 @@ function Overview() {
     catch (e) { toast((e as Error).message); }
   }
 
-  return <>
-    <div className="toolbar">
-      <input className="input find" type="search" aria-label="Search all infrastructure" placeholder="Search every account, project and service" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
-      <Button onClick={() => void refresh()} disabled={syncing}>{syncing ? "Syncing…" : "Refresh"}</Button>
-      <Button onClick={() => void rescan()} disabled={syncing}>Full rescan</Button>
-      <Button primary disabled={!listing.ready} onClick={() => setForm({})}>Connect account</Button>
-    </div>
+  const form_ = form && <AccountForm providers={listing.providers} account={form.account} initial={provider || undefined} onClose={() => setForm(null)}
+    onSave={async (input) => { await save(input, form.account?.id); toast(form.account ? "Account saved" : "Account connected"); }} />;
+  const connect = <Button primary disabled={!listing.ready} onClick={() => setForm({})}>Connect account</Button>;
+  const sync = <Button onClick={() => void refresh()} disabled={syncing}>{syncing ? "Syncing…" : "Refresh"}</Button>;
+  const notices = <>
     {!listing.ready && <Notice>Set SECRETS_KEY on the API Worker to connect accounts.</Notice>}
-
     {logError && <Notice>{logError}</Notice>}
     <Progress operations={operations} />
+  </>;
 
-    <div className="cc">
-      <nav className="cc-nav" aria-label="Providers and accounts">
-        <button type="button" aria-current={!provider && !account ? "true" : undefined} onClick={() => go("")}><span>All providers</span></button>
-        {listing.providers.map((p) => {
-          const owned = listing.accounts.filter((a) => a.provider === p.id);
-          const state = stateOf(owned, snapshots);
-          return <div key={p.id}>
-            <button type="button" aria-current={provider === p.id && !account ? "true" : undefined} onClick={() => go(`?provider=${p.id}`)}>
-              <span>{p.name}</span><small className={`cc-state is-${state}`}>{STATE_LABEL[state]}</small>
-            </button>
-            {owned.map((a) => <button type="button" className="cc-sub" key={a.id} aria-current={account === a.id ? "true" : undefined} onClick={() => go(`?account=${a.id}`)}><span>{a.label}</span></button>)}
-          </div>;
-        })}
-      </nav>
-
-      <div className="cc-body">
-        {!inScope.length ? <Empty title={provider ? `${nameOf(provider)} is not connected` : "No accounts connected"}
-          hint="Connect an account to see its projects and services here." action={listing.ready ? "Connect account" : undefined} onAction={() => setForm({})} />
-          : <>
-            <Summary rows={scoped} />
-            <ul className="cc-accounts" aria-label="Accounts">{inScope.map((a) => {
-              const snap = snapshots[a.id];
-              const state = stateOf([a], snapshots);
-              return <li key={a.id}>
-                <div className="cc-grow">
-                  <strong>{a.label}</strong> <span className="muted">{nameOf(a.provider)}</span>
-                  <p className="muted">
-                    <span className={`cc-state is-${state}`}>{STATE_LABEL[state]}</span>
-                    {snap?.state === "connected" && `, ${snap.resources.length} ${snap.resources.length === 1 ? "resource" : "resources"}`}
-                    {snap?.fetched_at && `, read ${fmtWhen(snap.fetched_at)}`}
-                  </p>
-                  {snap?.message && <p className="cc-warn">{snap.message}{snap.fetched_at && " Showing earlier data."}</p>}
-                  {snap && isOld(snap.fetched_at) && <p className="cc-warn">This data is out of date.</p>}
-                </div>
-                {a.source === "usage"
-                  ? <Button onClick={() => router.replace("/infrastructure?tab=usage")}>Manage in Monitoring</Button>
-                  : <div className="inline-actions"><Button onClick={() => setForm({ account: a })}>Edit</Button><Button onClick={() => void disconnect(a)}>Disconnect</Button></div>}
-              </li>;
-            })}</ul>
-
-            {!!problems.length && <details className="cc-problems">
-              <summary>Sync and permission problems ({problems.length})</summary>
-              <ul>{problems.map((p) => <li key={p.key}><strong>{p.account}:</strong> {p.message}</li>)}</ul>
-            </details>}
-
-            <details className="cc-filters"><summary>Filters</summary>
-            <div className="toolbar">
-              <select aria-label="Filter by status" value={status} onChange={filter(setStatus)}>
-                <option value="">Any status</option>{(Object.keys(STATUS_LABEL) as Status[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-              </select>
-              <select aria-label="Filter by project" value={project} onChange={filter(setProject)}>
-                <option value="">All projects</option>{values("project").map((v) => <option key={v}>{v}</option>)}
-              </select>
-              <select aria-label="Filter by resource type" value={kind} onChange={filter(setKind)}>
-                <option value="">All types</option>{values("kind").map((v) => <option key={v}>{v}</option>)}
-              </select>
-              <select aria-label="Filter by environment" value={environment} onChange={filter(setEnvironment)}>
-                <option value="">All environments</option>{values("environment").map((v) => <option key={v}>{v}</option>)}
-              </select>
-              <select aria-label="Filter by sync state" value={sync} onChange={filter(setSync)}>
-                <option value="">Any sync state</option>{Object.entries(SYNC_LABEL).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
-              </select>
-              <select aria-label="Sort by" value={sort} onChange={filter((v) => setSort(v as Sort))}>
-                {Object.entries(SORTS).map(([v, label]) => <option key={v} value={v}>Sort: {label.toLowerCase()}</option>)}
-              </select>
-              <select aria-label="Group by" value={group} onChange={filter((v) => setGroup(v as Group))}>
-                {Object.entries(GROUPS).map(([v, label]) => <option key={v} value={v}>{v ? `Group: ${label.toLowerCase()}` : label}</option>)}
-              </select>
-              <p className="muted cc-count" role="status">{shown.length} of {scoped.length} resources{loading && ", still loading"}</p>
+  if (accountsView) return <>
+    <div className="cc-bar">{connect}{sync}<Button onClick={() => void rescan()} disabled={syncing}>Full rescan</Button></div>
+    {notices}
+    {!listing.accounts.length && <Empty title="No accounts connected" hint="Connect an account to see its projects and services here." />}
+    {listing.providers.map((p) => {
+      const owned = listing.accounts.filter((a) => a.provider === p.id);
+      if (!owned.length) return null;
+      return <section key={p.id} className="cc-section">
+        <h2>{p.name}<span>{owned.length}</span></h2>
+        <ul className="cc-grid">{owned.map((a) => {
+          const snap = snapshots[a.id];
+          const state = stateOf([a], snapshots);
+          return <li key={a.id} className="cc-account">
+            <div className="cc-card-head"><strong>{a.label}</strong><span className={`cc-pill is-${state}`}>{STATE_LABEL[state]}</span></div>
+            <p className="muted">
+              {snap?.state === "connected" ? `${snap.resources.length} ${snap.resources.length === 1 ? "service" : "services"}` : "No reading yet"}
+              {snap?.fetched_at && ` · read ${fmtWhen(snap.fetched_at)}`}
+            </p>
+            {snap?.message && <p className="cc-warn">{snap.message}{snap.fetched_at && " Showing earlier data."}</p>}
+            {snap && isOld(snap.fetched_at) && <p className="cc-warn">This data is out of date.</p>}
+            <div className="cc-card-actions">
+              <Button onClick={() => router.replace(`/infrastructure?account=${a.id}`)}>View services</Button>
+              {a.source === "usage"
+                ? <Button onClick={() => router.replace("/infrastructure?tab=usage")}>Manage in Monitoring</Button>
+                : <><Button onClick={() => setForm({ account: a })}>Edit</Button><Button onClick={() => void disconnect(a)}>Disconnect</Button></>}
             </div>
-            </details>
+          </li>;
+        })}</ul>
+      </section>;
+    })}
+    {form_}
+  </>;
 
-            {shown.length ? <ServiceCards rows={view.items} readMetrics={readMetrics} operations={operations} start={start} />
-              : loading ? <Skeleton lines={4} />
-              : scoped.length ? <Empty title="Nothing matches" hint="Try a different search or filter." action="Clear filters" onAction={clear} />
-              : <p className="muted">{inScope.some((a) => snapshots[a.id]?.state === "unavailable")
-                ? "The inventory is unavailable. Check the messages above." : "These accounts have no resources."}</p>}
+  const tiles: [string, string, number][] = [["", "Services", scoped.length],
+    ...(["live", "deploying", "failed", "suspended"] as Status[]).map((s): [string, string, number] => [s, STATUS_LABEL[s], scoped.filter((r) => r.status === s).length])];
+  const connected = listing.providers.filter((p) => listing.accounts.some((a) => a.provider === p.id));
+  const sections = new Map<string, typeof view.items>();
+  for (const r of view.items) { const name = groupName(r, group); sections.set(name, [...(sections.get(name) ?? []), r]); }
+  const scopedAccount = listing.accounts.find((a) => a.id === account);
 
-            {view.pages > 1 && <nav className="toolbar" aria-label="Pages">
-              <Button disabled={view.page === 1} onClick={() => setPage(view.page - 1)}>Previous</Button>
-              <span className="muted">Page {view.page} of {view.pages}</span>
-              <Button disabled={view.page === view.pages} onClick={() => setPage(view.page + 1)}>Next</Button>
-            </nav>}
-          </>}
-      </div>
-    </div>
+  return <>
+    {notices}
+    {!inScope.length ? <Empty title={provider ? `${nameOf(provider)} is not connected` : "No accounts connected"}
+      hint="Connect an account to see its projects and services here." action={listing.ready ? "Connect account" : undefined} onAction={() => setForm({})} />
+      : <>
+        <div className="cc-metrics" role="group" aria-label="Filter by status">{tiles.map(([id, label, count]) =>
+          <button type="button" key={label} className={`cc-metric ${id ? `is-${id}` : ""}`} aria-pressed={status === id} onClick={() => { setStatus(status === id ? "" : id); setPage(1); }}>
+            <span>{label}</span><strong>{loading && !scoped.length ? "–" : count}</strong>
+          </button>)}
+        </div>
 
-    {form && <AccountForm providers={listing.providers} account={form.account} initial={provider || undefined} onClose={() => setForm(null)}
-      onSave={async (input) => { await save(input, form.account?.id); toast(form.account ? "Account saved" : "Account connected"); }} />}
+        <div className="cc-bar">
+          <input className="input find" type="search" aria-label="Search services" placeholder="Search services" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+          {sync}{connect}
+        </div>
+
+        {connected.length > 1 && <div className="segments tabs" role="group" aria-label="Provider">
+          <button type="button" aria-pressed={!provider && !account} onClick={() => go("")}>All</button>
+          {connected.map((p) => <button type="button" key={p.id} aria-pressed={provider === p.id} onClick={() => go(`?provider=${p.id}`)}>{p.name}</button>)}
+        </div>}
+        {scopedAccount && <p className="cc-scope">Showing {scopedAccount.label}<Button onClick={() => go("")}>Show all</Button></p>}
+
+        {!!problems.length && <details className="cc-problems">
+          <summary>{problems.length} sync {problems.length === 1 ? "warning" : "warnings"}</summary>
+          <ul>{problems.map((p) => <li key={p.key}><strong>{p.account}:</strong> {p.message}</li>)}</ul>
+        </details>}
+
+        <details className="cc-problems cc-filters"><summary>Filters and sorting</summary>
+          <div className="toolbar">
+            <select aria-label="Filter by project" value={project} onChange={filter(setProject)}>
+              <option value="">All projects</option>{values("project").map((v) => <option key={v}>{v}</option>)}
+            </select>
+            <select aria-label="Filter by resource type" value={kind} onChange={filter(setKind)}>
+              <option value="">All types</option>{values("kind").map((v) => <option key={v}>{v}</option>)}
+            </select>
+            <select aria-label="Filter by environment" value={environment} onChange={filter(setEnvironment)}>
+              <option value="">All environments</option>{values("environment").map((v) => <option key={v}>{v}</option>)}
+            </select>
+            <select aria-label="Filter by sync state" value={sync_} onChange={filter(setSync)}>
+              <option value="">Any sync state</option>{Object.entries(SYNC_LABEL).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+            </select>
+            <select aria-label="Sort by" value={sort} onChange={filter((v) => setSort(v as Sort))}>
+              {Object.entries(SORTS).map(([v, label]) => <option key={v} value={v}>Sort: {label.toLowerCase()}</option>)}
+            </select>
+            <select aria-label="Group by" value={group} onChange={filter((v) => setGroup(v as Group))}>
+              {Object.entries(GROUPS).map(([v, label]) => <option key={v} value={v}>{v ? `Group: ${label.toLowerCase()}` : label}</option>)}
+            </select>
+            <Button onClick={() => void rescan()} disabled={syncing}>Full rescan</Button>
+          </div>
+        </details>
+
+        {shown.length ? [...sections].map(([name, rows]) => <section key={name} className="cc-section">
+            {name && <h2>{name}<span>{rows.length}</span></h2>}
+            <ServiceCards rows={rows} readMetrics={readMetrics} operations={operations} start={start} />
+          </section>)
+          : loading ? <Skeleton lines={4} />
+          : scoped.length ? <Empty title="Nothing matches" hint="Try a different search or filter." action="Clear filters" onAction={clear} />
+          : <p className="muted">{inScope.some((a) => snapshots[a.id]?.state === "unavailable")
+            ? "The inventory is unavailable. Check the warnings above." : "These accounts have no services."}</p>}
+
+        {view.pages > 1 && <nav className="toolbar" aria-label="Pages">
+          <Button disabled={view.page === 1} onClick={() => setPage(view.page - 1)}>Previous</Button>
+          <span className="muted">Page {view.page} of {view.pages}</span>
+          <Button disabled={view.page === view.pages} onClick={() => setPage(view.page + 1)}>Next</Button>
+        </nav>}
+      </>}
+    {form_}
   </>;
 }

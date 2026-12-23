@@ -1,12 +1,32 @@
 "use client";
 import { useEffect, useState } from "react";
 
-/** The page's preview image; without one, a scaled-down live view of the page if it allows framing. */
-export function Shot({ url, image, frameable, fallback = null }: { url: string; image?: string | null; frameable?: boolean; fallback?: React.ReactNode }) {
+/** WordPress's free screenshot service. It only receives the address, and can only see what a signed-out visitor sees. */
+const screenshot = (url: string) => `https://s0.wp.com/mshots/v1/${encodeURIComponent(url)}?w=1280&h=720`;
+
+function Screenshot({ url, fallback }: { url: string; fallback: React.ReactNode }) {
+  const [attempt, setAttempt] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => {
+    if (!waiting || attempt >= 6) return;
+    const timer = setTimeout(() => { setWaiting(false); setAttempt((n) => n + 1); }, 4000);
+    return () => clearTimeout(timer);
+  }, [waiting, attempt]);
+  if (broken || !/^https?:\/\//i.test(url)) return <>{fallback}</>;
+  // A new screenshot takes a few seconds; until then the service sends a small 400x300 placeholder.
+  return <>
+    {waiting && fallback}
+    <img src={`${screenshot(url)}${attempt ? `&retry=${attempt}` : ""}`} alt="" referrerPolicy="no-referrer" style={waiting ? { display: "none" } : undefined}
+      onLoad={(e) => { if (e.currentTarget.naturalWidth === 400 && e.currentTarget.naturalHeight === 300) setWaiting(true); }}
+      onError={() => setBroken(true)} />
+  </>;
+}
+
+/** The page's own preview image; without one, a screenshot of the page. */
+export function Shot({ url, image, fallback = null }: { url: string; image?: string | null; fallback?: React.ReactNode }) {
   const [broken, setBroken] = useState(false);
   useEffect(() => { setBroken(false); }, [image]);
   if (image && !broken) return <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
-  // never frame our own origin: the sandbox would not contain it
-  if (!frameable || typeof window === "undefined" || url.startsWith(window.location.origin)) return <>{fallback}</>;
-  return <span className="live" aria-hidden="true"><iframe src={url} title="" tabIndex={-1} loading="lazy" scrolling="no" sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" /></span>;
+  return <Screenshot key={url} url={url} fallback={fallback} />;
 }
