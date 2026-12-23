@@ -458,3 +458,40 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .vz-actions { display: flex; gap: .75rem; align-items: center; margin-top: .8rem; font-size: .85rem }
 .cc-accounts > li { padding: .8rem 1rem }
 @media (prefers-reduced-motion: reduce) { .vz-card { transition: none } .vz-card:hover { transform: none } }
+
+/* Control Center, Apple-style */
+.cc-apple { --card: #fff; --ink: #1d1d1f; --soft: #6e6e73; --blue: #0071e3; --fill: #f5f5f7; color: var(--ink); background: var(--fill); border-radius: 28px; padding: clamp(1rem, 4vw, 2.5rem); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif }
+:root[data-theme="dark"] .cc-apple { --card: #1c1c1e; --ink: #f5f5f7; --soft: #a1a1a6; --blue: #2997ff; --fill: #000 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cc-apple { --card: #1c1c1e; --ink: #f5f5f7; --soft: #a1a1a6; --blue: #2997ff; --fill: #000 } }
+.cc-apple h1 { font: 700 clamp(2rem, 6vw, 3.25rem)/1.05 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; letter-spacing: -.025em; text-align: center; margin: 0 0 1.25rem }
+.cc-apple .muted, .cc-apple small { color: var(--soft) }
+.cc-apple .cc-tabs { display: flex; width: max-content; max-width: 100%; overflow-x: auto; margin: 0 auto 2rem; gap: 2px; padding: 4px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent) }
+.cc-apple .segments button { border: 0; border-radius: 99px; background: none; color: var(--ink); padding: .45rem 1rem; white-space: nowrap }
+.cc-apple .segments button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 4px rgb(0 0 0 / .14) }
+.cc-apple .toolbar { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem }
+.cc-apple .input, .cc-apple select { border: 0; border-radius: 12px; background: var(--card); color: var(--ink); padding: .65rem .9rem }
+.cc-apple .find { flex: 1 1 100%; max-width: 34rem }
+.cc-apple button:not(.vz-open):not(.cc-expand):not(.segments button):not(.cc-nav button) { border: 0; border-radius: 99px; padding: .45rem 1.05rem; background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue) }
+.cc-apple .vz-actions a { color: var(--blue); text-decoration: none }
+.cc-apple .cc { display: block }
+.cc-apple .cc-nav { display: flex; gap: .5rem; overflow-x: auto; margin: 1.5rem 0; padding: 0 0 .25rem; border: 0; position: static }
+.cc-apple .cc-nav > div { display: contents }
+.cc-apple .cc-nav button { flex: none; width: auto; display: flex; gap: .5rem; border: 0; border-radius: 99px; padding: .5rem 1rem; background: var(--card); color: var(--ink) }
+.cc-apple .cc-nav button[aria-current="true"] { background: var(--ink); color: var(--fill) }
+.cc-apple .cc-nav button[aria-current="true"] small { color: inherit }
+.cc-apple .vz-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .9rem; padding: 0; list-style: none; text-align: center }
+.cc-apple .vz-tiles b { display: block; font-size: 2.5rem; letter-spacing: -.03em }
+.cc-apple .vz-tiles span { color: var(--soft) }
+.cc-apple .vz-tiles li, .cc-apple .vz-panel, .cc-apple .vz-card, .cc-apple .cc-accounts > li { background: var(--card); border: 0; border-radius: 20px }
+.cc-apple .vz-tiles li { padding: 1rem }
+.cc-apple .vz-panel { padding: 1.4rem }
+.cc-apple figcaption { font-weight: 600; font-size: 1.15rem }
+.cc-apple .cc-accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .9rem; padding: 0; list-style: none }
+.cc-apple .cc-accounts > li { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem }
+.cc-apple .vz-cards { gap: 1.1rem; margin-top: 1.5rem }
+.cc-apple .vz-card { min-height: 11rem; padding: 1.4rem }
+.cc-apple .vz-card strong { font-size: 1.3rem; letter-spacing: -.015em; overflow-wrap: anywhere }
+.cc-apple .vz-card:hover { transform: scale(1.02) }
+.cc-apple .cc-filters { text-align: center; margin-top: .75rem }
+.cc-apple button.cc-danger { background: color-mix(in srgb, #d70015 14%, transparent) !important; color: #e0263a !important }
+.cc-apple button.primary, .cc-apple button.btn-primary { background: var(--blue) !important; color: #fff !important }

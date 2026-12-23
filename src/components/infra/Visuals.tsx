@@ -27,7 +27,7 @@ function StatusBars({ title, rows, by }: { title: string; rows: Row[]; by: (r: R
 export function Summary({ rows }: { rows: Row[] }) {
   if (!rows.length) return null;
   return <>
-    <ul className="vz-legend">{STATUSES.map((s) => <li key={s}><i className={`vz-${s}`} />{STATUS_LABEL[s]} <b>{rows.filter((r) => r.status === s).length}</b></li>)}</ul>
+    <ul className="vz-tiles"><li><b>{rows.length}</b><span>Services</span></li>{STATUSES.map((st) => { const n = rows.filter((r) => r.status === st).length; return n ? <li key={st}><b>{n}</b><span><i className={`vz-${st}`} />{STATUS_LABEL[st]}</span></li> : null; })}</ul>
     <div className="vz-summary"><StatusBars title="By provider" rows={rows} by={(r) => r.providerName} /><StatusBars title="By account" rows={rows} by={(r) => r.account.label} /></div>
   </>;
 }
@@ -44,7 +44,7 @@ export function ServiceCards({ rows, readMetrics, operations, start }: { rows: R
         <small>{r.account.label}{r.deployedAt && `, deployed ${fmtWhen(r.deployedAt)}`}</small>
       </button>
       <div className="vz-actions">
-        {r.sync !== "missing" && <Button onClick={() => setOpen(rowKey(r))}>⏻ Start / suspend</Button>}
+        {r.sync !== "missing" && <Button onClick={() => setOpen(rowKey(r))}>Start / suspend</Button>}
         {r.url && <a href={r.url} target="_blank" rel="noreferrer">Open site</a>}
       </div>
     </li>)}</ul>

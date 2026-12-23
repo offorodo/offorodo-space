@@ -18,7 +18,7 @@ export function ControlCenter() {
   const router = useRouter();
   const tab = params.get("tab");
   const usage = tab === "usage", compare = tab === "compare", activity = tab === "activity";
-  return <section>
+  return <section className="cc-apple">
     <h1>Control Center</h1>
     <div className="segments cc-tabs" role="group" aria-label="View">
       <button type="button" aria-pressed={!usage && !activity && !compare} onClick={() => router.replace("/infrastructure")}>Overview</button>
