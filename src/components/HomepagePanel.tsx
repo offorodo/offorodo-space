@@ -170,11 +170,12 @@ export function HomepagePanel() {
       </div>
       {preview && <aside className="mock" aria-label="Preview">
         <h2>{config.title}</h2><p>{config.description}</p>
-        {(["bookmark"] as Kind[]).map(k=>{
-          const shown=selected(k).map(id=>lists[k].find(item=>item.id===id && item.visibility==="public")).filter(Boolean);
-          return config[flag(k)] && shown.length>0 ? <div key={k}><h3>{labels[k]}</h3>{shown.map(item=><p key={item!.id}>{item!.title}</p>)}</div>:null;
+        {order.filter(id=>!off.includes(id)).map(id=>{
+          const lib = id==="links"?"bookmark":id==="projects"?"project":id==="collections"?"collection":null;
+          const titles = lib ? (config[flag(lib)] ? selected(lib).flatMap(x=>lists[lib].filter(i=>i.id===x&&i.visibility==="public").map(i=>i.title)) : [])
+            : id==="elsewhere" ? own.map(l=>l.title) : sections.filter(x=>!x.hidden&&kindOf(x.id)===(id==="notes"?"note":"post")).map(x=>x.heading);
+          return titles.length ? <div key={id}><h3>{blockLabel(id)}</h3>{titles.map((t,i)=><p key={i}>{t}</p>)}</div> : null;
         })}
-        {sections.filter(x=>!x.hidden).map(x=><div key={x.id}><h3>{x.heading}</h3><p>{splitBody(x.body).text}</p></div>)}
       </aside>}
     </div>
   </form>;
