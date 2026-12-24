@@ -71,7 +71,7 @@ export default function Home() {
     elsewhere: own.length ? <LinkCards items={own} /> : null,
     projects: projects.length ? <LinkCards items={projects.map(p => ({ id: p.id, title: p.title, url: p.url || undefined, note: p.description }))} /> : null,
     collections: collections.length ? <LinkCards items={collections.map(c => ({ id: c.id, title: c.title, note: c.description }))} /> : null,
-    notes: notes.length ? <LinkCards items={notes.map(entry)} /> : null,
+    notes: notes.length ? <LinkCards notes items={notes.map(entry)} /> : null,
   };
   const shown = blockOrder(config.order).filter(id => !config.hidden_blocks?.includes(id) && content[id]);
 

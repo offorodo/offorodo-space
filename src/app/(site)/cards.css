@@ -39,3 +39,17 @@ html[data-theme=dark] .j .b .b-card{background:color-mix(in srgb,#fff 5%,var(--p
 .b .b-card strong{font-size:24px;line-height:1.25}
 .b .b-card small{margin-top:auto;padding-top:8px}
 .b .b-card-shot i{font-size:19px;padding:24px;background:linear-gradient(135deg,color-mix(in srgb,var(--wine) 16%,transparent),color-mix(in srgb,var(--wine) 4%,transparent));color:var(--ink)}
+
+/* Notes: tilted pastel cards */
+.b .b-rail.b-stickies{gap:8px;padding-block:32px 48px}
+.b .b-stickies>.b-slot{flex-basis:min(300px,82%)}
+.b-sticky{display:flex;flex-direction:column;gap:16px;width:100%;padding:28px 24px 22px;border-radius:12px;background:#bccb8f;color:#23271f;font:16px/1.55 system-ui,sans-serif;rotate:-4deg;transition:rotate .35s,translate .35s,box-shadow .35s,filter .35s,opacity .35s}
+.b-slot:nth-child(4n+2) .b-sticky{background:#c6dae9;rotate:-1deg}
+.b-slot:nth-child(4n+3) .b-sticky{background:#9fc9c4;rotate:3deg}
+.b-slot:nth-child(4n) .b-sticky{rotate:6deg}
+.b .b-stickies .b-sticky:is(:hover,:focus-within){rotate:0deg;translate:0 -8px;box-shadow:0 24px 36px -22px #00000080}
+@media(hover:hover){.b-stickies:hover .b-sticky:not(:hover){filter:blur(2px);opacity:.65}}
+.b-sticky strong{font-weight:700;font-size:17px;line-height:1.4;overflow-wrap:anywhere}
+.b-sticky p{white-space:pre-line}
+.b .b-sticky summary{color:inherit;text-decoration:underline}
+.b-sticky img{width:52px;height:52px;margin-top:auto;border-radius:50%;object-fit:cover}

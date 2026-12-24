@@ -30,8 +30,22 @@ function Card({ item }: { item: CardItem }) {
   </Reveal>;
 }
 
+/** A tilted pastel note; its picture, if any, sits in a circle at the bottom. */
+function Note({ item }: { item: CardItem }) {
+  const text = item.text ?? "";
+  const long = text.length > 320;
+  return <Reveal className="b-slot">
+    <article className="b-sticky" tabIndex={0}>
+      <strong>{item.title}</strong>
+      <p>{long ? text.slice(0, 300).trimEnd() + "…" : text}</p>
+      {long && <details><summary>Read in full</summary><p>{text}</p></details>}
+      {item.image?.startsWith("https://") && <img src={item.image} alt="" loading="lazy" />}
+    </article>
+  </Reveal>;
+}
+
 /** A horizontal row that drifts back and forth, and stops while someone is using it. */
-export function LinkCards({ items }: { items: CardItem[] }) {
+export function LinkCards({ items, notes = false }: { items: CardItem[]; notes?: boolean }) {
   const rail = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
   const [paused, setPaused] = useState(false);
@@ -64,9 +78,9 @@ export function LinkCards({ items }: { items: CardItem[] }) {
   }, [paused, overflows]);
   const hold = (on: boolean) => () => { busy.current = on; };
   return <div className="b-row">
-    <div ref={rail} className="b-rail" onPointerEnter={hold(true)} onPointerLeave={hold(false)} onPointerDown={hold(true)}
+    <div ref={rail} className={notes ? "b-rail b-stickies" : "b-rail"} onPointerEnter={hold(true)} onPointerLeave={hold(false)} onPointerDown={hold(true)}
       onPointerUp={hold(false)} onPointerCancel={hold(false)} onFocus={hold(true)} onBlur={hold(false)}>
-      {items.map(item => <Card key={item.id} item={item} />)}
+      {items.map(item => notes ? <Note key={item.id} item={item} /> : <Card key={item.id} item={item} />)}
     </div>
     {overflows && <button type="button" className="b-more" onClick={() => setPaused(p => !p)}>{paused ? "Play" : "Pause"}</button>}
   </div>;
