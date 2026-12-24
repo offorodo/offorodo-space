@@ -14,3 +14,11 @@ export function splitBody(body: string) {
   return { image: m?.[1] ?? "", text: m ? body.slice(m[0].length) : body };
 }
 export const joinBody = (image: string, text: string) => image ? `![](${image.replace(/\s/g, "").replace(/\)/g, "%29")})\n${text}` : text;
+export const BLOCKS = [["posts","Posts"],["links","Links"],["projects","Projects"],["collections","Collections"],["elsewhere","Elsewhere"],["notes","Notes"]] as const;
+type BlockId = (typeof BLOCKS)[number][0];
+/** The saved order, with any block it does not mention added at the end. */
+export function blockOrder(saved: string[] = []): BlockId[] {
+  const all = BLOCKS.map(b => b[0]);
+  return [...new Set([...saved.filter((x): x is BlockId => (all as string[]).includes(x)), ...all])];
+}
+export const blockLabel = (id: BlockId) => BLOCKS.find(b => b[0] === id)![1];
