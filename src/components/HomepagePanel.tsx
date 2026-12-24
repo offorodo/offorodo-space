@@ -135,6 +135,22 @@ export function HomepagePanel() {
             <button type="button" className="mini" disabled={at===selected(kind).length-1} onClick={()=>move(kind,at,1)} aria-label="Move down">↓</button></>}
           </div>;})}
         </>}
+        {tab==="layout" && <>
+          <p className="muted">Switch blocks on or off and set their order. A block with nothing in it stays off the page. Links, Projects and Collections also need their own switch on.</p>
+          {order.map((id,at)=><div className="line" key={id}>
+            <input type="checkbox" className="switch" aria-label={"Show " + blockLabel(id)} checked={!off.includes(id)} onChange={()=>setConfig(c=>({...c,hidden_blocks:off.includes(id)?off.filter(x=>x!==id):[...off,id]}))}/>
+            <span>{blockLabel(id)}</span>
+            <button type="button" className="mini" disabled={at===0} onClick={()=>swap(at,at-1)} aria-label="Move up">↑</button>
+            <button type="button" className="mini" disabled={at===order.length-1} onClick={()=>swap(at,at+1)} aria-label="Move down">↓</button>
+          </div>)}
+        </>}
+        {tab==="elsewhere" && <>
+          {own.map((l,i)=><div className="block" key={l.id}>
+            {(["title","url","note"] as const).map(k=><input key={k} aria-label={k} placeholder={k==="url"?"https://":k} value={l[k]} maxLength={k==="url"?500:k==="note"?200:120} onChange={e=>setOwn(own.map((x,j)=>j===i?{...x,[k]:e.target.value}:x))}/>)}
+            <button type="button" className="mini" onClick={()=>setOwn(own.filter((_,j)=>j!==i))}>Remove</button>
+          </div>)}
+          <button type="button" className="btn" disabled={own.length>=30} onClick={()=>setOwn([...own,{id:"lnk_"+crypto.randomUUID(),title:"",url:"",note:""}])}>Add link</button>
+        </>}
         {entry && <>
           {mine.map(({s:section,i:index},at)=>{ const {image,text}=splitBody(section.body); return <details key={section.id} className="block">
             <summary>{section.heading||"Untitled"}{section.hidden&&<span className="muted"> (hidden)</span>}</summary>
