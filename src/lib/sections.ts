@@ -6,8 +6,9 @@ export const DEFAULT_SECTIONS: Section[] = [
   { id: "commonplace", heading: "The commonplace book", body: "Readers once copied the lines they could not bear to lose into a single volume. This is that habit, carried on with newer tools." },
 ];
 
-/** Posts and Notes are homepage sections, told apart by id. Older entries count as posts. */
-export const kindOf = (id: string): "post" | "note" => id.startsWith("note_") ? "note" : "post";
+/** Journal ("post"), notes, reading and the closing words are all homepage sections, told apart by id. Older entries count as posts. */
+export type EntryKind = "post" | "note" | "reading" | "closing";
+export const kindOf = (id: string): EntryKind => (["note", "reading", "closing"] as const).find(k => id.startsWith(`${k}_`)) ?? "post";
 /** An optional picture is kept as the first line of the body, so the API needs no new field. */
 export function splitBody(body: string) {
   const m = body.match(/^!\[\]\(([^)\s]*)\)\n?/);
