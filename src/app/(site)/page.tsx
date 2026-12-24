@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { Bodoni_Moda } from "next/font/google";
 import { connection } from "next/server";
 import { Reveal } from "./Reveal";
 import { LinkCard } from "./LinkCard";
+import { Engraving } from "./Engraving";
 import "./home.css";
 import { DEFAULT_SECTIONS, kindOf, splitBody, type EntryKind } from "@/lib/sections";
 import type { HomepageConfig, Bookmark, Project, Section } from "@/lib/api/types";
+
+const display = Bodoni_Moda({ subsets: ["latin"], style: ["normal", "italic"], variable: "--mast" });
 
 /** The dateline follows the journal's own clock, not the server's. */
 const TIME_ZONE = "Asia/Kathmandu";
@@ -46,10 +50,14 @@ function Entry({ item, limit = 520 }: { item: Section; limit?: number }) {
 }
 
 function Part({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return <section className="h-part" id={id} aria-labelledby={`${id}-h`}>
-    <Reveal className="h-rubric"><h2 id={`${id}-h`}>{title}</h2></Reveal>
-    <div className="h-body">{children}</div>
+  return <section className="n-part" id={id} aria-labelledby={`${id}-h`}>
+    <Reveal><h2 id={`${id}-h`}>{title}</h2></Reveal>
+    {children}
   </section>;
+}
+
+function Work({ project: p }: { project: Project }) {
+  return <LinkCard url={p.url} title={p.title} description={p.description} category={p.category} image={p.preview_url} source={p.repository_url} screenshot />;
 }
 
 export default async function Home() {
@@ -76,47 +84,65 @@ export default async function Home() {
 
   const now = new Date();
   const date = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: TIME_ZONE }).format(now);
+  const [lead, ...briefs] = journal;
+  const [feature, ...others] = work;
+  const side = others.slice(0, 2), more = others.slice(2);
 
-  return <div className="h">
-    <div className="h-hero">
-      <time dateTime={new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now)}>{date}</time>
-      <h1>{config.title}</h1>
-      <p>{config.description}</p>
-      {contents.length > 0 && <nav aria-label="On this page">{contents.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}</nav>}
+  return <div className={`n ${display.variable}`}>
+    <div className="n-mast">
+      <p className="n-name">Offorodo Space</p>
+      <div className="n-dateline">
+        <span>A personal journal</span>
+        <time dateTime={new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(now)}>{date}</time>
+      </div>
     </div>
 
-    {failed && <p className="h-notice" role="status">Part of this page could not be loaded. Refresh to try again.</p>}
+    <div className="n-front">
+      <div className="n-welcome">
+        <h1>{config.title}</h1>
+        <p className="n-standfirst">{config.description}</p>
+        {contents.length > 0 && <nav aria-label="In this issue">
+          <span>In this issue</span>
+          {contents.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+        </nav>}
+      </div>
+      <div className="n-lead" id={lead ? "journal" : undefined}>
+        <Engraving />
+        {lead && <Entry item={lead} limit={700} />}
+      </div>
+      {briefs.length > 0 && <div className="n-briefs">
+        <h2>From the journal</h2>
+        {briefs.map(s => <Entry key={s.id} item={s} limit={200} />)}
+      </div>}
+    </div>
 
-    {journal.length > 0 && <Part id="journal" title="Journal">
-      {journal.map(s => <Reveal key={s.id}><Entry item={s} /></Reveal>)}
-    </Part>}
+    {failed && <p className="n-notice" role="status">Part of this page could not be loaded. Refresh to try again.</p>}
 
-    {work.length > 0 && <Part id="work" title="Selected work">
-      <div className="h-grid h-work">{work.map((p, i) => <Reveal key={p.id} delay={(i % 2) * 90}>
-        <LinkCard url={p.url} title={p.title} description={p.description} category={p.category} image={p.preview_url} source={p.repository_url} screenshot />
-      </Reveal>)}</div>
+    {feature && <Part id="work" title="Selected work">
+      <div className={side.length ? "n-features" : "n-features solo"}>
+        <Reveal className="n-feature"><Work project={feature} /></Reveal>
+        {side.length > 0 && <div className="n-rail">{side.map((p, i) => <Reveal key={p.id} delay={i * 90}><Work project={p} /></Reveal>)}</div>}
+      </div>
+      {more.length > 0 && <div className="n-cols n-more">{more.map((p, i) => <Reveal key={p.id} delay={(i % 3) * 80}><Work project={p} /></Reveal>)}</div>}
     </Part>}
 
     {links.length > 0 && <Part id="links" title="Links and bookmarks">
-      {shelves.map(shelf => <div className="h-shelf" key={shelf.name}>
-        {shelves.length > 1 && <Reveal><h3 className="h-shelf-name">{shelf.name}</h3></Reveal>}
-        <div className="h-grid">{shelf.items.map((l, i) => <Reveal key={l.id} delay={(i % 2) * 90}>
-          <LinkCard url={l.url} title={l.title} description={l.description} />
-        </Reveal>)}</div>
-      </div>)}
+      <div className="n-index">{shelves.map(shelf => <div key={shelf.name} className="n-shelf">
+        {shelves.length > 1 && <h3 className="n-shelf-name">{shelf.name}</h3>}
+        {shelf.items.map(l => <Reveal key={l.id}><LinkCard url={l.url} title={l.title} description={l.description} /></Reveal>)}
+      </div>)}</div>
     </Part>}
 
     {reading.length > 0 && <Part id="reading" title="Reading and exploring">
-      <ul className="h-reading">{reading.map((s, i) => <li key={s.id}><Reveal delay={(i % 2) * 90}><Entry item={s} limit={220} /></Reveal></li>)}</ul>
+      <ul className="n-cols">{reading.map((s, i) => <li key={s.id}><Reveal delay={(i % 3) * 80}><Entry item={s} limit={220} /></Reveal></li>)}</ul>
     </Part>}
 
     {notes.length > 0 && <Part id="notes" title="Notes">
-      <div className="h-notes">{notes.map(s => <Reveal key={s.id}><Entry item={s} limit={320} /></Reveal>)}</div>
+      <div className="n-cols n-notes">{notes.map((s, i) => <Reveal key={s.id} delay={(i % 3) * 80}><Entry item={s} limit={320} /></Reveal>)}</div>
     </Part>}
 
-    <Reveal className="h-end">
+    <Reveal className="n-end">
       {closing.map(s => <Entry key={s.id} item={s} />)}
-      <span className="h-orn" aria-hidden="true">❦</span>
       <nav aria-label="More pages">{[["/writing", "Writing"], ["/photographs", "Gallery"], ["/work", "All projects"], ["/about", "About"]].map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}</nav>
     </Reveal>
   </div>;
