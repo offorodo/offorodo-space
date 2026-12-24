@@ -6,6 +6,7 @@ import Link from "next/link";
 import { EB_Garamond } from "next/font/google";
 import "./home.css";
 import { Plate } from "./Art";
+import { LinkCards } from "./LinkCards";
 import { Shot } from "@/components/Shot";
 import { DEFAULT_SECTIONS, kindOf, splitBody, blockOrder, blockLabel, type BlockId } from "@/lib/sections";
 import type { HomepageConfig, Bookmark, Section, Project, Collection } from "@/lib/api/types";
@@ -39,10 +40,6 @@ function Entry({ item, numeral }: { item: Section; numeral?: string }) {
 
 const pick = <T extends { id: string }>(all: T[], ids?: string[]) => ids ? ids.flatMap(id => all.filter(x => x.id === id)) : all;
 
-function Row({ url, title, note }: { url: string; title: string; note?: string }) {
-  return <li><Reveal><a href={url} target="_blank" rel="noreferrer">{title}</a><p>{note}</p></Reveal></li>;
-}
-
 export default function Home() {
   const [config, setConfig] = useState(fallback);
   const [data, setData] = useState<{ links: Bookmark[]; projects: Project[]; collections: Collection[] }>({ links: [], projects: [], collections: [] });
@@ -70,8 +67,8 @@ export default function Home() {
 
   const content: Record<BlockId, React.ReactNode> = {
     posts: posts.length ? posts.map((s, i) => <Entry key={s.id} item={s} numeral={roman(i)} />) : null,
-    links: links.length ? <ol>{links.map(l => <Row key={l.id} url={l.url} title={l.title} note={l.description} />)}</ol> : null,
-    elsewhere: own.length ? <ol>{own.map(l => <Row key={l.id} url={l.url} title={l.title} note={l.note} />)}</ol> : null,
+    links: links.length ? <LinkCards items={links.map(l => ({ id: l.id, url: l.url, title: l.title, note: l.description }))} /> : null,
+    elsewhere: own.length ? <LinkCards items={own} /> : null,
     projects: projects.length ? <div className="b-works">{projects.map(p => <Reveal key={p.id}><article>
       {p.url && <a href={p.url} target="_blank" rel="noreferrer" className="b-shot" aria-label={"Open " + p.title}><Shot url={p.url} fallback={<span>Preparing a preview…</span>} /></a>}
       <h3>{p.title}</h3><p>{p.description}</p></article></Reveal>)}</div> : null,
