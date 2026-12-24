@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plate } from "./Art";
 import { Reveal } from "./Reveal";
+import Link from "next/link";
+import { EB_Garamond } from "next/font/google";
+import "./home.css";
 import { DEFAULT_SECTIONS, kindOf, splitBody } from "@/lib/sections";
 import type { HomepageConfig, Bookmark, Section } from "@/lib/api/types";
 
 const fallback: Pick<HomepageConfig, "title" | "description" | "show_bookmarks" | "sections" | "selected_bookmark_ids"> =
   { title: "A place for things worth keeping", description: "Posts, links and notes, gathered with care.", show_bookmarks: false, selected_bookmark_ids: undefined as unknown as string[] };
+
+const book = EB_Garamond({ subsets: ["latin"], style: ["normal", "italic"], variable: "--book" });
 
 async function read<T>(path: string): Promise<T> {
   const res = await fetch(path, { cache: "no-store" });
@@ -15,24 +19,20 @@ async function read<T>(path: string): Promise<T> {
   return ((await res.json()) as { data: T }).data;
 }
 
-function Entry({ item, index }: { item: Section; index: number }) {
+const roman = (n: number) => ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][n] ?? String(n + 1);
+
+function Entry({ item, numeral }: { item: Section; numeral?: string }) {
   const { image, text } = splitBody(item.body);
-  const long = text.length > 180;
-  return <Reveal delay={(index % 3) * 120} className="card">
+  const long = text.length > 420;
+  return <Reveal className="b-entry">
     <article>
-      <div className="frame">{image.startsWith("https://") ? <img src={image} alt="" loading="lazy" /> : <Plate kind={index % 3} />}</div>
+      {numeral && <span className="b-num" aria-hidden="true">{numeral}</span>}
       <h3>{item.heading}</h3>
-      <p className="preview">{long ? `${text.slice(0, 160).trimEnd()}…` : text}</p>
+      {image.startsWith("https://") && <img src={image} alt="" loading="lazy" />}
+      <p className="b-text">{long ? `${text.slice(0, 380).trimEnd()}…` : text}</p>
       {long && <details><summary>Read in full</summary><p>{text}</p></details>}
     </article>
   </Reveal>;
-}
-
-function Part({ id, title, empty, children }: { id: string; title: string; empty: string | null; children: React.ReactNode }) {
-  return <section className="part" id={id} aria-labelledby={`${id}-h`}>
-    <Reveal><h2 id={`${id}-h`}>{title}</h2></Reveal>
-    {empty ? <p className="empty">{empty}</p> : <div className={`grid ${id}`}>{children}</div>}
-  </section>;
 }
 
 export default function Home() {
@@ -60,32 +60,45 @@ export default function Home() {
   const note = (count: number, none: string) =>
     state === "loading" ? "Turning the pages…" : state === "failed" ? "This section could not be loaded. Refresh to try again." : count ? null : none;
 
-  return <>
-    <div className="cover">
+  const postsEmpty = note(posts.length, "No posts yet.");
+  const linksEmpty = note(config.show_bookmarks ? chosen.length : 0, "No links yet.");
+  const notesEmpty = note(notes.length, "No notes yet.");
+  const contents = [["posts", "Posts"], ["links", "Links"], ["notes", "Notes"]];
+
+  return <div className={`b ${book.variable}`}>
+    <div className="b-ribbon" aria-hidden="true" />
+    <div className="b-title">
       <h1>{config.title}</h1>
-      <div className="vista"><Plate kind={0} /></div>
-      <div className="standfirst">
-        <p>{config.description}</p>
-        <nav aria-label="Sections"><a href="#posts">Posts</a><a href="#links">Links</a><a href="#notes">Notes</a></nav>
-      </div>
+      <span className="b-orn" aria-hidden="true">❦</span>
+      <p>{config.description}</p>
     </div>
-    <Part id="posts" title="Posts" empty={note(posts.length, "No posts yet.")}>
-      {posts.map((p, i) => <Entry key={p.id} item={p} index={i} />)}
-    </Part>
-    <Part id="links" title="Links" empty={note(config.show_bookmarks ? chosen.length : 0, "No links yet.")}>
-      {chosen.map((l, i) => <Reveal key={l.id} delay={(i % 3) * 120} className="card">
-        <article>
-          <a className="whole" href={l.url} target="_blank" rel="noreferrer">
-            <div className="frame"><Plate kind={(i + 1) % 3} /></div>
-            <h3>{l.title}</h3>
-          </a>
-          <p className="preview">{l.description}</p>
-          <p className="source">{l.category}</p>
-        </article>
-      </Reveal>)}
-    </Part>
-    <Part id="notes" title="Notes" empty={note(notes.length, "No notes yet.")}>
-      {notes.map((p, i) => <Entry key={p.id} item={p} index={i + 2} />)}
-    </Part>
-  </>;
+
+    <Reveal><nav className="b-contents" aria-label="Contents">
+      <h2>Contents</h2>
+      {contents.map(([id, label], i) => <a key={id} href={`#${id}`}><span>{label}</span><i /><span>{roman(i)}</span></a>)}
+    </nav></Reveal>
+
+    <section id="posts" aria-labelledby="posts-h">
+      <Reveal><h2 id="posts-h">Posts</h2></Reveal>
+      {postsEmpty ? <p className="b-empty">{postsEmpty}</p> : posts.map((s, i) => <Entry key={s.id} item={s} numeral={roman(i)} />)}
+    </section>
+
+    <section id="links" aria-labelledby="links-h">
+      <Reveal><h2 id="links-h">Links</h2></Reveal>
+      {linksEmpty ? <p className="b-empty">{linksEmpty}</p> : <ol>{chosen.map(l => <li key={l.id}><Reveal>
+        <a href={l.url} target="_blank" rel="noreferrer">{l.title}</a>
+        <p>{l.description}{l.category && <em> {l.category}.</em>}</p>
+      </Reveal></li>)}</ol>}
+    </section>
+
+    <section id="notes" aria-labelledby="notes-h">
+      <Reveal><h2 id="notes-h">Notes</h2></Reveal>
+      {notesEmpty ? <p className="b-empty">{notesEmpty}</p> : <div className="b-notes">{notes.map(s => <Entry key={s.id} item={s} />)}</div>}
+    </section>
+
+    <Reveal><nav className="b-end" aria-label="More pages">
+      <span className="b-orn" aria-hidden="true">❦</span>
+      <p>{[["/writing", "Writing"], ["/photographs", "Gallery"], ["/work", "Projects"], ["/about", "About"]].map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}</p>
+    </nav></Reveal>
+  </div>;
 }
