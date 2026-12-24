@@ -22,6 +22,11 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Offorodo | Personal Website",
+    description: "The personal website and digital space of Offorodo. Explore projects, notes, and ways to connect.",
+  },
   openGraph: {
     type: "website",
     url: "https://offorodo-space.vercel.app/",
