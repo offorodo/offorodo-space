@@ -8,6 +8,7 @@ import { EB_Garamond } from "next/font/google";
 import "./home.css";
 import { Plate } from "./Art";
 import { LinkCards } from "./LinkCards";
+import { Hero, type HeroCard } from "./Hero";
 import { getApi } from "@/lib/api";
 import { DEFAULT_SECTIONS, kindOf, splitBody, blockOrder, blockLabel, type BlockId } from "@/lib/sections";
 import type { HomepageConfig, Bookmark, Section, Project, Collection } from "@/lib/api/types";
@@ -51,13 +52,19 @@ export default function HomeClient({ config, data }: { config: HomepageConfig; d
   };
   const shown = blockOrder(config.order).filter(id => !config.hidden_blocks?.includes(id) && content[id]);
 
-  return <div className={"b " + book.variable}>
+  const first = posts[0] && entry(posts[0]);
+  const note = notes[0] && entry(notes[0]);
+  const work = projects[0];
+  const cards: HeroCard[] = [
+    ...(first && shown.includes("posts") ? [{ kind: "From the journal", title: first.title, text: first.text, image: first.image || undefined, href: "#posts" }] : []),
+    ...(work && shown.includes("projects") ? [{ kind: "Selected work", title: work.title, text: work.description, href: "#projects" }] : []),
+    ...(note && shown.includes("notes") ? [{ kind: "A note", title: note.title, text: note.text, href: "#notes" }] : []),
+  ];
+
+  return <>
+    <Hero title={config.title} description={config.description} cards={cards} next={shown.length ? "#" + shown[0] : "/writing"} onOrnament={knock} />
+    <div className={"b " + book.variable}>
     <div className="b-ribbon" aria-hidden="true" />
-    <div className="b-title">
-      <h1>{config.title}</h1>
-      <button type="button" className="b-orn" aria-label="Ornament" onClick={knock}>❦</button>
-      <p>{config.description}</p>
-    </div>
 
     {<>
       {shown.length > 1 && <Reveal><nav className="b-contents" aria-label="Contents">
@@ -74,5 +81,6 @@ export default function HomeClient({ config, data }: { config: HomepageConfig; d
       <span className="b-orn" aria-hidden="true">❦</span>
       <p>{[["/writing", "Writing"], ["/photographs", "Gallery"], ["/work", "Projects"], ["/about", "About"]].map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}</p>
     </nav></Reveal>
-  </div>;
+    </div>
+  </>;
 }
