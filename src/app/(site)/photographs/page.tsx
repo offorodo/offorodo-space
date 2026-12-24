@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-export const metadata = { title: "Gallery" };
+export const metadata = { title: "Gallery", alternates: { canonical: "https://offorodo-space.vercel.app/photographs" } };
 
 export default function Gallery() {
   const files = readdirSync(join(process.cwd(), "public/photographs")).filter((f) => /\.(jpe?g|png|webp|avif)$/i.test(f)).sort();
