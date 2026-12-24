@@ -12,9 +12,6 @@ import { getApi } from "@/lib/api";
 import { DEFAULT_SECTIONS, kindOf, splitBody, blockOrder, blockLabel, type BlockId } from "@/lib/sections";
 import type { HomepageConfig, Bookmark, Section, Project, Collection } from "@/lib/api/types";
 
-const fallback: Partial<HomepageConfig> & { title: string; description: string } =
-  { title: "A place for things worth keeping", description: "Posts, links and notes, gathered with care." };
-
 const book = EB_Garamond({ subsets: ["latin"], style: ["normal", "italic"], variable: "--book" });
 
 const roman = (n: number) => ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][n] ?? String(n + 1);
