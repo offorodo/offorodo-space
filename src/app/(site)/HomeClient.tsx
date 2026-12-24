@@ -8,6 +8,7 @@ import { EB_Garamond } from "next/font/google";
 import "./home.css";
 import { Plate } from "./Art";
 import { LinkCards } from "./LinkCards";
+import { getApi } from "@/lib/api";
 import { DEFAULT_SECTIONS, kindOf, splitBody, blockOrder, blockLabel, type BlockId } from "@/lib/sections";
 import type { HomepageConfig, Bookmark, Section, Project, Collection } from "@/lib/api/types";
 
