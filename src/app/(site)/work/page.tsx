@@ -1,6 +1,6 @@
 import { publicProjects } from "@/lib/publicProjects";
 
-export const metadata = { title: "Projects" };
+export const metadata = { title: "Projects", alternates: { canonical: "https://offorodo-space.vercel.app/work" } };
 export const dynamic = "force-dynamic";
 
 export default async function Work() {
