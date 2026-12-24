@@ -5,7 +5,7 @@ import Link from "next/link";
 import { getApi, type HomepageConfig, type Project, type Bookmark, type Collection } from "@/lib/api";
 import { Notice, Skeleton } from "./ui";
 import { toast } from "./toast";
-import { kindOf, splitBody, joinBody, DEFAULT_SECTIONS } from "@/lib/sections";
+import { kindOf, splitBody, joinBody, DEFAULT_SECTIONS, type EntryKind } from "@/lib/sections";
 
 const defaults: HomepageConfig = {
   title: "A place for things worth keeping",
@@ -19,7 +19,7 @@ const defaults: HomepageConfig = {
 };
 
 type Kind = "project" | "bookmark" | "collection";
-type Entry = "post" | "note";
+const names: Record<EntryKind,string> = { post:"journal entry", reading:"reading item", note:"note", closing:"closing passage" };
 const labels: Record<Kind,string> = { project:"Projects", bookmark:"Links", collection:"Collections" };
 
 export function HomepagePanel() {
@@ -32,7 +32,7 @@ export function HomepagePanel() {
   const [error,setError] = useState("");
   const [hasDraft,setHasDraft] = useState(false);
   const [preview,setPreview] = useState(false);
-  const [tab,setTab] = useState<"intro"|"bookmark"|Entry>("intro");
+  const [tab,setTab] = useState<"intro"|"project"|"bookmark"|EntryKind>("intro");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -97,9 +97,10 @@ export function HomepagePanel() {
 
   if(loading) return <Skeleton />;
   const flag = (kind:Kind) => `show_${kind}s` as const;
-  const tabs = [["intro","Intro"],["post","Posts"],["bookmark","Links"],["note","Notes"]] as const;
-  const kind = tab==="bookmark" ? tab : null;
-  const entry = tab==="post"||tab==="note" ? tab : null;
+  const tabs = [["intro","Intro"],["post","Journal"],["project","Projects"],["bookmark","Links"],["reading","Reading"],["note","Notes"],["closing","Closing"]] as const;
+  const kind = tab==="bookmark"||tab==="project" ? tab : null;
+  const entry = tab==="intro"||tab==="bookmark"||tab==="project" ? null : tab;
+  const manage = kind==="project" ? {href:"/projects",name:"Projects"} : {href:"/bookmarks",name:"Bookmarks"};
   const mine = sections.map((s,i)=>({s,i})).filter(x=>kindOf(x.s.id)===entry);
   // Chosen items first, in homepage order, then the rest.
   const rows = kind ? [...lists[kind]].filter(i=>i.visibility==="public").sort((a,b)=>{
@@ -118,13 +119,13 @@ export function HomepagePanel() {
     <div className={preview?"editor split":"editor"}>
       <div>
         {tab==="intro" && <>
-          <label className="field"><span>Headline</span><input value={config.title} maxLength={120} onChange={e=>setConfig({...config,title:e.target.value})}/></label>
+          <label className="field"><span>Greeting</span><input value={config.title} maxLength={120} onChange={e=>setConfig({...config,title:e.target.value})}/></label>
           <label className="field"><span>Introduction</span><textarea value={config.description} maxLength={300} rows={3} onChange={e=>setConfig({...config,description:e.target.value})}/></label>
         </>}
         {kind && <>
           <label className="line"><input type="checkbox" className="switch" checked={config[flag(kind)]} onChange={e=>setConfig({...config,[flag(kind)]:e.target.checked})}/><strong>Show {labels[kind].toLowerCase()} section</strong></label>
-          {!rows.length && <p className="muted">Nothing public yet. Set a bookmark to Public in <Link href="/bookmarks">Bookmarks</Link>.</p>}
-          <p className="muted">Add, edit and delete links in <Link href="/bookmarks">Bookmarks</Link>.</p>
+          {!rows.length && <p className="muted">Nothing public yet. Set an item to Public in <Link href={manage.href}>{manage.name}</Link>.</p>}
+          <p className="muted">Switch on the items to show, then order them. Add, edit and delete them in <Link href={manage.href}>{manage.name}</Link>.</p>
           {rows.map(item=>{ const at=selected(kind).indexOf(item.id); return <div className="line" key={item.id}>
             <input type="checkbox" className="switch" aria-label={`Feature ${item.title}`} checked={at>=0} onChange={()=>toggle(kind,item.id)}/>
             <span>{item.title}</span>
@@ -145,13 +146,13 @@ export function HomepagePanel() {
               <button type="button" className="mini" onClick={()=>{ if(window.confirm(`Delete “${section.heading||"this entry"}”? It leaves the site when you publish.`)) setSections(sections.filter((_,i)=>i!==index)); }}>Delete</button>
             </span>
           </details>;})}
-          <button type="button" className="btn" disabled={sections.length>=20} onClick={()=>setSections([...sections,{id:`${entry}_${crypto.randomUUID()}`,heading:`New ${entry}`,body:""}])}>Add {entry}</button>
-          <p className="muted">{sections.length} of 20 posts and notes used.</p>
+          <button type="button" className="btn" disabled={sections.length>=20} onClick={()=>setSections([...sections,{id:`${entry}_${crypto.randomUUID()}`,heading:`New ${names[entry]}`,body:""}])}>Add {names[entry]}</button>
+          <p className="muted">{sections.length} of 20 text entries used, across Journal, Reading, Notes and Closing.</p>
         </>}
       </div>
       {preview && <aside className="mock" aria-label="Preview">
         <h2>{config.title}</h2><p>{config.description}</p>
-        {(["bookmark"] as Kind[]).map(k=>{
+        {(["project","bookmark"] as Kind[]).map(k=>{
           const shown=selected(k).map(id=>lists[k].find(item=>item.id===id && item.visibility==="public")).filter(Boolean);
           return config[flag(k)] && shown.length>0 ? <div key={k}><h3>{labels[k]}</h3>{shown.map(item=><p key={item!.id}>{item!.title}</p>)}</div>:null;
         })}
