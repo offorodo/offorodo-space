@@ -98,8 +98,11 @@ export function HomepagePanel() {
 
   if(loading) return <Skeleton />;
   const flag = (kind:Kind) => `show_${kind}s` as const;
-  const tabs = [["intro","Intro"],["post","Posts"],["bookmark","Links"],["note","Notes"]] as const;
-  const kind = tab==="bookmark" ? tab : null;
+  const tabs = [["intro","Intro"],["layout","Layout"],["post","Posts"],["bookmark","Links"],["project","Projects"],["collection","Collections"],["elsewhere","Elsewhere"],["note","Notes"]] as const;
+  const kind = tab==="bookmark"||tab==="project"||tab==="collection" ? tab : null;
+  const order = blockOrder(config.order), off = config.hidden_blocks ?? [], own = config.links ?? [];
+  const setOwn = (links: typeof own) => setConfig(c=>({...c,links}));
+  const swap = (at:number, to:number) => { const next=[...order]; [next[at],next[to]]=[next[to],next[at]]; setConfig(c=>({...c,order:next})); };
   const entry = tab==="post"||tab==="note" ? tab : null;
   const mine = sections.map((s,i)=>({s,i})).filter(x=>kindOf(x.s.id)===entry);
   // Chosen items first, in homepage order, then the rest.
@@ -124,8 +127,7 @@ export function HomepagePanel() {
         </>}
         {kind && <>
           <label className="line"><input type="checkbox" className="switch" checked={config[flag(kind)]} onChange={e=>setConfig({...config,[flag(kind)]:e.target.checked})}/><strong>Show {labels[kind].toLowerCase()} section</strong></label>
-          {!rows.length && <p className="muted">Nothing public yet. Set a bookmark to Public in <Link href="/bookmarks">Bookmarks</Link>.</p>}
-          <p className="muted">Add, edit and delete links in <Link href="/bookmarks">Bookmarks</Link>.</p>
+          {!rows.length && <p className="muted">Nothing public yet. Set items to Public in your library.</p>}
           {rows.map(item=>{ const at=selected(kind).indexOf(item.id); return <div className="line" key={item.id}>
             <input type="checkbox" className="switch" aria-label={`Feature ${item.title}`} checked={at>=0} onChange={()=>toggle(kind,item.id)}/>
             <span>{item.title}</span>
