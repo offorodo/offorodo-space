@@ -11,9 +11,6 @@ export const metadata: Metadata = {
   },
   description: "The personal website and digital space of Offorodo. Explore projects, notes, and ways to connect.",
   applicationName: "Offorodo Space",
-  alternates: {
-    canonical: "/",
-  },
   robots: {
     index: true,
     follow: true,
