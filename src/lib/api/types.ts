@@ -35,7 +35,8 @@ export type BookmarkInput = { title: string; url: string; description?: string; 
 export interface Project { id: string; title: string; description: string; url: string; repository_url: string | null; preview_url: string | null; category: string; tags_json: string; visibility: "private" | "unlisted" | "public"; sort_order: number; created_at: string; updated_at: string; }
 export type ProjectInput = { title: string; description: string; url: string; repository_url?: string | null; preview_url?: string | null; category?: string; tags?: string[]; visibility?: "private" | "unlisted" | "public"; sort_order?: number };
 export interface Section { id:string; heading:string; body:string; hidden?:boolean; }
-export interface HomepageConfig { sections?:Section[]; draft?:HomepageConfig; publish?:boolean; title:string; description:string; show_projects:boolean; show_bookmarks:boolean; show_collections:boolean; selected_project_ids:string[]; selected_bookmark_ids:string[]; selected_collection_ids:string[]; }
+export interface HomeLink { id:string; title:string; url:string; note:string; }
+export interface HomepageConfig { links?:HomeLink[]; order?:string[]; hidden_blocks?:string[]; sections?:Section[]; draft?:HomepageConfig; publish?:boolean; title:string; description:string; show_projects:boolean; show_bookmarks:boolean; show_collections:boolean; selected_project_ids:string[]; selected_bookmark_ids:string[]; selected_collection_ids:string[]; }
 export interface SpaceApi {
   getHomepageConfig(signal?:AbortSignal):Promise<HomepageConfig>;
   updateHomepageConfig(input:Omit<HomepageConfig,"draft"> & { draft?:boolean },signal?:AbortSignal):Promise<HomepageConfig>;
