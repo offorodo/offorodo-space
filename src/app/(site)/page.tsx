@@ -1,13 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Reveal } from "./Reveal";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { EB_Garamond } from "next/font/google";
 import "./home.css";
 import { Plate } from "./Art";
 import { LinkCards } from "./LinkCards";
-import { Shot } from "@/components/Shot";
 import { DEFAULT_SECTIONS, kindOf, splitBody, blockOrder, blockLabel, type BlockId } from "@/lib/sections";
 import type { HomepageConfig, Bookmark, Section, Project, Collection } from "@/lib/api/types";
 
@@ -24,19 +24,7 @@ async function read<T>(path: string): Promise<T> {
 
 const roman = (n: number) => ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][n] ?? String(n + 1);
 
-function Entry({ item, numeral }: { item: Section; numeral?: string }) {
-  const { image, text } = splitBody(item.body);
-  const long = text.length > 420;
-  return <Reveal className="b-entry">
-    <article>
-      {numeral && <span className="b-num" aria-hidden="true">{numeral}</span>}
-      <h3>{item.heading}</h3>
-      {image.startsWith("https://") && <img src={image} alt="" loading="lazy" />}
-      <p className="b-text">{long ? text.slice(0, 380).trimEnd() + "…" : text}</p>
-      {long && <details><summary>Read in full</summary><p>{text}</p></details>}
-    </article>
-  </Reveal>;
-}
+const entry = (s: Section) => { const { image, text } = splitBody(s.body); return { id: s.id, title: s.heading, image, text }; };
 
 const pick = <T extends { id: string }>(all: T[], ids?: string[]) => ids ? ids.flatMap(id => all.filter(x => x.id === id)) : all;
 
@@ -44,6 +32,14 @@ export default function Home() {
   const [config, setConfig] = useState(fallback);
   const [data, setData] = useState<{ links: Bookmark[]; projects: Project[]; collections: Collection[] }>({ links: [], projects: [], collections: [] });
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const router = useRouter();
+  const taps = useRef<number[]>([]);
+  // Ten taps on the heart within four seconds opens sign in.
+  const knock = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter(t => now - t < 4000), now];
+    if (taps.current.length >= 10) { taps.current = []; router.push("/login"); }
+  };
   useEffect(() => {
     let active = true;
     const list = <T,>(name: string) => read<T[]>("/api/v1/public/" + name).catch(() => [] as T[]);
@@ -66,14 +62,12 @@ export default function Home() {
   const own = config.links ?? [];
 
   const content: Record<BlockId, React.ReactNode> = {
-    posts: posts.length ? posts.map((s, i) => <Entry key={s.id} item={s} numeral={roman(i)} />) : null,
+    posts: posts.length ? <LinkCards items={posts.map(entry)} /> : null,
     links: links.length ? <LinkCards items={links.map(l => ({ id: l.id, url: l.url, title: l.title, note: l.description }))} /> : null,
     elsewhere: own.length ? <LinkCards items={own} /> : null,
-    projects: projects.length ? <div className="b-works">{projects.map(p => <Reveal key={p.id}><article>
-      {p.url && <a href={p.url} target="_blank" rel="noreferrer" className="b-shot" aria-label={"Open " + p.title}><Shot url={p.url} fallback={<span>Preparing a preview…</span>} /></a>}
-      <h3>{p.title}</h3><p>{p.description}</p></article></Reveal>)}</div> : null,
-    collections: collections.length ? <ul className="b-shelf">{collections.map(c => <li key={c.id}><Reveal><h3>{c.title}</h3><p>{c.description}</p></Reveal></li>)}</ul> : null,
-    notes: notes.length ? <div className="b-notes">{notes.map(s => <Entry key={s.id} item={s} />)}</div> : null,
+    projects: projects.length ? <LinkCards items={projects.map(p => ({ id: p.id, title: p.title, url: p.url || undefined, note: p.description }))} /> : null,
+    collections: collections.length ? <LinkCards items={collections.map(c => ({ id: c.id, title: c.title, note: c.description }))} /> : null,
+    notes: notes.length ? <LinkCards items={notes.map(entry)} /> : null,
   };
   const shown = blockOrder(config.order).filter(id => !config.hidden_blocks?.includes(id) && content[id]);
 
@@ -81,7 +75,7 @@ export default function Home() {
     <div className="b-ribbon" aria-hidden="true" />
     <div className="b-title">
       <h1>{config.title}</h1>
-      <span className="b-orn" aria-hidden="true">❦</span>
+      <button type="button" className="b-orn" aria-label="Ornament" onClick={knock}>❦</button>
       <p>{config.description}</p>
     </div>
 

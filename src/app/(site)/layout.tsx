@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Cormorant_Garamond, Newsreader } from "next/font/google";
 import { Header } from "./Header";
 import { themeScript } from "@/lib/theme";
@@ -22,7 +21,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <a className="skip" href="#main">Skip to content</a>
       <Header />
       <main id="main">{children}</main>
-      <footer><span>© {new Date().getFullYear()} Offorodo Space</span><Link href="/login">Sign in</Link></footer>
+      <footer><span>© {new Date().getFullYear()} Offorodo Space</span></footer>
     </div>
   );
 }

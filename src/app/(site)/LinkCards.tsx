@@ -4,29 +4,70 @@ import { Reveal } from "./Reveal";
 import { Shot } from "@/components/Shot";
 import "./cards.css";
 
-export type CardLink = { id: string; url: string; title: string; note?: string };
-const STEP = 6;
-const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
+export type CardItem = { id: string; title: string; url?: string; note?: string; image?: string; text?: string };
 
-/** Preview cards that arrive in batches as the reader scrolls. */
-export function LinkCards({ items }: { items: CardLink[] }) {
-  const [count, setCount] = useState(STEP);
-  const more = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!more.current || !("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setCount(n => n + STEP); }, { rootMargin: "0px 0px 120px" });
-    io.observe(more.current);
-    return () => io.disconnect();
-  }, [count, items.length]);
-  return <>
-    <div className="b-cards">{items.slice(0, count).map((l, i) => <Reveal key={l.id} delay={(i % 2) * 140}>
-      <a className="b-card" href={l.url} target="_blank" rel="noreferrer">
-        <span className="b-card-shot"><Shot url={l.url} fallback={<i>{host(l.url)}</i>} /></span>
-        <strong>{l.title}</strong>
-        {l.note && <span>{l.note}</span>}
-        <small>{host(l.url)}</small>
-      </a>
-    </Reveal>)}</div>
-    {count < items.length && <button ref={more} type="button" className="b-more" onClick={() => setCount(n => n + STEP)}>Show more links</button>}
+/** A screenshot service cannot reach addresses on your own machine or network. */
+function publicHost(url = "") {
+  try {
+    const h = new URL(url).hostname.replace(/^www\./, "");
+    return /^(localhost$|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || !h.includes(".") ? "" : h;
+  } catch { return ""; }
+}
+
+function Card({ item }: { item: CardItem }) {
+  const host = publicHost(item.url);
+  const image = item.image?.startsWith("https://") ? item.image : "";
+  const letter = <i>{item.text ? item.text.slice(0, 140) : item.title.slice(0, 1)}</i>;
+  const body = <>
+    <span className="b-card-shot">{host ? <Shot url={item.url!} fallback={letter} /> : image ? <img src={image} alt="" loading="lazy" /> : letter}</span>
+    <strong>{item.title}</strong>
+    {item.note && <span className="b-card-note">{item.note}</span>}
   </>;
+  const long = (item.text?.length ?? 0) > 140;
+  return <Reveal className="b-slot">
+    {item.url ? <a className="b-card" href={item.url} target="_blank" rel="noreferrer">{body}{host && <small>{host}</small>}</a>
+      : <div className="b-card" tabIndex={0}>{body}{long && <details><summary>Read in full</summary><p>{item.text}</p></details>}</div>}
+  </Reveal>;
+}
+
+/** A horizontal row that drifts back and forth, and stops while someone is using it. */
+export function LinkCards({ items }: { items: CardItem[] }) {
+  const rail = useRef<HTMLDivElement>(null);
+  const busy = useRef(false);
+  const [paused, setPaused] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const el = rail.current;
+    if (!el) return;
+    const measure = () => setOverflows(el.scrollWidth > el.clientWidth + 4);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [items.length]);
+  useEffect(() => {
+    const el = rail.current;
+    if (!el || paused || !overflows || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0, last = 0, x = el.scrollLeft, dir = 1;
+    const tick = (now: number) => {
+      const max = el.scrollWidth - el.clientWidth;
+      if (busy.current || el.querySelector("details[open]")) x = el.scrollLeft;
+      else if (last) {
+        x += dir * Math.min(now - last, 50) * 0.03;
+        if (x >= max) { x = max; dir = -1; } else if (x <= 0) { x = 0; dir = 1; }
+        el.scrollLeft = x;
+      }
+      last = now;
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [paused, overflows]);
+  const hold = (on: boolean) => () => { busy.current = on; };
+  return <div className="b-row">
+    <div ref={rail} className="b-rail" onPointerEnter={hold(true)} onPointerLeave={hold(false)} onPointerDown={hold(true)}
+      onPointerUp={hold(false)} onPointerCancel={hold(false)} onFocus={hold(true)} onBlur={hold(false)}>
+      {items.map(item => <Card key={item.id} item={item} />)}
+    </div>
+    {overflows && <button type="button" className="b-more" onClick={() => setPaused(p => !p)}>{paused ? "Play" : "Pause"}</button>}
+  </div>;
 }
