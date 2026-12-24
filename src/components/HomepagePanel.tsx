@@ -5,7 +5,7 @@ import Link from "next/link";
 import { getApi, type HomepageConfig, type Project, type Bookmark, type Collection } from "@/lib/api";
 import { Notice, Skeleton } from "./ui";
 import { toast } from "./toast";
-import { kindOf, splitBody, joinBody, DEFAULT_SECTIONS } from "@/lib/sections";
+import { kindOf, splitBody, joinBody, DEFAULT_SECTIONS, blockOrder, blockLabel } from "@/lib/sections";
 
 const defaults: HomepageConfig = {
   title: "A place for things worth keeping",
@@ -32,7 +32,7 @@ export function HomepagePanel() {
   const [error,setError] = useState("");
   const [hasDraft,setHasDraft] = useState(false);
   const [preview,setPreview] = useState(false);
-  const [tab,setTab] = useState<"intro"|"bookmark"|Entry>("intro");
+  const [tab,setTab] = useState<"intro"|"layout"|"elsewhere"|Kind|Entry>("intro");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,6 +77,7 @@ export function HomepagePanel() {
   }
   async function save(draft:boolean) {
     if(!config.title.trim()||!config.description.trim()||(config.sections??[]).some(x=>!x.heading.trim())) { setError("Add a headline, an introduction and a heading for every text section."); return; }
+    if((config.links??[]).some(l=>!l.title.trim()||!/^https?:\/\//i.test(l.url.trim()))) { setError("Every Elsewhere link needs a title and an address starting with https://."); return; }
     setSaving(true); setError("");
     const { draft: _old, publish: _flag, ...input } = config;
     try {
