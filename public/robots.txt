@@ -2,6 +2,17 @@ User-agent: *
 Allow: /
 Allow: /api/v1/public/
 Disallow: /dashboard
+Disallow: /login
+Disallow: /api/v1/auth/
+Disallow: /api/v1/overview
+Disallow: /api/v1/search
+Disallow: /api/v1/activity
+Disallow: /api/v1/trash
+Disallow: /api/v1/vaults/
+Disallow: /api/v1/notes/
+Disallow: /api/v1/projects
+Disallow: /api/v1/bookmarks
+Disallow: /api/v1/collections
 Disallow: /api/
 
 Sitemap: https://offorodo-space.vercel.app/sitemap.xml
