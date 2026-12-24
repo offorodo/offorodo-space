@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { EB_Garamond } from "next/font/google";
 import "./home.css";
 import { Plate } from "./Art";
+import { getApi } from "@/lib/api";
 import { LinkCards } from "./LinkCards";
 import { DEFAULT_SECTIONS, kindOf, splitBody, blockOrder, blockLabel, type BlockId } from "@/lib/sections";
 import type { HomepageConfig, Bookmark, Section, Project, Collection } from "@/lib/api/types";
@@ -34,11 +35,14 @@ export default function Home() {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const router = useRouter();
   const taps = useRef<number[]>([]);
-  // Ten taps on the heart within four seconds opens sign in.
+  // Five taps on the heart within four seconds opens the admin, or sign in if there is no session.
   const knock = () => {
     const now = Date.now();
     taps.current = [...taps.current.filter(t => now - t < 4000), now];
-    if (taps.current.length >= 10) { taps.current = []; router.push("/login"); }
+    if (taps.current.length >= 5) {
+      taps.current = [];
+      getApi().getSession().then(() => router.push("/dashboard"), () => router.push("/login"));
+    }
   };
   useEffect(() => {
     let active = true;
