@@ -531,13 +531,19 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 /* Touch screens have no hover, so the buttons stay visible under the picture. */
 @media(hover:none){.theme-actions{position:static;flex-direction:row;padding:10px;opacity:1;background:none}}
 
-/* Library: the same cards and hover controls as Projects, with the name shown on hover. */
-.shell .lib .tile{position:relative}
-.shell .lib .tile button.tile-main{display:block;width:100%;padding:0}
-.shell .lib .tile-shot{width:100%;border-radius:17px}
-.shell .lib .tile-main>strong,.shell .lib .tile-main>.muted{position:absolute;left:0;right:0;margin:0;padding:3px 14px;background:color-mix(in srgb,var(--surface) 88%,transparent);text-align:left;opacity:0;transition:opacity .2s}
-.shell .lib .tile-main>strong{bottom:24px;font-size:15px}
-.shell .lib .tile-main>.muted{bottom:0;height:24px;border-radius:0 0 17px 17px}
-.shell .lib .tile:is(:hover,:focus-within) .tile-main>:is(strong,.muted){opacity:1}
-@media(hover:none){.shell .lib .tile-main>:is(strong,.muted){opacity:1}}
-.shell .lib .tile.selected{outline:3px solid var(--accent);outline-offset:2px}
+/* Library uses the shared cards; only selection and storage are its own. */
+.shell .tile.selected{outline:3px solid var(--accent);outline-offset:2px}
+.lib-status{margin-bottom:8px}
+.lib-status:empty{margin:0}
+.storage{margin-top:32px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+.storage h3{margin:18px 0 4px}
+/* File pickers and theme editor */
+:is(.shell,.center) input[type=file]{padding:6px}
+:is(.shell,.center) input[type=file]::file-selector-button{margin-right:12px;padding:5px 14px;border:1px solid var(--line);border-radius:99px;background:var(--soft);color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
+.shell .vaults select{width:auto}
+.shell .theme-edit{margin:0;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.theme-edit textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.shell a.note-main{text-decoration:none;border-radius:18px}
+.shell .preview-link{display:block;margin-bottom:12px}
+:is(.shell,.center) input[hidden]{display:none}
+.shell .themes{margin-top:16px}

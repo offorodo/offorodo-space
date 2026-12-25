@@ -2,12 +2,15 @@
 import { uploadPresigned } from "@vercel/blob/client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Card, Head, Modal } from "./library";
+import { Card, Head, Modal, Search, ErrorNote } from "./library";
+import { Button, Empty, Field, Skeleton } from "./ui";
 import { IconButton, More } from "./icons";
+import { toast } from "./toast";
+import { excerpt } from "@/lib/format";
 import { getApi } from "@/lib/api";
 import { category, warning, type LibraryFile } from "@/lib/library";
 
-const mb = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
+const size = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
 const isNote = (name: string) => /\.(txt|md)$/i.test(name);
 const TABS = ["All", "Photos", "Documents", "Notes", "Audio", "Videos", "Other"];
 async function addNote(name: string, content: string) {
@@ -21,6 +24,10 @@ export function LibraryPanel() {
   const [files, setFiles] = useState<LibraryFile[]>([]);
   const [usage, setUsage] = useState<{ used: number; limit: number | null } | null>(null);
   const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [view, setView] = useState("tiles");
+  const [editing, setEditing] = useState<{ id: string; name: string; description: string } | null>(null);
   const [query, setQuery] = useState("");
   const [trash, setTrash] = useState(false);
   const [tab, setTab] = useState("All");
@@ -28,33 +35,38 @@ export function LibraryPanel() {
   const [sort, setSort] = useState("new");
   const [favorites, setFavorites] = useState(false);
   const [picked, setPicked] = useState<string[] | null>(null);
-  const [notes, setNotes] = useState<{ id: string; name: string }[]>([]);
+  const [notes, setNotes] = useState<{ id: string; name: string; content: string }[] | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (tab !== "Notes") return;
     void (async () => { const api = getApi(); setNotes((await Promise.all((await api.getVaults()).map((v) => api.getNotes(v.id)))).flat()); })()
-      .catch(() => setStatus("Could not load notes."));
+      .catch(() => { setNotes([]); setError("Could not load notes."); });
   }, [tab]);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/v1/library", { cache: "no-store" });
-    if (!res.ok) return setStatus("Could not load the Library. Sign in and try again.");
+    if (!res.ok) { setLoading(false); return setError("Could not load the Library. Sign in and try again."); }
     setFiles((await res.json()).data);
+    setLoading(false);
     const u = await fetch("/blob/upload", { cache: "no-store" });
     setUsage(u.ok ? await u.json() : null);
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { load().catch(() => { setLoading(false); setError("Could not load the Library. Check your connection."); }); }, [load]);
+  useEffect(() => { try { setView(localStorage.getItem("view:LibraryPanel") ?? "tiles"); } catch { /* storage blocked */ } }, []);
+  const choose = (next: string) => { setView(next); try { localStorage.setItem("view:LibraryPanel", next); } catch { /* storage blocked */ } };
 
   const send = async (url: string, method: string, body?: object) => {
     const res = await fetch(url, { method, headers: { "X-CSRF-Token": await csrf() }, body: body && JSON.stringify(body) });
-    setStatus(res.ok ? "" : "That change failed.");
+    setStatus("");
+    setError(res.ok ? "" : "That change failed.");
     await load();
+    return res.ok;
   };
   const add = async (list: FileList) => {
     for (const f of Array.from(list)) {
       if (isNote(f.name)) {
         try { await addNote(f.name, await f.text()); setStatus(`${f.name} was added to Notes.`); }
-        catch { setStatus(`${f.name} could not be saved as a note.`); }
+        catch { setError(`${f.name} could not be saved as a note.`); }
         continue;
       }
       try {
@@ -68,7 +80,7 @@ export function LibraryPanel() {
           onUploadProgress: (p) => { if (p.percentage < best - 20) stop.abort(); best = Math.max(best, p.percentage); setStatus(`${f.name}: ${Math.round(p.percentage)}%`); },
         });
         await send("/api/v1/library", "POST", { pathname: blob.pathname, name: f.name, mime, size: f.size });
-      } catch { setStatus(`${f.name} was not uploaded. Check that a private Blob store is connected, then redeploy.`); return; }
+      } catch { setStatus(""); setError(`${f.name} was not uploaded. Check that a private Blob store is connected, then redeploy.`); return; }
     }
   };
 
@@ -83,67 +95,108 @@ export function LibraryPanel() {
       // Downloaded as bytes for .txt and .md alike, so read it as text here.
       await addNote(f.name, await res.text());
       await send(`/api/v1/library/${f.id}`, "DELETE");
-    } catch { setStatus(`${f.name} could not be moved to Notes.`); }
+    } catch { setError(`${f.name} could not be moved to Notes.`); }
   };
   const visible = shown.filter((f) => (tab === "All" || category(f.mime) === tab) && (!favorites || f.favorite));
   if (sort === "name") visible.sort((a, b) => a.name.localeCompare(b.name));
   if (sort === "size") visible.sort((a, b) => b.size - a.size);
   const live = files.filter((f) => !f.deleted_at);
+  const remove = async (f: LibraryFile) => {
+    if (!window.confirm(`Move “${f.name}” to the trash?`)) return;
+    if (await send(`/api/v1/library/${f.id}`, "DELETE")) toast("Moved to trash", async () => { await send(`/api/v1/library/${f.id}`, "PATCH", { restore: true }); });
+  };
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    const { id, name, description } = editing;
+    if (await send(`/api/v1/library/${id}`, "PATCH", { name: name.trim(), description })) { setEditing(null); toast("Saved"); }
+  };
   const step = (by: number) => { const i = visible.findIndex((f) => f.id === open?.id); if (i >= 0) setOpen(visible[(i + by + visible.length) % visible.length]); };
   const bulk = async (method: string, body?: object) => {
     for (const id of picked ?? []) await send(`/api/v1/library/${id}`, method, body);
     setPicked(null);
   };
 
+  if (loading) return <><h1>Library</h1><Skeleton lines={5} /></>;
+
   return <section onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(e.dataTransfer.files); }}>
     <Head title="Library" onAdd={() => picker.current?.click()} />
-    <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) void add(e.target.files); }} />
+    <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />
+    {error && <ErrorNote text={error} />}
     <div className="segments tabs" role="group" aria-label="File type">{TABS.map((t) => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
-    <p className="muted">{!usage ? "Storage usage unavailable" : usage.limit ? `${mb(usage.used)} of ${mb(usage.limit)} used` : `${mb(usage.used)} used`}{level ? `. Storage is at ${level}% or more.` : ""}</p>
-    <details className="muted"><summary>Largest files and types</summary>
-      <p>{TABS.slice(1).filter((t) => t !== "Notes").map((t) => `${t} ${mb(live.filter((f) => category(f.mime) === t).reduce((n, f) => n + f.size, 0))}`).join(" · ")}</p>
-      <ol>{[...live].sort((a, b) => b.size - a.size).slice(0, 5).map((f) => <li key={f.id}>{f.name} · {mb(f.size)}</li>)}</ol>
-    </details>
-    <p role="status">{status}</p>
-    {tab === "Notes" ? <ul>{notes.map((n) => <li key={n.id}><Link href="/notes">{n.name}</Link></li>)}{!notes.length && <li className="muted">No notes yet.</li>}</ul> : <>
-      <input className="input" type="search" aria-label="Search files" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <button type="button" aria-pressed={trash} onClick={() => setTrash(!trash)}>{trash ? "Back to files" : "View trash"}</button>
-      {" "}<select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}><option value="new">Newest</option><option value="name">Name</option><option value="size">Largest</option></select>
-      <button type="button" aria-pressed={favorites} onClick={() => setFavorites(!favorites)}>Favorites</button>
-      {!trash && <button type="button" onClick={() => setPicked(picked ? null : [])}>{picked ? "Cancel" : "Select"}</button>}
-      {!!picked?.length && <>
-        <button type="button" onClick={() => void bulk("PATCH", { favorite: true })}>Favorite {picked.length}</button>
-        <button type="button" onClick={() => void bulk("PATCH", { published: false })}>Unpublish</button>
-        <button type="button" onClick={() => void bulk("DELETE")}>Move to trash</button>
+    <p className="muted lib-status" role="status">{status}</p>
+    {tab === "Notes" ? (!notes ? <Skeleton /> : !notes.length ? <Empty title="No notes yet" hint="Text and Markdown files you add here are saved as notes." /> :
+      <ul className="notes">{notes.map((n) => <li className="note-card" key={n.id}><Link className="note-main" href="/notes">
+        <strong>{n.name.replace(/\.md$/i, "")}</strong><span className="note-text">{excerpt(n.content) || "Empty note"}</span>
+      </Link></li>)}</ul>) : <>
+      {files.length > 0 && <>
+        <div className="toolbar">
+          <Search value={query} onChange={setQuery} />
+          <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="new">Newest</option><option value="name">Name</option><option value="size">Largest</option></select>
+          <div className="segments" role="group" aria-label="Layout">
+            {[["tiles", "Grid"], ["rows", "List"]].map(([value, label]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => choose(value)}>{label}</button>)}
+          </div>
+        </div>
+        <div className="bar">
+          <div className="inline-actions">
+            <Button aria-pressed={favorites} onClick={() => setFavorites(!favorites)}>Favorites</Button>
+            <Button aria-pressed={trash} onClick={() => { setTrash(!trash); setPicked(null); }}>Trash</Button>
+            {!trash && <Button onClick={() => setPicked(picked ? null : [])}>{picked ? "Cancel selection" : "Select"}</Button>}
+          </div>
+          {!!picked?.length && <div className="inline-actions">
+            <span className="muted">{picked.length} selected</span>
+            <Button onClick={() => void bulk("PATCH", { favorite: true })}>Favorite</Button>
+            <Button onClick={() => void bulk("PATCH", { published: false })}>Remove from homepage</Button>
+            <Button className="trash-clear" onClick={() => { if (window.confirm(`Move ${picked.length} files to the trash?`)) void bulk("DELETE"); }}>Move to trash</Button>
+          </div>}
+        </div>
       </>}
-      <ul className="tiles lib">{visible.map((f) => {
+      <ul className={`tiles ${view}`}>{visible.map((f) => {
         const url = `/blob/files/${f.id}`, path = `/api/v1/library/${f.id}`;
         const picture = /^image\/(png|jpeg|gif|webp|avif)$/.test(f.mime) && !f.deleted_at;
         return <Card key={f.id} selected={picked?.includes(f.id)} url={picture ? url : null} image={picture ? url : null} title={f.name}
-          sub={`${picked?.includes(f.id) ? "✓ Selected · " : ""}${f.published ? "On homepage" : "Private"} · ${mb(f.size)}`}
+          sub={[picked?.includes(f.id) && "✓ Selected", !!f.favorite && "★", f.published ? "On homepage" : "Private", size(f.size)].filter(Boolean).join(" · ")}
           onOpen={() => { if (f.deleted_at) return; if (picked) setPicked(picked.includes(f.id) ? picked.filter((i) => i !== f.id) : [...picked, f.id]); else setOpen(f); }}>
           {f.deleted_at ? <>
-            <button type="button" onClick={() => void send(path, "PATCH", { restore: true })}>Restore</button>
-            <button type="button" className="danger" onClick={() => confirm("Delete forever?") && void send(`/blob/upload?id=${f.id}`, "DELETE")}>Delete forever</button>
+            <IconButton icon="refresh" label="Restore" onClick={() => void send(path, "PATCH", { restore: true })} />
+            <IconButton icon="trash" label="Delete forever" className="danger" onClick={() => { if (window.confirm(`Delete “${f.name}” forever? This cannot be undone.`)) void send(`/blob/upload?id=${f.id}`, "DELETE"); }} />
           </> : <>
+            <IconButton icon="edit" label="Edit" onClick={() => setEditing({ id: f.id, name: f.name, description: f.description })} />
             <IconButton icon="download" label="Download" onClick={() => window.location.assign(`${url}?download`)} />
             <IconButton icon={f.published ? "homeOff" : "home"} label={f.published ? "Remove from homepage" : "Add to homepage"} aria-pressed={!!f.published} onClick={() => void send(path, "PATCH", { published: !f.published })} />
             <More>
               <button type="button" onClick={() => void send(path, "PATCH", { favorite: !f.favorite })}>{f.favorite ? "Unfavorite" : "Favorite"}</button>
-              <button type="button" onClick={() => { const name = prompt("Name", f.name); if (name) void send(path, "PATCH", { name }); }}>Rename</button>
-              <button type="button" onClick={() => { const d = prompt("Description", f.description); if (d !== null) void send(path, "PATCH", { description: d }); }}>Edit description</button>
               {isNote(f.name) && <button type="button" onClick={() => void move(f)}>Move to Notes</button>}
-              <button type="button" className="danger" onClick={() => void send(path, "DELETE")}>Delete</button>
+              <button type="button" className="danger" onClick={() => void remove(f)}>Delete</button>
             </More>
           </>}
         </Card>;
       })}</ul>
-      {!visible.length && <p className="muted">{trash ? "Trash is empty." : "Nothing here yet. Press + or drop files."}</p>}
+      {!visible.length && !error && (!files.length ? <Empty title="No files yet" hint="Drop files here, or add them from your device." action="Add files" onAction={() => picker.current?.click()} />
+        : <p className="muted">{query ? "Nothing matches your search." : trash ? "Trash is empty." : "No files in this view."}</p>)}
     </>}
+    {usage && <details className="storage">
+      <summary><span>{usage.limit ? `${size(usage.used)} of ${size(usage.limit)} used` : `${size(usage.used)} used`}{level ? `. Storage is at ${level}% or more.` : ""}</span></summary>
+      {!!usage.limit && <progress max={usage.limit} value={usage.used} />}
+      {TABS.slice(1).filter((t) => t !== "Notes").map((t) => <div className="row" key={t}><span>{t}</span><span className="muted">{size(live.filter((f) => category(f.mime) === t).reduce((n, f) => n + f.size, 0))}</span></div>)}
+      {live.length > 0 && <h3>Largest files</h3>}
+      {[...live].sort((a, b) => b.size - a.size).slice(0, 5).map((f) => <div className="row" key={f.id}><span>{f.name}</span><span className="muted">{size(f.size)}</span></div>)}
+    </details>}
     {open && <Modal title={open.name} onClose={() => setOpen(null)}>
       {open.description && <p className="muted">{open.description}</p>}
       <Preview url={`/blob/files/${open.id}`} mime={open.mime} name={open.name} />
-      <p><button type="button" onClick={() => step(-1)}>← Previous</button> <button type="button" onClick={() => step(1)}>Next →</button> <a href={`/blob/files/${open.id}?download`}>Download</a></p>
+      <div className="dialog-actions">
+        <Button onClick={() => step(-1)}>Previous</Button>
+        <Button onClick={() => step(1)}>Next</Button>
+        <a className="btn primary" href={`/blob/files/${open.id}?download`}>Download</a>
+      </div>
+    </Modal>}
+    {editing && <Modal title="Edit file" onClose={() => setEditing(null)}>
+      <form onSubmit={save}>
+        <Field id="file-name" label="Name" value={editing.name} required autoFocus onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+        <label className="field"><span>Description</span><textarea className="input" rows={3} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></label>
+        <div className="dialog-actions"><Button primary type="submit" disabled={!editing.name.trim()}>Save changes</Button></div>
+      </form>
     </Modal>}
   </section>;
 }
@@ -153,6 +206,6 @@ export function Preview({ url, mime, name }: { url: string; mime: string; name: 
   if (/^image\/(png|jpeg|gif|webp|avif)$/.test(mime)) return <a href={url} target="_blank"><img src={url} alt={name} loading="lazy" style={style} /></a>;
   if (mime.startsWith("audio/")) return <audio controls preload="none" src={url} style={{ display: "block" }} />;
   if (mime.startsWith("video/")) return <video controls preload="metadata" src={url} style={style} />;
-  if (mime === "application/pdf" || /^text\/(plain|markdown)$/.test(mime)) return <a href={url} target="_blank" style={{ display: "block" }}>Preview</a>;
+  if (mime === "application/pdf" || /^text\/(plain|markdown)$/.test(mime)) return <a className="preview-link" href={url} target="_blank">Open preview</a>;
   return null;
 }

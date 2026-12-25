@@ -4,6 +4,7 @@ import { useEffect,useMemo,useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Collection,CollectionDetail,LibraryItemType } from "@/lib/api/types";
 import { Button,Field,Notice,Skeleton,Empty } from "./ui";
+import { IconButton } from "./icons";
 import { Head, Modal, Row, useHomepage, Search, matches, ErrorNote } from "./library";
 
 type Choice={type:LibraryItemType;id:string;title:string};
@@ -97,9 +98,9 @@ export function CollectionsPanel(){
     {collections.length > 5 && <Search value={query} onChange={setQuery} />}
     <ul className="list">
       {collections.filter(x => matches(query, x.title, x.description)).map(item=><Row key={item.id} title={item.title} sub={item.description} onOpen={()=>setSelected(item.id)}>
-        <button onClick={()=>{setEditId(item.id);setNewTitle(item.title);setNewDescription(item.description);}}>Edit</button>
-        <button onClick={()=>void publish(item)}>{home.has(item.id)?"Remove from homepage":"Add to homepage"}</button>
-        <button className="danger" disabled={busy} onClick={()=>void removeCollection(item.id)}>Delete</button>
+        <IconButton icon="edit" label="Edit" onClick={()=>{setEditId(item.id);setNewTitle(item.title);setNewDescription(item.description);}} />
+        <IconButton icon={home.has(item.id)?"homeOff":"home"} label={home.has(item.id)?"Remove from homepage":"Add to homepage"} aria-pressed={home.has(item.id)} onClick={()=>void publish(item)} />
+        <IconButton icon="trash" label="Delete" className="danger" disabled={busy} onClick={()=>void removeCollection(item.id)} />
       </Row>)}
     </ul>
     {!collections.length&&!error&&<Empty title="No collections yet" hint="Group projects, bookmarks and notes that belong together." action="New collection" onAction={()=>{close();setAdding(true);}} />}
@@ -115,7 +116,7 @@ export function CollectionsPanel(){
         {error&&<Notice>{error}</Notice>}
         <label className="field"><span>Name</span><input className="input" required maxLength={200} autoFocus value={newTitle} onChange={e=>setNewTitle(e.target.value)}/></label>
         <label className="field"><span>Description</span><textarea className="input" rows={2} value={newDescription} onChange={e=>setNewDescription(e.target.value)}/></label>
-        <button type="submit" className="btn primary" disabled={busy||!newTitle.trim()}>Save</button>
+        <div className="dialog-actions"><Button primary type="submit" disabled={busy||!newTitle.trim()}>{busy?"Saving…":"Save"}</Button></div>
       </form>
     </Modal>}
   </section>;

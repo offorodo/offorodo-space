@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { getApi } from "@/lib/api";
-import { Notice, Skeleton } from "./ui";
+import { Button, Field, Notice, Skeleton } from "./ui";
+import { Head, ErrorNote } from "./library";
 import { toast } from "./toast";
 
 type Theme = { id: string; name: string; base: string; css: string };
@@ -43,7 +44,7 @@ export function ThemesPanel() {
     apiFetch<{ data: State }>("/api/v1/theme").then((r) => setState(r.data), () => setError("Could not load themes."));
   }, []);
 
-  if (!state) return error ? <Notice>{error}</Notice> : <Skeleton />;
+  if (!state) return <><h1>Themes</h1>{error ? <ErrorNote text={error} /> : <Skeleton lines={5} />}</>;
 
   const all = [...BUILT_IN.map((b) => ({ ...b, base: b.id, css: "" })), ...state.themes];
   const open = all.find((t) => t.id === shown);
@@ -60,11 +61,11 @@ export function ThemesPanel() {
     } finally { setSaving(false); }
   }
   const edit = (id: string, patch: Partial<Theme>) => setState({ ...state, themes: state.themes.map((t) => t.id === id ? { ...t, ...patch } : t) });
-  const add = () => setState({ ...state, themes: [...state.themes, { id: `custom-${Date.now()}`, name: "New theme", base: "painted", css: "" }] });
+  const add = () => state.themes.length >= 10 ? setError("You can keep 10 custom themes. Delete one first.") : setState({ ...state, themes: [...state.themes, { id: `custom-${Date.now()}`, name: "New theme", base: "painted", css: "" }] });
   const remove = (id: string) => { if (window.confirm("Delete this theme?")) save({ active: state.active === id ? "classic" : state.active, themes: state.themes.filter((t) => t.id !== id) }); };
 
-  return <div style={{ display: "grid", gap: 16, maxWidth: 960 }}>
-    <h1>Themes</h1>
+  return <section>
+    <Head title="Themes" onAdd={add} />
     {error && <Notice>{error}</Notice>}
     <p className="muted">Hover a theme and press Select. It saves straight away.</p>
     <div className="themes">
@@ -83,16 +84,15 @@ export function ThemesPanel() {
       <div className="theme-foot"><strong>Previewing {open.name}</strong><button type="button" className="mini" onClick={() => setShown("")}>Close</button></div>
       <Frame key={open.id} base={open.base} css={open.css} title="Full preview" live />
     </section>}
-    {state.themes.map((t) => <fieldset key={t.id} style={{ display: "grid", gap: 8 }}>
-      <legend>{t.name || "Untitled"}</legend>
-      <label>Name <input value={t.name} maxLength={60} onChange={(e) => edit(t.id, { name: e.target.value })} /></label>
-      <label>Layout <select value={t.base} onChange={(e) => edit(t.id, { base: e.target.value })}>{BUILT_IN.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-      <label>CSS<textarea rows={10} style={{ width: "100%", fontFamily: "monospace" }} value={t.css} onChange={(e) => edit(t.id, { css: e.target.value })} /></label>
-      <button type="button" onClick={() => remove(t.id)}>Delete theme</button>
-    </fieldset>)}
-    <div style={{ display: "flex", gap: 8 }}>
-      <button type="button" onClick={add} disabled={state.themes.length >= 10}>Add theme</button>
-      <button type="button" onClick={() => save(state)} disabled={saving}>Save changes</button>
-    </div>
-  </div>;
+    {state.themes.length > 0 && <div className="stack after">
+      <h2>Custom themes</h2>
+      {state.themes.map((t) => <fieldset className="theme-edit" key={t.id}>
+        <Field id={`${t.id}-name`} label="Name" value={t.name} maxLength={60} onChange={(e) => edit(t.id, { name: e.target.value })} />
+        <label className="field"><span>Layout</span><select value={t.base} onChange={(e) => edit(t.id, { base: e.target.value })}>{BUILT_IN.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+        <label className="field"><span>CSS</span><textarea rows={10} value={t.css} onChange={(e) => edit(t.id, { css: e.target.value })} /></label>
+        <div className="quick"><Button className="trash-clear" onClick={() => remove(t.id)}>Delete theme</Button></div>
+      </fieldset>)}
+      <div className="quick"><Button primary onClick={() => save(state)} disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button></div>
+    </div>}
+  </section>;
 }

@@ -197,7 +197,7 @@ export function NotesPanel() {
       </Modal>}
       {adding && <Modal title="New note" onClose={() => setAdding(false)}>
             <form onSubmit={saveNote}>{error && <Notice>{error}</Notice>}
-        <label className="muted">Import .md <input type="file" accept=".md,text/markdown" onChange={(e) => importFile(e.target)} /></label>
+        <label className="field"><span>Import a .md file (optional)</span><input type="file" accept=".md,text/markdown" onChange={(e) => importFile(e.target)} /></label>
         <Field id="note-title" label="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
         <label htmlFor="note-content" className="muted" style={{ display: "block", margin: "14px 0 6px" }}>Content</label>
         <textarea id="note-content" value={content} onChange={(e) => setContent(e.target.value)} rows={7} placeholder="Write something…" className="input" />
