@@ -10,7 +10,7 @@ import { LinkCheck } from "./admin/LinkCheck";
 import { Visibility } from "./admin/Visibility";
 import { Button, Notice, Skeleton } from "./ui";
 
-const TABS = [["status", "Status"], ["homepage", "Homepage"], ["visibility", "Visibility"], ["links", "Link check"], ["backup", "Backup"]] as const;
+const TABS = [["status", "Status"], ["homepage", "Homepage"], ["visibility", "Publish"], ["links", "Link check"], ["backup", "Backup"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export function AdminPanel() {

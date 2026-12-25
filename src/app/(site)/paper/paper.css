@@ -1,0 +1,59 @@
+/* Paper cut: layers of cut paper on cream, set in a bookish serif.
+   It reuses the painted layout's chapters; this file only changes their clothes.
+   The same palette covers the other public pages while this theme is live (.j.paper-site). */
+.j:has(.hm.pc),.j.paper-site:not(:has(.hm,.b)){
+  --paper:#f7f5ee;--leaf:#fffdf7;--card:#fffdf7;--ink:#222220;--soft:#57554d;--rule:#ded9ca;--wine:#7d5708;--ribbon:#c98d0e;
+  --char:#222220;--mustard:#eaa91f;--rose:#e9bab8;--mist:#b9d6d2;--sage:#d3dcae;--moon:#ffffff;--ring:#e8e6dd;--line-on-char:#5b5a55;--dot:#3f6f6a80;
+  background-image:none}
+html[data-theme=dark] .j:has(.hm.pc),html[data-theme=dark] .j.paper-site:not(:has(.hm,.b)){
+  --paper:#171816;--leaf:#20221f;--card:#2b2d28;--ink:#eeeade;--soft:#b3b0a3;--rule:#383a34;--wine:#f0bd52;--ribbon:#d99d22;
+  --char:#070806;--mustard:#c99425;--rose:#a97b7d;--mist:#4f7975;--sage:#4a5537;--moon:#e8e4d2;--ring:#c9c5b4;--line-on-char:#34362f;--dot:#e8e4d240}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) .j:has(.hm.pc),html:not([data-theme=light]) .j.paper-site:not(:has(.hm,.b)){
+  --paper:#171816;--leaf:#20221f;--card:#2b2d28;--ink:#eeeade;--soft:#b3b0a3;--rule:#383a34;--wine:#f0bd52;--ribbon:#d99d22;
+  --char:#070806;--mustard:#c99425;--rose:#a97b7d;--mist:#4f7975;--sage:#4a5537;--moon:#e8e4d2;--ring:#c9c5b4;--line-on-char:#34362f;--dot:#e8e4d240}}
+
+/* Undo the painted theme's floating header. */
+.j:has(.hm.pc)>header{position:static;max-width:1240px;margin-inline:auto;padding-inline:0;border:0;color:var(--ink);text-shadow:none}
+
+.j .hm.pc .hm-front{display:block;width:100%;min-height:0;margin:0;overflow:visible;color:var(--ink);text-align:left}
+.j .hm.pc .hm-title{display:block;align-items:flex-start;max-width:720px;padding:clamp(32px,4vw,56px) 0 0;animation:none}
+.j .hm.pc .hm-title h1{font-size:clamp(40px,5vw,68px);line-height:1.06;max-width:15ch;text-shadow:none;animation:pc-rise .9s ease both}
+.j .hm.pc .hm-title h1::after{content:"";display:block;width:34px;height:3px;margin-top:22px;background:var(--ink)}
+.j .hm.pc .hm-title p{max-width:44ch;margin-top:20px;font-style:normal;font-size:20px;color:var(--soft);text-shadow:none;animation:pc-rise .9s .15s ease both}
+.pc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:28px}
+.j .hm.pc .pc-actions a{display:inline-flex;align-items:center;min-height:44px;padding:8px 24px;border-radius:999px;background:var(--ink);color:var(--paper);font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;transition:translate .2s}
+.j .hm.pc .pc-actions a:hover{translate:0 -2px;color:var(--paper)}
+.j .hm.pc .pc-actions button{margin:0;min-width:48px;min-height:48px;color:var(--wine)}
+.j .hm.pc .pc-scene{display:block;width:100vw;height:clamp(300px,42vw,600px);margin:clamp(-200px,-12vw,0px) 0 0 calc(50% - 50vw);pointer-events:none}
+.pc-vein{fill:none;stroke:var(--paper);stroke-width:2.5;stroke-linecap:round;opacity:.8}
+.pc-sway{transform-origin:0 0;animation:pc-sway 9s ease-in-out infinite alternate}
+.pc-fire{transform-box:fill-box;transform-origin:bottom;animation:pc-flicker 1.6s ease-in-out infinite alternate}
+
+.j .hm.pc .hm-contents{font-style:normal;font-size:18px;border-bottom:1px solid var(--rule)}
+.j .hm.pc .hm-chapter>h2{font-style:normal;font-size:clamp(34px,3.8vw,50px)}
+.j .hm.pc .hm-chapter>h2::after{content:"";display:block;width:34px;height:3px;margin-top:16px;background:var(--mustard)}
+.hm.pc .hm-picture{border-radius:14px;box-shadow:0 14px 30px -22px #2a261a99}
+.hm.pc .hm-art{background:radial-gradient(circle at 68% 34%,var(--moon) 0 15%,transparent 15.5%),
+  radial-gradient(120% 70% at 20% 118%,var(--char) 0 55%,transparent 55.5%),
+  radial-gradient(110% 80% at 92% 122%,var(--mustard) 0 55%,transparent 55.5%),
+  radial-gradient(90% 90% at 45% 112%,var(--sage) 0 60%,transparent 60.5%),var(--mist)}
+.hm.pc .hm-post{border-top:2px solid var(--ink)}
+.hm.pc .hm-lead{border:0}
+.hm.pc .hm-note{background:var(--sage);color:var(--ink);border-radius:18px 18px 18px 4px}
+.hm.pc .hm-note:nth-child(4n+2){background:var(--mist)}
+.hm.pc .hm-note:nth-child(4n+3){background:var(--rose)}
+.hm.pc .hm-note:nth-child(4n){background:var(--leaf);border:1px solid var(--rule)}
+.hm.pc .hm-shelf li{background:#222220;color:#f7f5ee;border-radius:14px 14px 0 0}
+.hm.pc .hm-shelf li:nth-child(4n+2){background:#eaa91f;color:#222220}
+.hm.pc .hm-shelf li:nth-child(4n+3){background:#e9bab8;color:#222220}
+.hm.pc .hm-shelf li:nth-child(4n){background:#b9d6d2;color:#222220}
+.j .hm.pc .hm-end{font-style:normal;border-top:1px solid var(--rule)}
+.hm.pc .hm-land{display:none}
+.j:has(.hm.pc)>footer{border-top:1px solid var(--rule)}
+
+@keyframes pc-rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes pc-sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+@keyframes pc-flicker{to{transform:scale(.92,1.08)}}
+@media(max-width:760px){
+  .j .hm.pc .pc-scene{margin-top:16px}
+}

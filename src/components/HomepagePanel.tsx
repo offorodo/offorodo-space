@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_SECTIONS } from "@/lib/homeNotes";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getApi, type HomepageConfig, type Project, type Bookmark, type Collection } from "@/lib/api";
@@ -164,8 +165,8 @@ export function HomepagePanel() {
               <button type="button" className="mini" onClick={()=>{ if(window.confirm(`Delete “${section.heading||"this entry"}”? It leaves the site when you publish.`)) setSections(sections.filter((_,i)=>i!==index)); }}>Delete</button>
             </span>
           </details>;})}
-          <button type="button" className="btn" disabled={sections.length>=20} onClick={()=>setSections([...sections,{id:`${entry}_${crypto.randomUUID()}`,heading:`New ${entry}`,body:""}])}>Add {entry}</button>
-          <p className="muted">{sections.length} of 20 posts and notes used.</p>
+          <button type="button" className="btn" disabled={sections.length>=MAX_SECTIONS} onClick={()=>setSections([...sections,{id:`${entry}_${crypto.randomUUID()}`,heading:`New ${entry}`,body:""}])}>Add {entry}</button>
+          <p className="muted">{sections.length} of {MAX_SECTIONS} posts and notes used.</p>
         </>}
       </div>
       {preview && <aside className="mock" aria-label="Preview">

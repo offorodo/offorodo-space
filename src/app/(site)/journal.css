@@ -73,3 +73,6 @@ html[data-theme=dark] .j{--paper:#1f1e1b;--sun:#8f7446;--hill:#4c4e40;--wood:#2b
 @media(max-width:480px){.j header nav{gap:4px 14px}}
 .leaf article h2{overflow-wrap:anywhere}
 .leaf article p{white-space:pre-line;overflow-wrap:anywhere}
+.leaf h3{margin:0 0 6px;font-size:24px;overflow-wrap:anywhere}
+.leaf>section{padding-top:48px;scroll-margin-top:16px}
+.j .leaf h2{text-transform:none;color:inherit}

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EB_Garamond } from "next/font/google";
 import "./home.css";
+import "../paper/paper.css";
+import { Scene } from "../paper/Scene";
 import { Shot } from "@/components/Shot";
 import { getApi } from "@/lib/api";
 import { Photos, Files } from "../Published";
@@ -81,7 +83,10 @@ const Shelf = ({ items }: { items: Collection[] }) => <ul className="hm-shelf">
   {items.map(c => <li key={c.id}><strong>{c.title}</strong>{c.description && <span>{c.description}</span>}</li>)}
 </ul>;
 
-export default function PaintedHome({ config, data }: { config: HomepageConfig; data: { links: Bookmark[]; projects: Project[]; collections: Collection[]; files: LibraryFile[] } }) {
+export type HomeProps = { config: HomepageConfig; data: { links: Bookmark[]; projects: Project[]; collections: Collection[]; files: LibraryFile[] } };
+
+/** `paper` swaps the painted frontispiece for the paper-cut one; the chapters below are shared. */
+export default function PaintedHome({ config, data, paper = false }: HomeProps & { paper?: boolean }) {
   const router = useRouter();
   const taps = useRef<number[]>([]);
   // Five taps on the ornament within four seconds opens the admin, or sign in if there is no session.
@@ -116,17 +121,27 @@ export default function PaintedHome({ config, data }: { config: HomepageConfig; 
   };
   const shown = blockOrder(config.order).filter(id => !config.hidden_blocks?.includes(id) && content[id]);
 
-  return <div className={"hm " + book.variable}>
+  return <div className={"hm " + (paper ? "pc " : "") + book.variable}>
     <div className="hm-ribbon" aria-hidden="true" />
 
-    <div className="hm-front">
+    {paper ? <div className="hm-front">
+      <div className="hm-title">
+        <h1>{config.title}</h1>
+        <p>{config.description}</p>
+        <div className="pc-actions">
+          {shown[0] && <a href={"#" + shown[0]}>Start reading</a>}
+          <button type="button" aria-label="Ornament" onClick={knock}>❦</button>
+        </div>
+      </div>
+      <Scene />
+    </div> : <div className="hm-front">
       <div className="hm-scene" aria-hidden="true"><i className="sky" /><i className="clouds" /><i className="hills" /><i className="trees" /></div>
       <div className="hm-title">
         <h1>{config.title}</h1>
         <p>{config.description}</p>
         <button type="button" aria-label="Ornament" onClick={knock}>❦</button>
       </div>
-    </div>
+    </div>}
 
     {shown.length > 1 && <nav className="hm-contents" aria-label="Contents">
       {shown.map(id => <a key={id} href={"#" + id}>{blockLabel(id)}</a>)}
@@ -138,7 +153,7 @@ export default function PaintedHome({ config, data }: { config: HomepageConfig; 
     </section>)}
 
     <nav className="hm-end" aria-label="More pages">
-      {[["/writing", "Writing"], ["/photographs", "Gallery"], ["/work", "Projects"], ["/about", "About"]].map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
+      {[["/writing", "Writing"], ["/photographs", "Gallery"], ["/work", "Projects"], ["/shared", "Shared"], ["/about", "About"]].map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
     </nav>
     <div className="hm-land" aria-hidden="true" />
   </div>;

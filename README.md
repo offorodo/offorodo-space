@@ -30,6 +30,8 @@ Scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 - Notes can be pinned to the top, and an unfinished new note is kept as a draft (both stored in this browser; signing out clears the draft). Closing an edit with unsaved changes asks first.
 - The homepage opens on a layered painting (`public/art`, day and night; replace a file to change a layer, or regenerate with `scripts/paint-art.py`), sets each section as a chapter, and marks reading progress with a ribbon.
 - The Writing page lists the published posts and notes.
+- Paper cut theme (Themes, then Select): a cut-paper landscape drawn in code, light and dark, and its palette carries to the other public pages. Needs the API that accepts the `paper` layout.
+- Admin, Publish: make notes, links, projects, collections and files (pictures, audio, video, documents) public or private from one list. The Shared page (`/shared`) shows everything public.
 
 Needs the matching `offorodo-space-api` branch (including migration 0008).
 
