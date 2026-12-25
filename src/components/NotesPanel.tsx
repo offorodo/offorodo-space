@@ -25,6 +25,29 @@ export function NotesPanel() {
   const [openId, setOpenId] = useState("");
   const [adding, setAdding] = useState(false);
   const home = useHomepageNotes(setError);
+  // Pins and the unsaved new note stay in this browser; the API has no field for them.
+  const [pins, setPins] = useState<string[]>([]);
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    try {
+      setPins(JSON.parse(localStorage.getItem("notes:pins") ?? "[]") as string[]);
+      const draft = JSON.parse(localStorage.getItem("notes:draft") ?? "null") as { title: string; content: string } | null;
+      if (draft) { setTitle(draft.title); setContent(draft.content); }
+    } catch { /* storage blocked */ }
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      if (title || content) localStorage.setItem("notes:draft", JSON.stringify({ title, content }));
+      else localStorage.removeItem("notes:draft");
+    } catch { /* storage blocked */ }
+  }, [restored, title, content]);
+  function togglePin(id: string) {
+    const next = pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id];
+    setPins(next);
+    try { localStorage.setItem("notes:pins", JSON.stringify(next)); } catch { /* storage blocked */ }
+  }
 
   useEffect(() => {
     getApi().getVaults().then((items) => {
@@ -44,6 +67,16 @@ export function NotesPanel() {
 
   const open = notes.find((n) => n.id === openId);
   const [edit, setEdit] = useState<{ id: string; content: string } | null>(null);
+  const unsaved = edit !== null && edit.content !== notes.find((n) => n.id === edit.id)?.content;
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+  function closeEdit() {
+    if (!unsaved || window.confirm("Discard your unsaved changes?")) setEdit(null);
+  }
   async function saveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!edit) return;
@@ -128,7 +161,7 @@ export function NotesPanel() {
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>
       <ul className="notes">
-        {notes.filter(x => matches(query, x.name, x.content)).map(note => <li className="note-card" key={note.id}>
+        {notes.filter(x => matches(query, x.name, x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li className="note-card" key={note.id}>
           <button type="button" className="note-main" onClick={() => setOpenId(note.id)}>
             <strong>{note.name.replace(/\.md$/i, "")}</strong>
             <span className="note-text">{excerpt(note.content) || "Empty note"}</span>
@@ -136,6 +169,7 @@ export function NotesPanel() {
           <div className="note-foot">
             <small className="muted">{new Date(note.updated_at).toLocaleDateString()}{home.has(note.id) && " · On homepage"}</small>
             <span className="note-actions">
+              <IconButton icon="pin" label={pins.includes(note.id) ? "Unpin" : "Pin to top"} aria-pressed={pins.includes(note.id)} onClick={() => togglePin(note.id)} />
               <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />
               <CopyButton text={note.content} label="Copy text" icon="copy" />
               <IconButton icon="edit" label="Edit" onClick={() => setEdit({ id: note.id, content: note.content })} />
@@ -155,7 +189,7 @@ export function NotesPanel() {
         </div>
       </Modal>}
       {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={() => setAdding(true)} />}
-      {edit && <Modal title="Edit note" onClose={() => setEdit(null)}>
+      {edit && <Modal title="Edit note" onClose={closeEdit}>
         <form onSubmit={saveEdit}>{error && <Notice>{error}</Notice>}
           <textarea className="input" aria-label="Content" rows={12} autoFocus value={edit.content} onChange={(e) => setEdit({ ...edit, content: e.target.value })} />
           <div className="dialog-actions"><Button primary type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</Button></div>

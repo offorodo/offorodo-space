@@ -20,6 +20,7 @@ const PATHS = {
   right: "M5 12h14M13 6l6 6-6 6",
   home: "M3 11l9-7 9 7M5 10v10h14V10M12 13v5M9.5 15.5h5",
   homeOff: "M3 11l9-7 9 7M5 10v10h14V10M9.5 15.5h5",
+  pin: "M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
 };
 export type IconName = keyof typeof PATHS;
