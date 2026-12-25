@@ -136,7 +136,7 @@ export function HomepagePanel() {
           </div>;})}
         </>}
         {tab==="layout" && <>
-          <p className="muted">Switch blocks on or off and set their order. A block with nothing in it stays off the page. Links, Projects and Collections also need their own switch on.</p>
+          <p className="muted">Switch blocks on or off and set their order. A block with nothing in it stays off the page. Links, Projects and Collections also need their own switch on. Photos and Files fill up from your Library.</p>
           {order.map((id,at)=><div className="line" key={id}>
             <input type="checkbox" className="switch" aria-label={"Show " + blockLabel(id)} checked={!off.includes(id)} onChange={()=>setConfig(c=>({...c,hidden_blocks:off.includes(id)?off.filter(x=>x!==id):[...off,id]}))}/>
             <span>{blockLabel(id)}</span>
@@ -172,7 +172,7 @@ export function HomepagePanel() {
         <h2>{config.title}</h2><p>{config.description}</p>
         {order.filter(id=>!off.includes(id)).map(id=>{
           const lib = id==="links"?"bookmark":id==="projects"?"project":id==="collections"?"collection":null;
-          const titles = lib ? (config[flag(lib)] ? selected(lib).flatMap(x=>lists[lib].filter(i=>i.id===x&&i.visibility==="public").map(i=>i.title)) : [])
+          const titles = id==="photos"||id==="files" ? ["Published from your Library"] : lib ? (config[flag(lib)] ? selected(lib).flatMap(x=>lists[lib].filter(i=>i.id===x&&i.visibility==="public").map(i=>i.title)) : [])
             : id==="elsewhere" ? own.map(l=>l.title) : sections.filter(x=>!x.hidden&&kindOf(x.id)===(id==="notes"?"note":"post")).map(x=>x.heading);
           return titles.length ? <div key={id}><h3>{blockLabel(id)}</h3>{titles.map((t,i)=><p key={i}>{t}</p>)}</div> : null;
         })}

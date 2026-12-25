@@ -14,7 +14,7 @@ export function splitBody(body: string) {
   return { image: m?.[1] ?? "", text: m ? body.slice(m[0].length) : body };
 }
 export const joinBody = (image: string, text: string) => image ? `![](${image.replace(/\s/g, "").replace(/\)/g, "%29")})\n${text}` : text;
-export const BLOCKS = [["posts","Posts"],["links","Links"],["projects","Projects"],["collections","Collections"],["elsewhere","Elsewhere"],["notes","Notes"]] as const;
+export const BLOCKS = [["posts","Posts"],["links","Links"],["projects","Projects"],["collections","Collections"],["elsewhere","Elsewhere"],["notes","Notes"],["photos","Photos"],["files","Files"]] as const;
 export type BlockId = (typeof BLOCKS)[number][0];
 /** The saved order, with any block it does not mention added at the end. */
 export function blockOrder(saved: string[] = []): BlockId[] {

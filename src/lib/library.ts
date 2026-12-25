@@ -1,4 +1,7 @@
-export type LibraryFile = { id: string; pathname: string; name: string; mime: string; size: number; description: string; favorite: number; published: number; deleted_at: string | null };
+export type LibraryFile = { id: string; pathname: string; name: string; mime: string; size: number; description: string; favorite: number; published: number; deleted_at: string | null; section?: "auto" | "photos" | "files"; show_from?: string | null };
+export const isPicture = (mime: string) => /^image\/(png|jpeg|gif|webp|avif)$/.test(mime);
+/** The homepage section a published file appears in. */
+export const placeOf = (f: Pick<LibraryFile, "mime" | "section">) => f.section === "photos" && isPicture(f.mime) ? "photos" : f.section === "files" ? "files" : isPicture(f.mime) ? "photos" : "files";
 export const category = (mime: string) => mime.startsWith("image/") ? "Photos" : mime.startsWith("audio/") ? "Audio" : mime.startsWith("video/") ? "Videos" : mime === "application/pdf" || mime.startsWith("text/") ? "Documents" : "Other";
 /** Types safe to render on our own origin. SVG and HTML can run scripts, so they download. */
 export const inline = (mime: string) => /^(image\/(png|jpeg|gif|webp|avif)|audio\/|video\/|application\/pdf$|text\/(plain|markdown)$)/.test(mime);

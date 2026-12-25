@@ -7,6 +7,8 @@ import { EB_Garamond } from "next/font/google";
 import "./home.css";
 import { Shot } from "@/components/Shot";
 import { getApi } from "@/lib/api";
+import { Photos, Files } from "../Published";
+import { placeOf, type LibraryFile } from "@/lib/library";
 import { DEFAULT_SECTIONS, kindOf, splitBody, blockOrder, blockLabel, type BlockId } from "@/lib/sections";
 import type { HomepageConfig, Bookmark, Section, Project, Collection } from "@/lib/api/types";
 
@@ -79,7 +81,7 @@ const Shelf = ({ items }: { items: Collection[] }) => <ul className="hm-shelf">
   {items.map(c => <li key={c.id}><strong>{c.title}</strong>{c.description && <span>{c.description}</span>}</li>)}
 </ul>;
 
-export default function PaintedHome({ config, data }: { config: HomepageConfig; data: { links: Bookmark[]; projects: Project[]; collections: Collection[] } }) {
+export default function PaintedHome({ config, data }: { config: HomepageConfig; data: { links: Bookmark[]; projects: Project[]; collections: Collection[]; files: LibraryFile[] } }) {
   const router = useRouter();
   const taps = useRef<number[]>([]);
   // Five taps on the ornament within four seconds opens the admin, or sign in if there is no session.
@@ -99,6 +101,8 @@ export default function PaintedHome({ config, data }: { config: HomepageConfig; 
   const projects = config.show_projects ? pick(data.projects, config.selected_project_ids) : [];
   const collections = config.show_collections ? pick(data.collections, config.selected_collection_ids) : [];
   const own = config.links ?? [];
+  const photos = data.files.filter(f => placeOf(f) === "photos");
+  const files = data.files.filter(f => placeOf(f) === "files");
 
   const content: Record<BlockId, React.ReactNode> = {
     posts: posts.length ? <Posts items={posts} /> : null,
@@ -107,6 +111,8 @@ export default function PaintedHome({ config, data }: { config: HomepageConfig; 
     projects: projects.length ? <Spreads items={projects.map(p => ({ id: p.id, title: p.title, url: p.url || undefined, note: p.description }))} /> : null,
     collections: collections.length ? <Shelf items={collections} /> : null,
     notes: notes.length ? <Notes items={notes} /> : null,
+    photos: photos.length ? <Photos files={photos} /> : null,
+    files: files.length ? <Files files={files} /> : null,
   };
   const shown = blockOrder(config.order).filter(id => !config.hidden_blocks?.includes(id) && content[id]);
 

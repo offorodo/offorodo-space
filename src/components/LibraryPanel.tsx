@@ -2,16 +2,21 @@
 import { uploadPresigned } from "@vercel/blob/client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Card, Head, Modal, Search, ErrorNote } from "./library";
+import { Card, Head, Modal, Search, ErrorNote, CopyButton } from "./library";
 import { Button, Empty, Field, Skeleton } from "./ui";
 import { IconButton, More } from "./icons";
 import { toast } from "./toast";
 import { excerpt } from "@/lib/format";
 import { getApi } from "@/lib/api";
-import { category, warning, type LibraryFile } from "@/lib/library";
+import { category, isPicture, placeOf, warning, type LibraryFile } from "@/lib/library";
 
 const size = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
 const isNote = (name: string) => /\.(txt|md)$/i.test(name);
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const scheduled = (f: LibraryFile) => !!f.show_from && Date.parse(f.show_from) > Date.now();
+/** A date in the form a datetime-local input expects. */
+const local = (iso: string) => new Date(Date.parse(iso) - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+const whereIs = (f: LibraryFile) => !f.published ? "Private" : !("section" in f) ? "On homepage" : scheduled(f) ? `Shows ${when(f.show_from!)}` : `In ${placeOf(f) === "photos" ? "Photos" : "Files"}`;
 const TABS = ["All", "Photos", "Documents", "Notes", "Audio", "Videos", "Other"];
 async function addNote(name: string, content: string) {
   const api = getApi();
@@ -36,6 +41,9 @@ export function LibraryPanel() {
   const [favorites, setFavorites] = useState(false);
   const [picked, setPicked] = useState<string[] | null>(null);
   const [notes, setNotes] = useState<{ id: string; name: string; content: string }[] | null>(null);
+  const [placing, setPlacing] = useState<{ file: LibraryFile; section: string; from: string } | null>(null);
+  const [off, setOff] = useState<string[]>([]);
+  useEffect(() => { getApi().getHomepageConfig().then((c) => setOff(c.hidden_blocks ?? [])).catch(() => {}); }, []);
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (tab !== "Notes") return;
@@ -43,11 +51,12 @@ export function LibraryPanel() {
       .catch(() => { setNotes([]); setError("Could not load notes."); });
   }, [tab]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (withUsage = true) => {
     const res = await fetch("/api/v1/library", { cache: "no-store" });
     if (!res.ok) { setLoading(false); return setError("Could not load the Library. Sign in and try again."); }
     setFiles((await res.json()).data);
     setLoading(false);
+    if (!withUsage) return;
     const u = await fetch("/blob/upload", { cache: "no-store" });
     setUsage(u.ok ? await u.json() : null);
   }, []);
@@ -55,11 +64,12 @@ export function LibraryPanel() {
   useEffect(() => { try { setView(localStorage.getItem("view:LibraryPanel") ?? "tiles"); } catch { /* storage blocked */ } }, []);
   const choose = (next: string) => { setView(next); try { localStorage.setItem("view:LibraryPanel", next); } catch { /* storage blocked */ } };
 
-  const send = async (url: string, method: string, body?: object) => {
+  const send = async (url: string, method: string, body?: object, reload = true) => {
     const res = await fetch(url, { method, headers: { "X-CSRF-Token": await csrf() }, body: body && JSON.stringify(body) });
     setStatus("");
     setError(res.ok ? "" : "That change failed.");
-    await load();
+    // Only uploads and permanent deletes change how much is stored.
+    if (reload) await load(method === "POST" || url.startsWith("/blob/"));
     return res.ok;
   };
   const add = async (list: FileList) => {
@@ -111,9 +121,25 @@ export function LibraryPanel() {
     const { id, name, description } = editing;
     if (await send(`/api/v1/library/${id}`, "PATCH", { name: name.trim(), description })) { setEditing(null); toast("Saved"); }
   };
+  const place = (f: LibraryFile) => setPlacing({ file: f, section: f.section ?? "auto", from: scheduled(f) ? local(f.show_from!) : "" });
+  const publish = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!placing) return;
+    const { file, section, from } = placing;
+    if (await send(`/api/v1/library/${file.id}`, "PATCH", { published: true, section, show_from: from ? new Date(from).toISOString() : null })) {
+      setPlacing(null);
+      toast(from && Date.parse(from) > Date.now() ? "Scheduled for your homepage" : `Added to ${placeOf({ mime: file.mime, section: section as LibraryFile["section"] }) === "photos" ? "Photos" : "Files"} on your homepage`);
+    }
+  };
+  const unpublish = async (f: LibraryFile) => {
+    if (await send(`/api/v1/library/${f.id}`, "PATCH", { published: false })) { setPlacing(null); toast("Removed from your homepage"); }
+  };
   const step = (by: number) => { const i = visible.findIndex((f) => f.id === open?.id); if (i >= 0) setOpen(visible[(i + by + visible.length) % visible.length]); };
   const bulk = async (method: string, body?: object) => {
-    for (const id of picked ?? []) await send(`/api/v1/library/${id}`, method, body);
+    let failed = 0;
+    for (const id of picked ?? []) if (!await send(`/api/v1/library/${id}`, method, body, false)) failed++;
+    await load(false);
+    if (failed) setError(`${failed} of ${picked?.length} changes failed.`);
     setPicked(null);
   };
 
@@ -146,6 +172,7 @@ export function LibraryPanel() {
           {!!picked?.length && <div className="inline-actions">
             <span className="muted">{picked.length} selected</span>
             <Button onClick={() => void bulk("PATCH", { favorite: true })}>Favorite</Button>
+            <Button onClick={() => void bulk("PATCH", { published: true, show_from: null })}>Add to homepage</Button>
             <Button onClick={() => void bulk("PATCH", { published: false })}>Remove from homepage</Button>
             <Button className="trash-clear" onClick={() => { if (window.confirm(`Move ${picked.length} files to the trash?`)) void bulk("DELETE"); }}>Move to trash</Button>
           </div>}
@@ -153,9 +180,9 @@ export function LibraryPanel() {
       </>}
       <ul className={`tiles ${view}`}>{visible.map((f) => {
         const url = `/blob/files/${f.id}`, path = `/api/v1/library/${f.id}`;
-        const picture = /^image\/(png|jpeg|gif|webp|avif)$/.test(f.mime) && !f.deleted_at;
+        const picture = isPicture(f.mime) && !f.deleted_at;
         return <Card key={f.id} selected={picked?.includes(f.id)} url={picture ? url : null} image={picture ? url : null} title={f.name}
-          sub={[picked?.includes(f.id) && "✓ Selected", !!f.favorite && "★", f.published ? "On homepage" : "Private", size(f.size)].filter(Boolean).join(" · ")}
+          sub={[picked?.includes(f.id) && "✓ Selected", !!f.favorite && "★", whereIs(f), size(f.size)].filter(Boolean).join(" · ")}
           onOpen={() => { if (f.deleted_at) return; if (picked) setPicked(picked.includes(f.id) ? picked.filter((i) => i !== f.id) : [...picked, f.id]); else setOpen(f); }}>
           {f.deleted_at ? <>
             <IconButton icon="refresh" label="Restore" onClick={() => void send(path, "PATCH", { restore: true })} />
@@ -163,7 +190,8 @@ export function LibraryPanel() {
           </> : <>
             <IconButton icon="edit" label="Edit" onClick={() => setEditing({ id: f.id, name: f.name, description: f.description })} />
             <IconButton icon="download" label="Download" onClick={() => window.location.assign(`${url}?download`)} />
-            <IconButton icon={f.published ? "homeOff" : "home"} label={f.published ? "Remove from homepage" : "Add to homepage"} aria-pressed={!!f.published} onClick={() => void send(path, "PATCH", { published: !f.published })} />
+            <IconButton icon="home" label={f.published ? "Homepage settings" : "Add to homepage"} aria-pressed={!!f.published} onClick={() => place(f)} />
+            {!!f.published && !scheduled(f) && <CopyButton text={`${window.location.origin}${url}`} label="Copy public link" icon="link" />}
             <More>
               <button type="button" onClick={() => void send(path, "PATCH", { favorite: !f.favorite })}>{f.favorite ? "Unfavorite" : "Favorite"}</button>
               {isNote(f.name) && <button type="button" onClick={() => void move(f)}>Move to Notes</button>}
@@ -191,6 +219,25 @@ export function LibraryPanel() {
         <a className="btn primary" href={`/blob/files/${open.id}?download`}>Download</a>
       </div>
     </Modal>}
+    {placing && <Modal title="Show on homepage" onClose={() => setPlacing(null)}>
+      <form onSubmit={publish}>
+        <p className="muted after">{placing.file.name}. Anyone can see and download it once it shows.</p>
+        {"section" in placing.file ? <>
+          <label className="field"><span>Section</span><select className="input" value={placing.section} onChange={(e) => setPlacing({ ...placing, section: e.target.value })}>
+            <option value="auto">Automatic ({isPicture(placing.file.mime) ? "Photos" : "Files"})</option>
+            {isPicture(placing.file.mime) && <option value="photos">Photos</option>}
+            <option value="files">Files</option>
+          </select></label>
+          <Field id="show-from" label="Show from (leave empty for now)" type="datetime-local" value={placing.from} onChange={(e) => setPlacing({ ...placing, from: e.target.value })} />
+        </> : <p className="muted">Choosing a section and date needs the updated API.</p>}
+        {off.includes(placeOf({ mime: placing.file.mime, section: placing.section as LibraryFile["section"] })) && <p className="notice">This section is switched off. Turn it on in <Link href="/admin?tab=homepage">Admin, Homepage, Layout</Link>.</p>}
+        <p className="muted">Change the order of sections in <Link href="/admin?tab=homepage">Admin, Homepage, Layout</Link>.</p>
+        <div className="dialog-actions">
+          {!!placing.file.published && <Button onClick={() => void unpublish(placing.file)}>Remove from homepage</Button>}
+          <Button primary type="submit">{placing.file.published ? "Save" : "Add to homepage"}</Button>
+        </div>
+      </form>
+    </Modal>}
     {editing && <Modal title="Edit file" onClose={() => setEditing(null)}>
       <form onSubmit={save}>
         <Field id="file-name" label="Name" value={editing.name} required autoFocus onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
@@ -201,7 +248,7 @@ export function LibraryPanel() {
   </section>;
 }
 
-export function Preview({ url, mime, name }: { url: string; mime: string; name: string }) {
+function Preview({ url, mime, name }: { url: string; mime: string; name: string }) {
   const style = { display: "block", maxWidth: "100%", maxHeight: 320 };
   if (/^image\/(png|jpeg|gif|webp|avif)$/.test(mime)) return <a href={url} target="_blank"><img src={url} alt={name} loading="lazy" style={style} /></a>;
   if (mime.startsWith("audio/")) return <audio controls preload="none" src={url} style={{ display: "block" }} />;

@@ -4,6 +4,8 @@ const apiOrigin = process.env.API_ORIGIN?.replace(/\/$/, "");
 export default {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The gallery reads this folder when a page is requested, so ship it with the server.
+  outputFileTracingIncludes: { "/photographs": ["./public/photographs/**/*"] },
   async headers() {
     return [{ source: "/:path*", headers: [
       // The admin pages must never sit inside someone else's frame.
