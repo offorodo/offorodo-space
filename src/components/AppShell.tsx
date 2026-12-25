@@ -47,7 +47,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (error) return <main className="center"><Notice>{error}</Notice></main>;
   if (!session) return <main className="center" aria-busy="true"><div className="card"><Skeleton /></div></main>;
 
-  async function signOut() { await getApi().logout().catch(() => {}); router.replace("/login"); }
+  async function signOut() {
+    try { localStorage.removeItem("notes:draft"); } catch { /* storage blocked */ }
+    await getApi().logout().catch(() => {}); router.replace("/login");
+  }
 
   return (
     <div className="shell">
