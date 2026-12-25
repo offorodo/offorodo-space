@@ -2,6 +2,9 @@
 .j:has(.b){--paper:#faf7f0;--ink:#1d1b18;--soft:#6f685d;--rule:#d9d2c3;--wine:#7a2e2a;background-image:none}
 html[data-theme=dark] .j:has(.b){--paper:#171614;--ink:#e8e2d6;--soft:#a39c8f;--rule:#35322d;--wine:#cf8f86}
 .j:has(.b)>header{border-bottom:1px solid var(--rule)}
+.j:has(.b){--lift:#fff}
+html[data-theme=dark] .j:has(.b){--lift:#3a3732}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) .j:has(.b){--paper:#171614;--ink:#e8e2d6;--soft:#a39c8f;--rule:#35322d;--wine:#cf8f86;--lift:#3a3732}}
 .b{max-width:640px;margin-inline:auto;font:20px/1.75 var(--book,Georgia),serif}
 .j .b :is(h1,h2,h3){font-family:var(--book,Georgia),serif;font-weight:400;color:inherit;text-transform:none;letter-spacing:normal}
 .b-title{min-height:78svh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
@@ -48,13 +51,13 @@ html[data-theme=dark] .j:has(.b){--paper:#171614;--ink:#e8e2d6;--soft:#a39c8f;--
 .b-shot:is(:hover,:focus-visible) img{filter:none;transform:scale(1.03)}
 .b-shot span{display:grid;place-items:center;height:100%;font-style:italic;color:var(--soft)}
 .b-shelf{list-style:none;padding:0;margin:0}.b .b-shelf li{padding:24px 0;border-bottom:1px solid var(--rule)}.b-shelf li::before{content:none}
-.b-plate{height:clamp(180px,34vw,300px);overflow:hidden;color:var(--ink);--sun:color-mix(in srgb,var(--wine) 45%,var(--paper));--hill:color-mix(in srgb,var(--ink) 12%,var(--paper));--wood:color-mix(in srgb,var(--ink) 55%,var(--paper))}
+.b-plate{width:min(100%,520px);aspect-ratio:400/260;margin:8px auto 24px;overflow:hidden;color:var(--ink);--sun:color-mix(in srgb,#e0a03c 80%,var(--paper));--hill:color-mix(in srgb,#6f9a77 62%,var(--paper));--wood:color-mix(in srgb,#2f5d50 85%,var(--paper));-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent)}
 .b-plate svg{display:block;width:100%;height:100%}
 @supports (animation-timeline:view()){
 .b-plate svg{animation:drift linear both;animation-timeline:view()}
-.b section>h2{animation:set linear both;animation-timeline:view();animation-range:entry 0% cover 30%}
+.b section>h2{animation:set linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
 .b-title>*{translate:0}
 .b-title{animation:leave linear both;animation-timeline:view();animation-range:exit 0% exit 90%}}
-@keyframes drift{from{transform:translateY(-24px) scale(1.18)}to{transform:translateY(24px) scale(1.18)}}
+@keyframes drift{from{transform:translateY(-8px) scale(1.06)}to{transform:translateY(8px) scale(1.06)}}
 @keyframes set{from{opacity:0;letter-spacing:.2em}}
 @keyframes leave{to{opacity:0;transform:translateY(-40px)}}

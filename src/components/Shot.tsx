@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** WordPress's free screenshot service. It only receives the address, and can only see what a signed-out visitor sees. */
 const screenshot = (url: string) => `https://s0.wp.com/mshots/v1/${encodeURIComponent(url)}?w=1280&h=720`;
@@ -8,6 +8,9 @@ function Screenshot({ url, fallback }: { url: string; fallback: React.ReactNode 
   const [attempt, setAttempt] = useState(0);
   const [waiting, setWaiting] = useState(false);
   const [broken, setBroken] = useState(false);
+  const img = useRef<HTMLImageElement>(null);
+  // A server-rendered image can fail before React is listening for the error.
+  useEffect(() => { if (img.current?.complete && !img.current.naturalWidth) setBroken(true); }, []);
   useEffect(() => {
     if (!waiting || attempt >= 10) return;
     const timer = setTimeout(() => { setWaiting(false); setAttempt((n) => n + 1); }, 3000 + attempt * 1500);
@@ -17,7 +20,7 @@ function Screenshot({ url, fallback }: { url: string; fallback: React.ReactNode 
   // A new screenshot takes a few seconds; until then the service sends a small 400x300 placeholder.
   return <>
     {waiting && fallback}
-    <img src={`${screenshot(url)}${attempt ? `&retry=${attempt}` : ""}`} alt="" referrerPolicy="no-referrer" style={waiting ? { display: "none" } : undefined}
+    <img ref={img} src={`${screenshot(url)}${attempt ? `&retry=${attempt}` : ""}`} alt="" referrerPolicy="no-referrer" style={waiting ? { display: "none" } : undefined}
       onLoad={(e) => { if (e.currentTarget.naturalWidth === 400 && e.currentTarget.naturalHeight === 300) setWaiting(true); }}
       onError={() => setBroken(true)} />
   </>;

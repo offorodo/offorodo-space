@@ -30,8 +30,7 @@
 .b-rail>.b-slot:first-child{margin-inline-start:auto}.b-rail>.b-slot:last-child{margin-inline-end:auto}
 
 /* Cards */
-.j .b .b-card{gap:8px;padding:0 0 20px;border:0;border-radius:18px;overflow:hidden;background:color-mix(in srgb,#fff 65%,var(--paper));box-shadow:0 1px 2px #0000000f,0 10px 24px -18px #00000066}
-html[data-theme=dark] .j .b .b-card{background:color-mix(in srgb,#fff 5%,var(--paper))}
+.j .b .b-card{gap:8px;padding:0 0 20px;border:0;border-radius:18px;overflow:hidden;background:color-mix(in srgb,var(--lift) 65%,var(--paper));box-shadow:0 1px 2px #0000000f,0 10px 24px -18px #00000066}
 .j .b .b-card:is(:hover,:focus-within){box-shadow:0 26px 40px -24px #00000080}
 .b .b-card-shot{aspect-ratio:16/10;margin:0 0 8px}
 .b .b-card-shot img{filter:none}
@@ -53,3 +52,4 @@ html[data-theme=dark] .j .b .b-card{background:color-mix(in srgb,#fff 5%,var(--p
 .b-sticky p{white-space:pre-line}
 .b .b-sticky summary{color:inherit;text-decoration:underline}
 .b-sticky img{width:52px;height:52px;margin-top:auto;border-radius:50%;object-fit:cover}
+.b .b-card-shot i.b-letter{font-size:72px;color:var(--wine)}

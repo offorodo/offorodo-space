@@ -17,7 +17,7 @@ function publicHost(url = "") {
 function Card({ item }: { item: CardItem }) {
   const host = publicHost(item.url);
   const image = item.image?.startsWith("https://") ? item.image : "";
-  const letter = <i>{item.text ? item.text.slice(0, 140) : item.title.slice(0, 1)}</i>;
+  const letter = <i className={item.text ? undefined : "b-letter"}>{item.text ? item.text.slice(0, 140) : item.title.slice(0, 1)}</i>;
   const body = <>
     <span className="b-card-shot">{host ? <Shot url={item.url!} fallback={letter} /> : image ? <img src={image} alt="" loading="lazy" /> : letter}</span>
     <strong>{item.title}</strong>
