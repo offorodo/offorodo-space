@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import HomeClient from "./HomeClient";
+import PaintedHome from "./painted/PaintedHome";
 import type { Bookmark, Collection, HomepageConfig, Project } from "@/lib/api/types";
 import { DEFAULT_SECTIONS } from "@/lib/sections";
 import { publicRead } from "@/lib/publicRead";
@@ -27,12 +28,17 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [settings, links, projects, collections] = await Promise.all([
+  const [theme, settings, links, projects, collections] = await Promise.all([
+    publicRead<{ base: string; css: string } | null>("theme", null),
     publicRead<HomepageConfig | null>("homepage", null),
     publicRead<Bookmark[]>("bookmarks", []),
     publicRead<Project[]>("projects", []),
     publicRead<Collection[]>("collections", []),
   ]);
   const config = settings ? { ...fallback, ...settings } : fallback;
-  return <HomeClient config={config} data={{ links, projects, collections }} />;
+  const Layout = theme?.base === "painted" ? PaintedHome : HomeClient;
+  return <>
+    {theme?.css ? <style>{theme.css}</style> : null}
+    <Layout config={config} data={{ links, projects, collections }} />
+  </>;
 }
