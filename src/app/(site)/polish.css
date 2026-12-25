@@ -1,0 +1,48 @@
+/* One refinement layer for every public theme. Colour comes from the live theme (--wine, --ink)
+   or from the text colour itself, so light, dark and custom themes all follow. */
+.j{--hair:color-mix(in srgb,currentColor 14%,transparent);--wash:color-mix(in srgb,currentColor 4%,transparent);
+  --lift:0 18px 36px -26px color-mix(in srgb,#000 55%,transparent);--ease:cubic-bezier(.2,.7,.2,1)}
+.j ::selection{background:color-mix(in srgb,var(--wine) 26%,transparent)}
+
+/* Links draw their underline in from the left. */
+.j header nav a,.j .hm .hm-contents a,.j .hm .hm-end a,.j .b-end p a,.j .leaf>nav a{
+  text-decoration:none;background:linear-gradient(currentColor,currentColor) left bottom/0 1px no-repeat;padding-bottom:3px;transition:background-size .35s var(--ease),color .2s}
+.j header nav a:is(:hover,:focus-visible,[aria-current]),.j .hm .hm-contents a:is(:hover,:focus-visible),.j .hm .hm-end a:is(:hover,:focus-visible),
+.j .b-end p a:is(:hover,:focus-visible),.j .leaf>nav a:is(:hover,:focus-visible){text-decoration:none;background-size:100% 1px}
+.j header .mark{letter-spacing:.005em}
+.j header button{border-radius:999px;transition:background .25s,rotate .5s var(--ease)}
+.j header button:hover{background:var(--wash);rotate:180deg}
+
+/* Entries answer the pointer with a soft wash. */
+.j .hm .hm-ref{margin-inline:-16px;padding-inline:16px;border-radius:18px;transition:background .3s}
+.j .hm a.hm-ref:hover{background:var(--wash)}
+.hm-picture{outline:1px solid var(--hair);outline-offset:-1px}
+.j .hm .hm-chapter{scroll-margin-top:24px}
+
+/* Sound, video and documents sit on their own cards. */
+.j main ul.pub-files>li{margin:0 0 14px;padding:20px 22px;border:1px solid var(--hair);border-radius:18px;background:var(--wash);transition:translate .3s var(--ease),box-shadow .3s}
+.j main ul.pub-files>li:hover{translate:0 -2px;box-shadow:var(--lift)}
+.pub-files strong{font-size:1.05em}
+.pub-files audio{height:40px}
+.pub-photos img{outline:1px solid var(--hair);outline-offset:-1px;transition:translate .35s var(--ease),box-shadow .35s}
+.pub-photos figure:hover img{translate:0 -3px;box-shadow:var(--lift)}
+
+/* The smaller homepage sections. */
+.j :is(.x-latest,.x-glance) a{background:var(--wash);border-color:var(--hair)}
+.j :is(.x-latest,.x-glance) a:hover{box-shadow:var(--lift)}
+.j .x-latest small{text-transform:uppercase;letter-spacing:.09em;font-size:.68em}
+.j .x-tags li{background:var(--wash);border-color:var(--hair);transition:translate .25s var(--ease)}
+.j .x-tags li:hover{translate:0 -2px}
+.x-quote blockquote{position:relative;padding-left:26px;border-left:3px solid var(--wine)}
+.x-quote figcaption{padding-left:29px}
+
+/* Inner pages: Writing, Projects, Shared, About. */
+.j .leaf>h1::after{content:"";display:block;width:40px;height:3px;margin-top:22px;background:var(--wine)}
+.j .leaf article{border-top-color:var(--hair);transition:background .3s,padding .3s var(--ease),border-radius .3s}
+.j .leaf article:hover{padding-inline:18px;border-radius:14px;background:var(--wash)}
+.j .leaf p{line-height:1.75}
+.j .leaf>nav{gap:8px 26px;padding-bottom:18px;border-bottom:1px solid var(--hair)}
+
+.j footer{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+
+@media(hover:none){.j .leaf article:hover{padding-inline:0;background:none}}

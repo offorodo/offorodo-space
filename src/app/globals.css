@@ -29,3 +29,15 @@ h3{font-size:25px;line-height:1.2;margin:0}
 .open-mode-pill button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:5px 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
 .open-mode-pill button.active{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.10)}
 .open-mode-pill button .icon{width:14px;height:14px}
+
+/* Finishing touches shared by the public site and the dashboard. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;font-kerning:normal;scrollbar-color:color-mix(in srgb,currentColor 28%,transparent) transparent}
+body{text-rendering:optimizeLegibility;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{text-wrap:balance}
+p,li,figcaption,blockquote{text-wrap:pretty}
+::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+::placeholder{color:color-mix(in srgb,currentColor 45%,transparent)}
+input,textarea,select,progress{accent-color:var(--accent)}
+img,video{max-width:100%}
+button:not(:disabled):active{scale:.97}
+.stat strong,table,time{font-variant-numeric:tabular-nums}
