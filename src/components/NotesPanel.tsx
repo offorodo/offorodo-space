@@ -174,11 +174,11 @@ export function NotesPanel() {
           </button>
           <div className="note-foot">
             <small className="muted">{new Date(note.updated_at).toLocaleDateString()}{home.has(note.id) && " · On homepage"}</small>
-            <Button onClick={() => startEdit(note)}>Edit</Button>
             <span className="note-actions">
               <IconButton icon="pin" label={pins.includes(note.id) ? "Unpin" : "Pin to top"} aria-pressed={pins.includes(note.id)} onClick={() => togglePin(note.id)} />
               <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />
               <CopyButton text={note.content} label="Copy text" icon="copy" />
+              <IconButton icon="edit" label="Edit" onClick={() => startEdit(note)} />
               <IconButton icon="download" label="Export .md" onClick={() => download(note)} />
               <IconButton icon="trash" label="Delete" className="danger" onClick={() => void remove(note)} />
             </span>

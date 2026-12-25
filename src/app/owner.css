@@ -318,7 +318,7 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .shell .note-actions .danger:hover{color:var(--warn)}
 .note-body{margin-top:12px;overflow-wrap:anywhere}
 .note-body p,.note-body ul{margin:0 0 12px}
-@media(pointer:coarse){.shell .note-actions button{width:40px;height:40px}}
+@media(pointer:coarse){.shell .note-actions{gap:0}.shell .note-actions button{width:36px;height:40px}}
 /* Infrastructure Control Center */
 .nav a[href="/infrastructure"]{white-space:normal;line-height:1.3}
 .cc-warn{font-size:13px}
