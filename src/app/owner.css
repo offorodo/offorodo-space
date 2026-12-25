@@ -468,7 +468,6 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .cc-problems{margin-bottom:12px;color:var(--warn);font-size:13px}
 @media(pointer:coarse){.shell .tile .item-actions .more summary{width:40px;height:40px}}
 /* Overview polish: soft light, glass bars and gentle motion */
-.shell .main{background:radial-gradient(60% 340px at 85% 0,color-mix(in srgb,var(--accent) 9%,transparent),transparent),radial-gradient(45% 300px at 5% 0,color-mix(in srgb,var(--warn) 7%,transparent),transparent)}
 .dash>*{animation:rise .5s var(--ease) backwards}
 .dash>:nth-child(2){animation-delay:.05s}.dash>:nth-child(3){animation-delay:.1s}.dash>:nth-child(n+4){animation-delay:.15s}
 .dash .dot.ok{animation:ping 2.4s ease-out infinite}
@@ -494,9 +493,6 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
   .shell .side:has(.scrim){isolation:auto}
 }
 /* More motion across the dashboard */
-.shell .main::before{content:"";position:fixed;z-index:-1;pointer-events:none;width:42vw;height:42vw;right:-8vw;top:-12vw;border-radius:50%;background:var(--accent);filter:blur(110px);opacity:.1;animation:drift 16s ease-in-out infinite alternate}
-.shell .main{isolation:isolate}
-@keyframes drift{to{transform:translate(-24vw,22vh) scale(1.25)}}
 .nav a{animation:slide .45s var(--ease) backwards;transition:background .2s,color .2s,transform .25s var(--ease)}
 .nav a:nth-of-type(2){animation-delay:.04s}.nav a:nth-of-type(3){animation-delay:.08s}.nav a:nth-of-type(4){animation-delay:.12s}.nav a:nth-of-type(n+5){animation-delay:.16s}
 .nav a:hover{transform:translateX(4px)}
