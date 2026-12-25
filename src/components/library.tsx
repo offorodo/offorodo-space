@@ -3,6 +3,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getApi, type HomepageConfig } from "@/lib/api";
 import { Shot } from "./Shot";
 import { IconButton, type IconName } from "./icons";
+import { toast } from "./toast";
+import { DEFAULT_SECTIONS } from "@/lib/sections";
+import { addNote, removeNote, syncNote, noteSectionId, MAX_SECTIONS } from "@/lib/homeNotes";
+import type { Section } from "@/lib/api/types";
 
 export function Head({ title, onAdd }: { title: string; onAdd: () => void }) {
   return <div className="head"><h1>{title}</h1><button type="button" className="add" onClick={onAdd} aria-label={`Add to ${title}`}>+</button></div>;
@@ -62,9 +66,48 @@ export function useHomepage(kind: Kind, onError: (message: string) => void) {
       setConfig(await getApi().updateHomepageConfig({ ...live, ...change }));
       // keep a pending draft in step, so publishing it later does not undo this
       if (draft) await getApi().updateHomepageConfig({ ...draft, ...change, draft: true });
+      toast(next.includes(id) ? "Added to your homepage" : "Removed from your homepage");
     } catch { onError("Could not update the homepage."); }
   }
   return { has, toggle };
+}
+
+/** Publishes vault notes to the homepage and keeps them in step with edits and deletes. */
+export function useHomepageNotes(onError: (message: string) => void) {
+  const [config, setConfig] = useState<HomepageConfig | null>(null);
+  const [busy, setBusy] = useState(false);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  useEffect(() => { getApi().getHomepageConfig().then(setConfig).catch(() => {}); }, []);
+  const has = (noteId: string) => config?.sections?.some((s) => s.id === noteSectionId(noteId) && !s.hidden) ?? false;
+
+  // One change at a time, so a quick second click cannot overwrite the first.
+  function change(edit: (sections?: Section[]) => Section[], done: string, reveal = false) {
+    const run = queue.current.then(async () => {
+      setBusy(true);
+      try {
+        const current = await getApi().getHomepageConfig();
+        const { draft, ...live } = current;
+        const before = live.sections ?? DEFAULT_SECTIONS;
+        const sections = edit(before);
+        if (JSON.stringify(sections) === JSON.stringify(before)) return;
+        if (sections.length > MAX_SECTIONS) { onError(`Your homepage holds ${MAX_SECTIONS} posts and notes. Remove one first.`); return; }
+        const shown = (hidden?: string[]) => (reveal ? { hidden_blocks: (hidden ?? []).filter((x) => x !== "notes") } : {});
+        setConfig(await getApi().updateHomepageConfig({ ...live, sections, ...shown(live.hidden_blocks) }));
+        // keep a pending draft in step, so publishing it later does not undo this
+        if (draft) await getApi().updateHomepageConfig({ ...draft, sections: edit(draft.sections ?? before).slice(0, MAX_SECTIONS), ...shown(draft.hidden_blocks), draft: true });
+        toast(done);
+      } catch { onError("Could not update the homepage."); }
+      finally { setBusy(false); }
+    });
+    queue.current = run;
+    return run;
+  }
+  return {
+    has, busy,
+    publish: (note: { id: string; name: string; content: string }) => change((s) => addNote(s, note), "Published to your homepage", true),
+    unpublish: (noteId: string) => change((s) => removeNote(s, noteId), "Removed from your homepage"),
+    sync: (note: { id: string; name: string; content: string }) => change((s) => syncNote(s, note), "Homepage copy updated"),
+  };
 }
 
 export function Search({ value, onChange }: { value: string; onChange: (v: string) => void }) {

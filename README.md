@@ -26,6 +26,8 @@ Scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 - Admin page: homepage editor, status, a list of everything public or unlisted, link check, backup download and restore.
   The API returns at most 50 notes per vault, 200 projects, 300 bookmarks and 200 collections, so larger libraries back up only partly.
 - Homepage text sections (add, edit, hide, reorder, remove) with draft and publish.
+- Publish a note to the homepage, or remove it, from its card. Edits update the published copy (first 2000 characters, plain text) and deleting the note removes it. Bookmark and project cards have the same one-tap homepage button.
+- The Writing page lists the published posts and notes.
 
 Needs the matching `offorodo-space-api` branch (including migration 0008).
 
