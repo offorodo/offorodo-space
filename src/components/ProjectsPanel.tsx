@@ -15,6 +15,10 @@ import { toast } from "./toast";
 const empty: ProjectInput = { title: "", description: "", url: "", repository_url: "", preview_url: "", category: "Other", tags: [], visibility: "private" };
 const SUBSTACK_EMBED_PREFIX = "https://embed.offorodo.invalid/substack?code=";
 
+function isSavedSubstackEmbed(value: string) {
+  return value.startsWith(SUBSTACK_EMBED_PREFIX);
+}
+
 function encodeSubstackSnippet(value: string): string | null {
   if (typeof DOMParser === "undefined" || value.length > 20000) return null;
   const parsed = new DOMParser().parseFromString(value, "text/html");
