@@ -13,6 +13,7 @@ import { Button, Notice, Skeleton } from "./ui";
 
 const ICONS: Record<string, string> = {
   "/dashboard": "M3 11 12 4l9 7M5 10v10h14V10",
+  "/library": "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
   "/notes": "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
   "/projects": "M3 6h6l2 2h10v11H3z",
   "/bookmarks": "M6 3h12v18l-6-4-6 4z",
