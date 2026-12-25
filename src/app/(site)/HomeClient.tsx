@@ -17,7 +17,7 @@ import type { HomepageConfig, Bookmark, Section, Project, Collection } from "@/l
 
 const book = EB_Garamond({ subsets: ["latin"], style: ["normal", "italic"], variable: "--book" });
 
-const roman = (n: number) => ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][n] ?? String(n + 1);
+const roman = (n: number) => ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI"][n] ?? String(n + 1);
 
 const entry = (s: Section) => { const { image, text } = splitBody(s.body); return { id: s.id, title: s.heading, image, text }; };
 
