@@ -1,0 +1,7 @@
+.pub-lib{max-width:960px;margin:3rem auto;padding:0 1.25rem}
+.pub-lib>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:20px;align-items:start}
+.pub-lib figure{margin:0;min-width:0}
+.pub-lib :is(img,video,audio){width:100%;border-radius:12px}
+.pub-lib figcaption{margin-top:6px;font-size:.85rem;overflow-wrap:anywhere;opacity:0;transition:opacity .2s}
+.pub-lib figure:is(:hover,:focus-within) figcaption{opacity:1}
+@media(hover:none){.pub-lib figcaption{opacity:1}}

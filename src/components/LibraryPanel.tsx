@@ -93,7 +93,7 @@ export function LibraryPanel() {
     {tab === "Notes" ? <ul>{notes.map((n) => <li key={n.id}><Link href="/notes">{n.name}</Link></li>)}{!notes.length && <li className="muted">No notes yet.</li>}</ul> : <>
       <input className="input" type="search" aria-label="Search files" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
       <button type="button" aria-pressed={trash} onClick={() => setTrash(!trash)}>{trash ? "Back to files" : "View trash"}</button>
-      <ul className="tiles grid">{visible.map((f) => {
+      <ul className="tiles lib">{visible.map((f) => {
         const url = `/blob/files/${f.id}`, path = `/api/v1/library/${f.id}`;
         const picture = /^image\/(png|jpeg|gif|webp|avif)$/.test(f.mime) && !f.deleted_at;
         return <Card key={f.id} url={picture ? url : null} image={picture ? url : null} title={f.name}
@@ -103,7 +103,7 @@ export function LibraryPanel() {
             <button type="button" className="danger" onClick={() => confirm("Delete forever?") && void send(`/blob/upload?id=${f.id}`, "DELETE")}>Delete forever</button>
           </> : <>
             <IconButton icon="download" label="Download" onClick={() => window.location.assign(`${url}?download`)} />
-            <IconButton icon={f.published ? "homeOff" : "home"} label={f.published ? "Remove from homepage" : "Show on homepage"} aria-pressed={!!f.published} onClick={() => void send(path, "PATCH", { published: !f.published })} />
+            <button type="button" className="pin" aria-pressed={!!f.published} title={f.published ? "Remove from homepage" : "Show on homepage"} onClick={() => void send(path, "PATCH", { published: !f.published })}>{f.published ? "✓ On homepage" : "+ Homepage"}</button>
             <More>
               <button type="button" onClick={() => void send(path, "PATCH", { favorite: !f.favorite })}>{f.favorite ? "Unfavorite" : "Favorite"}</button>
               <button type="button" onClick={() => { const name = prompt("Name", f.name); if (name) void send(path, "PATCH", { name }); }}>Rename</button>
