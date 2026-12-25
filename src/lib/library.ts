@@ -1,5 +1,5 @@
 export type LibraryFile = { id: string; pathname: string; name: string; mime: string; size: number; description: string; favorite: number; published: number; deleted_at: string | null };
-export const category = (mime: string) => mime.startsWith("image/") ? "Images" : mime.startsWith("audio/") ? "Audio" : mime.startsWith("video/") ? "Videos" : mime === "application/pdf" || mime.startsWith("text/") ? "Documents" : "Other";
+export const category = (mime: string) => mime.startsWith("image/") ? "Photos" : mime.startsWith("audio/") ? "Audio" : mime.startsWith("video/") ? "Videos" : mime === "application/pdf" || mime.startsWith("text/") ? "Documents" : "Other";
 /** Types safe to render on our own origin. SVG and HTML can run scripts, so they download. */
 export const inline = (mime: string) => /^(image\/(png|jpeg|gif|webp|avif)|audio\/|video\/|application\/pdf$|text\/(plain|markdown)$)/.test(mime);
 export const warning = (used: number, limit: number) => [100, 95, 85, 70].find((t) => (used / limit) * 100 >= t) ?? null;

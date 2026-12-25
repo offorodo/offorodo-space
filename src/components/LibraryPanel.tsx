@@ -1,10 +1,20 @@
 "use client";
 import { uploadPresigned } from "@vercel/blob/client";
-import { useCallback, useEffect, useState } from "react";
-import { Card } from "./library";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Card, Head, Modal } from "./library";
+import { IconButton, More } from "./icons";
+import { getApi } from "@/lib/api";
 import { category, warning, type LibraryFile } from "@/lib/library";
 
 const mb = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
+const isNote = (name: string) => /\.(txt|md)$/i.test(name);
+const TABS = ["All", "Photos", "Documents", "Notes", "Audio", "Videos", "Other"];
+async function addNote(name: string, content: string) {
+  const api = getApi();
+  const vault = (await api.getVaults())[0] ?? await api.createVault("Notes");
+  await api.createNote(vault.id, name.replace(/\.(txt|md)$/i, ""), content);
+}
 const csrf = async () => (await (await fetch("/api/v1/auth/session", { cache: "no-store" })).json()).data.csrf_token as string;
 
 export function LibraryPanel() {
@@ -13,6 +23,15 @@ export function LibraryPanel() {
   const [status, setStatus] = useState("");
   const [query, setQuery] = useState("");
   const [trash, setTrash] = useState(false);
+  const [tab, setTab] = useState("All");
+  const [open, setOpen] = useState<LibraryFile | null>(null);
+  const [notes, setNotes] = useState<{ id: string; name: string }[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (tab !== "Notes") return;
+    void (async () => { const api = getApi(); setNotes((await Promise.all((await api.getVaults()).map((v) => api.getNotes(v.id)))).flat()); })()
+      .catch(() => setStatus("Could not load notes."));
+  }, [tab]);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/v1/library", { cache: "no-store" });
@@ -30,6 +49,11 @@ export function LibraryPanel() {
   };
   const add = async (list: FileList) => {
     for (const f of Array.from(list)) {
+      if (isNote(f.name)) {
+        try { await addNote(f.name, await f.text()); setStatus(`${f.name} was added to Notes.`); }
+        catch { setStatus(`${f.name} could not be saved as a note.`); }
+        continue;
+      }
       try {
         const token = await csrf();
         const mime = f.type || (f.name.endsWith(".md") ? "text/markdown" : "application/octet-stream");
@@ -49,41 +73,55 @@ export function LibraryPanel() {
     .sort((a, b) => b.favorite - a.favorite);
   const level = usage?.limit ? warning(usage.used, usage.limit) : null;
 
-  return <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(e.dataTransfer.files); }}>
-    <h1>Library</h1>
-    <h2>Storage &amp; Usage</h2>
-    <p>{!usage ? "Storage usage is unavailable right now." : usage.limit
-      ? `${mb(usage.used)} of ${mb(usage.limit)} used (${Math.round((usage.used / usage.limit) * 100)}%), ${mb(Math.max(0, usage.limit - usage.used))} left.`
-      : `${mb(usage.used)} used. Allowance not configured.`} Data transfer is shown in the Vercel dashboard.</p>
-    {level && <p role="alert">Storage is at {level}% or more.</p>}
-    <p><label>Upload files (or drop them here) <input type="file" multiple onChange={(e) => e.target.files && void add(e.target.files)} /></label></p>
+  const move = async (f: LibraryFile) => {
+    try {
+      const res = await fetch(`/blob/files/${f.id}`);
+      if (!res.ok) throw new Error();
+      // Downloaded as bytes for .txt and .md alike, so read it as text here.
+      await addNote(f.name, await res.text());
+      await send(`/api/v1/library/${f.id}`, "DELETE");
+    } catch { setStatus(`${f.name} could not be moved to Notes.`); }
+  };
+  const visible = shown.filter((f) => tab === "All" || category(f.mime) === tab);
+
+  return <section onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(e.dataTransfer.files); }}>
+    <Head title="Library" onAdd={() => picker.current?.click()} />
+    <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) void add(e.target.files); }} />
+    <div className="segments tabs" role="group" aria-label="File type">{TABS.map((t) => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
+    <p className="muted">{!usage ? "Storage usage unavailable" : usage.limit ? `${mb(usage.used)} of ${mb(usage.limit)} used` : `${mb(usage.used)} used`}{level ? `. Storage is at ${level}% or more.` : ""}</p>
     <p role="status">{status}</p>
-    <input type="search" aria-label="Search files" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />{" "}
-    <button onClick={() => setTrash(!trash)}>{trash ? "Back to files" : "Trash"}</button>
-    {["Images", "Audio", "Videos", "Documents", "Other"].map((c) => {
-      const group = shown.filter((f) => category(f.mime) === c);
-      return group.length ? <section key={c}><h2>{c}</h2><ul className="tiles grid">{group.map((f) => {
+    {tab === "Notes" ? <ul>{notes.map((n) => <li key={n.id}><Link href="/notes">{n.name}</Link></li>)}{!notes.length && <li className="muted">No notes yet.</li>}</ul> : <>
+      <input className="input" type="search" aria-label="Search files" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <button type="button" aria-pressed={trash} onClick={() => setTrash(!trash)}>{trash ? "Back to files" : "View trash"}</button>
+      <ul className="tiles grid">{visible.map((f) => {
         const url = `/blob/files/${f.id}`, path = `/api/v1/library/${f.id}`;
         const picture = /^image\/(png|jpeg|gif|webp|avif)$/.test(f.mime) && !f.deleted_at;
         return <Card key={f.id} url={picture ? url : null} image={picture ? url : null} title={f.name}
-          sub={`${f.published ? "On homepage" : "Private"} · ${mb(f.size)}${f.description ? ` · ${f.description}` : ""}`}
-          onOpen={() => { if (!f.deleted_at) window.open(url, "_blank"); }}>
+          sub={`${f.published ? "On homepage" : "Private"} · ${mb(f.size)}`} onOpen={() => { if (!f.deleted_at) setOpen(f); }}>
           {f.deleted_at ? <>
             <button type="button" onClick={() => void send(path, "PATCH", { restore: true })}>Restore</button>
             <button type="button" className="danger" onClick={() => confirm("Delete forever?") && void send(`/blob/upload?id=${f.id}`, "DELETE")}>Delete forever</button>
           </> : <>
-            <label><input type="checkbox" checked={!!f.published} onChange={(e) => void send(path, "PATCH", { published: e.target.checked })} /> Show on homepage</label>
-            <button type="button" aria-label="Favorite" aria-pressed={!!f.favorite} onClick={() => void send(path, "PATCH", { favorite: !f.favorite })}>{f.favorite ? "★" : "☆"}</button>
-            <button type="button" onClick={() => { const name = prompt("Name", f.name); if (name) void send(path, "PATCH", { name }); }}>Rename</button>
-            <button type="button" onClick={() => { const d = prompt("Description", f.description); if (d !== null) void send(path, "PATCH", { description: d }); }}>Describe</button>
-            <a href={`${url}?download`}>Download</a>
-            <button type="button" onClick={() => void send(path, "DELETE")}>Trash</button>
+            <IconButton icon="download" label="Download" onClick={() => window.location.assign(`${url}?download`)} />
+            <IconButton icon={f.published ? "homeOff" : "home"} label={f.published ? "Remove from homepage" : "Show on homepage"} aria-pressed={!!f.published} onClick={() => void send(path, "PATCH", { published: !f.published })} />
+            <More>
+              <button type="button" onClick={() => void send(path, "PATCH", { favorite: !f.favorite })}>{f.favorite ? "Unfavorite" : "Favorite"}</button>
+              <button type="button" onClick={() => { const name = prompt("Name", f.name); if (name) void send(path, "PATCH", { name }); }}>Rename</button>
+              <button type="button" onClick={() => { const d = prompt("Description", f.description); if (d !== null) void send(path, "PATCH", { description: d }); }}>Edit description</button>
+              {isNote(f.name) && <button type="button" onClick={() => void move(f)}>Move to Notes</button>}
+              <button type="button" className="danger" onClick={() => void send(path, "DELETE")}>Delete</button>
+            </More>
           </>}
         </Card>;
-      })}</ul></section> : null;
-    })}
-    {!shown.length && <p className="muted">{trash ? "Trash is empty." : "No files yet. Uploaded files appear here."}</p>}
-  </div>;
+      })}</ul>
+      {!visible.length && <p className="muted">{trash ? "Trash is empty." : "Nothing here yet. Press + or drop files."}</p>}
+    </>}
+    {open && <Modal title={open.name} onClose={() => setOpen(null)}>
+      {open.description && <p className="muted">{open.description}</p>}
+      <Preview url={`/blob/files/${open.id}`} mime={open.mime} name={open.name} />
+      <a href={`/blob/files/${open.id}?download`}>Download</a>
+    </Modal>}
+  </section>;
 }
 
 export function Preview({ url, mime, name }: { url: string; mime: string; name: string }) {
