@@ -51,6 +51,16 @@ function substackDocument(source: string): string | null {
   <script async src="https://substack.com/embedjs/embed.js" charset="utf-8"><\/script></body></html>`;
 }
 
+function substackPostUrl(source: string): string {
+  if (typeof DOMParser === "undefined") return "https://substack.com";
+  const parsed = new DOMParser().parseFromString(source, "text/html");
+  const href = parsed.querySelector(".substack-post-embed a[href]")?.getAttribute("href") ?? "";
+  try {
+    const url = new URL(href);
+    return url.protocol === "https:" && ["substack.com", "www.substack.com"].includes(url.hostname) ? url.href : "https://substack.com";
+  } catch { return "https://substack.com"; }
+}
+
 function inspectUrl(value: string) {
   try {
     const parsed = new URL(value);
@@ -102,7 +112,7 @@ export function ProjectViewer({ project }: { project: Project }) {
         <strong title={title}>{title}</strong>
         <button type="button" className="btn" onClick={() => setReload((value) => value + 1)}>Reload</button>
         {target && <a className="btn" href={target.parsed.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${title} in a new full-page tab`}>Open full screen ↗</a>}
-        {embedSource && <a className="btn" href={(() => { try { const doc = new DOMParser().parseFromString(embedSource, "text/html"); return doc.querySelector(".substack-post-embed a[href]")?.getAttribute("href") ?? "https://substack.com"; } catch { return "https://substack.com"; } })()} target="_blank" rel="noopener noreferrer">Open on Substack ↗</a>}
+        {embedSource && <a className="btn" href={substackPostUrl(embedSource)} target="_blank" rel="noopener noreferrer">Open on Substack ↗</a>}
       </div>
       {embedSource ? (
         embedDocument ? <iframe key={reload} title={title} srcDoc={embedDocument} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin-when-cross-origin" /> :
