@@ -1,5 +1,5 @@
 "use client";
-import { upload } from "@vercel/blob/client";
+import { uploadPresigned } from "@vercel/blob/client";
 import { useCallback, useEffect, useState } from "react";
 import { Card } from "./library";
 import { category, warning, type LibraryFile } from "@/lib/library";
@@ -36,12 +36,12 @@ export function LibraryPanel() {
         // The Blob SDK retries rejected uploads from 0%, so stop as soon as progress falls back.
         const stop = new AbortController();
         let best = 0;
-        const blob = await upload(`library/${crypto.randomUUID()}/${f.name.replace(/[?#]|\.\./g, "_")}`, f, {
+        const blob = await uploadPresigned(`library/${crypto.randomUUID()}/${f.name.replace(/[?#]|\.\./g, "_")}`, f, {
           access: "private", handleUploadUrl: "/blob/upload", clientPayload: token, contentType: mime, multipart: f.size > 5e6, abortSignal: stop.signal,
           onUploadProgress: (p) => { if (p.percentage < best - 20) stop.abort(); best = Math.max(best, p.percentage); setStatus(`${f.name}: ${Math.round(p.percentage)}%`); },
         });
         await send("/api/v1/library", "POST", { pathname: blob.pathname, name: f.name, mime, size: f.size });
-      } catch { setStatus(`${f.name} was not uploaded. Check that the Blob store is private.`); return; }
+      } catch { setStatus(`${f.name} was not uploaded. Check that a private Blob store is connected, then redeploy.`); return; }
     }
   };
 

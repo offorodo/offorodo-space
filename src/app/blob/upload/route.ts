@@ -1,17 +1,18 @@
-import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
-import { list, del } from "@vercel/blob";
+import { handleUploadPresigned, type HandleUploadPresignedBody } from "@vercel/blob/client";
+import { issueSignedToken, list, del } from "@vercel/blob";
 import { api } from "@/lib/library";
 
 const session = async (r: Request) => { const res = await api(r, "auth/session", "GET"); return res.ok ? (await res.json()).data : null; };
 
 export async function POST(request: Request) {
   try {
-    return Response.json(await handleUpload({
-      request, body: (await request.json()) as HandleUploadBody,
-      onBeforeGenerateToken: async (pathname, csrf) => {
+    return Response.json(await handleUploadPresigned({
+      request, body: (await request.json()) as HandleUploadPresignedBody,
+      // Signs one upload path, using the Vercel project's own credentials.
+      getSignedToken: async (pathname, csrf) => {
         const user = await session(request);
         if (!user || csrf !== user.csrf_token || !pathname.startsWith("library/")) throw new Error("Not allowed");
-        return { addRandomSuffix: true };
+        return { token: await issueSignedToken({ pathname, operations: ["put"] }), urlOptions: { addRandomSuffix: true } };
       },
     }));
   } catch { return Response.json({ error: "Upload not allowed" }, { status: 400 }); }
