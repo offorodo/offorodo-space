@@ -66,15 +66,17 @@ export function ThemesPanel() {
   return <div style={{ display: "grid", gap: 16, maxWidth: 960 }}>
     <h1>Themes</h1>
     {error && <Notice>{error}</Notice>}
-    <p className="muted">Hover a card to look closer. Preview opens it full size without changing your live site.</p>
+    <p className="muted">Hover a theme and press Select. It saves straight away.</p>
     <div className="themes">
       {all.map((t) => <article className="theme-card" key={t.id} data-active={state.active === t.id}>
-        <Frame base={t.base} css={t.css} title={`${t.name} preview`} />
-        <div className="theme-foot">
-          <strong>{t.name || "Untitled"}</strong>
-          <button type="button" className="mini" onClick={() => setShown(t.id)}>Preview</button>
-          <button type="button" className="mini" disabled={saving || state.active === t.id} onClick={() => save({ ...state, active: t.id })}>{state.active === t.id ? "✓ Live" : "Use"}</button>
+        <div className="theme-shot">
+          <Frame base={t.base} css={t.css} title={`${t.name} preview`} />
+          <div className="theme-actions">
+            <button type="button" className="btn" disabled={saving || state.active === t.id} onClick={() => save({ ...state, active: t.id })}>{state.active === t.id ? "✓ Selected" : "Select"}</button>
+            <button type="button" className="btn" onClick={() => setShown(t.id)}>Full preview</button>
+          </div>
         </div>
+        <div className="theme-foot"><strong>{t.name || "Untitled"}</strong>{state.active === t.id && <span className="muted">✓ Live</span>}</div>
       </article>)}
     </div>
     {open && <section className="theme-big">

@@ -528,3 +528,9 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .theme-foot{position:relative;display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--surface)}
 .theme-foot strong{flex:1;min-width:0}
 .theme-big{overflow:hidden;border:1px solid var(--line);border-radius:18px}
+.theme-shot{position:relative;overflow:hidden}
+.theme-actions{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:color-mix(in srgb,#000 40%,transparent);opacity:0;transition:opacity .25s}
+.theme-card:is(:hover,:focus-within) .theme-actions{opacity:1}
+.shell .theme-actions .btn{background:var(--surface);color:var(--fg);border:0;cursor:pointer}
+/* Touch screens have no hover, so the buttons stay visible under the picture. */
+@media(hover:none){.theme-actions{position:static;flex-direction:row;padding:10px;opacity:1;background:none}}
