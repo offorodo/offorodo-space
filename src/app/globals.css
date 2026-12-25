@@ -23,3 +23,9 @@ h3{font-size:25px;line-height:1.2;margin:0}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+.open-mode-pill{display:inline-flex;align-items:center;gap:3px;width:max-content;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface-soft)}
+.open-mode-pill button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:5px 12px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.open-mode-pill button.active{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.10)}
+.open-mode-pill button .icon{width:14px;height:14px}
