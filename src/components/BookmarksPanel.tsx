@@ -75,8 +75,8 @@ export function BookmarksPanel() {
       {look.shown.map(item => <Card key={item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
         <IconButton icon="edit" label="Edit" onClick={() => edit(item)} />
         <CopyButton text={item.url} label="Copy link" icon="link" />
+        <IconButton icon={home.has(item.id) ? "homeOff" : "home"} label={home.has(item.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(item.id)} onClick={() => void publish(item)} />
         <More>
-          <button type="button" onClick={() => void publish(item)}>{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>
           <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>
         </More>
       </Card>)}

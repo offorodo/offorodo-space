@@ -70,3 +70,6 @@ html[data-theme=dark] .j{--paper:#1f1e1b;--sun:#8f7446;--hill:#4c4e40;--wood:#2b
 @media(max-width:900px){.card,.posts .card:only-child{grid-column:span 3}.posts .card:first-child{grid-column:1/-1;grid-row:auto}}
 @media(max-width:600px){.card,.posts .card:only-child{grid-column:1/-1}.grid{gap:48px}}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.card:hover .plate,.card:hover img{transform:none}}
+@media(max-width:480px){.j header nav{gap:4px 14px}}
+.leaf article h2{overflow-wrap:anywhere}
+.leaf article p{white-space:pre-line;overflow-wrap:anywhere}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import HomeClient from "./HomeClient";
 import type { Bookmark, Collection, HomepageConfig, Project } from "@/lib/api/types";
 import { DEFAULT_SECTIONS } from "@/lib/sections";
+import { publicRead } from "@/lib/publicRead";
 
 const SITE_URL = "https://offorodo-space.vercel.app";
 const fallback: HomepageConfig = {
@@ -24,22 +25,6 @@ export const metadata: Metadata = {
   description: "A personal space for projects, writing, links, notes, and things worth keeping.",
   alternates: { canonical: SITE_URL },
 };
-
-async function publicRead<T>(path: string, empty: T): Promise<T> {
-  const origin = process.env.API_ORIGIN?.replace(/\/$/, "");
-  if (!origin) return empty;
-  try {
-    const response = await fetch(`${origin}/api/v1/public/${path}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) return empty;
-    const payload = await response.json() as { data?: T };
-    return payload.data ?? empty;
-  } catch {
-    return empty;
-  }
-}
 
 export default async function Home() {
   const [settings, links, projects, collections] = await Promise.all([

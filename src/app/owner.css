@@ -309,9 +309,11 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .shell .note-main{display:flex;flex-direction:column;gap:8px;flex:1;min-height:150px;padding:18px 18px 8px;border:0;border-radius:18px 18px 0 0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .note-main strong{overflow-wrap:anywhere;font-size:16px;line-height:1.35}
 .note-text{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;color:var(--muted);font-size:13px}
-.note-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 8px 18px;border-top:1px solid var(--line)}
-.note-actions{display:flex;gap:2px}
+.note-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 8px 18px;border-top:1px solid var(--line)}
+.note-actions{display:flex;gap:2px;margin-left:auto}
 .shell .note-actions button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+.shell .note-actions button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+.shell .note-actions button:disabled{opacity:.4;cursor:default}
 .shell .note-actions button:hover{background:var(--soft);color:var(--fg)}
 .shell .note-actions .danger:hover{color:var(--warn)}
 .note-body{margin-top:12px;overflow-wrap:anywhere}
@@ -464,3 +466,4 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .cc-section{margin-top:24px}
 @media(pointer:coarse){.shell .cc-tool{width:44px;height:44px}}
 .cc-problems{margin-bottom:12px;color:var(--warn);font-size:13px}
+@media(pointer:coarse){.shell .tile .item-actions .more summary{width:40px;height:40px}}

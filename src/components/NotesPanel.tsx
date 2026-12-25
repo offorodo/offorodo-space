@@ -5,7 +5,8 @@ import { IconButton } from "./icons";
 import { excerpt } from "@/lib/format";
 import { getApi } from "@/lib/api";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
-import { Head, Modal, Search, matches, ErrorNote, CopyButton } from "./library";
+import { Head, Modal, Search, matches, ErrorNote, CopyButton, useHomepageNotes } from "./library";
+import { MAX_BODY, plainText } from "@/lib/homeNotes";
 
 type Vault = { id: string; name: string };
 type Note = { id: string; name: string; content: string; updated_at: string };
@@ -23,6 +24,7 @@ export function NotesPanel() {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState("");
   const [adding, setAdding] = useState(false);
+  const home = useHomepageNotes(setError);
 
   useEffect(() => {
     getApi().getVaults().then((items) => {
@@ -49,6 +51,8 @@ export function NotesPanel() {
     try {
       await getApi().updateNote(edit.id, edit.content);
       setNotes((old) => old.map((n) => n.id === edit.id ? { ...n, content: edit.content, updated_at: new Date().toISOString() } : n));
+      const saved = notes.find((n) => n.id === edit.id);
+      if (saved) void home.sync({ ...saved, content: edit.content });
       setEdit(null);
     } catch { setError("Could not save your changes."); }
     finally { setBusy(false); }
@@ -60,7 +64,16 @@ export function NotesPanel() {
       await getApi().deleteNote(note.id);
       setNotes((old) => old.filter((n) => n.id !== note.id));
       if (openId === note.id) setOpenId("");
+      void home.unpublish(note.id);
     } catch { setError("Could not delete this note."); }
+  }
+  async function togglePublish(note: Note) {
+    setError("");
+    if (home.has(note.id)) return home.unpublish(note.id);
+    const name = note.name.replace(/\.md$/i, "");
+    const cut = plainText(note.content).length > MAX_BODY ? ` Only the first ${MAX_BODY} characters will be shown.` : "";
+    if (!window.confirm(`Publish “${name}” to your public homepage? Anyone can read it.${cut}`)) return;
+    await home.publish(note);
   }
   function download(note: Note) {
     const url = URL.createObjectURL(new Blob([note.content], { type: "text/markdown" }));
@@ -121,8 +134,9 @@ export function NotesPanel() {
             <span className="note-text">{excerpt(note.content) || "Empty note"}</span>
           </button>
           <div className="note-foot">
-            <small className="muted">{new Date(note.updated_at).toLocaleDateString()}</small>
+            <small className="muted">{new Date(note.updated_at).toLocaleDateString()}{home.has(note.id) && " · On homepage"}</small>
             <span className="note-actions">
+              <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />
               <CopyButton text={note.content} label="Copy text" icon="copy" />
               <IconButton icon="edit" label="Edit" onClick={() => setEdit({ id: note.id, content: note.content })} />
               <IconButton icon="download" label="Export .md" onClick={() => download(note)} />
@@ -135,6 +149,7 @@ export function NotesPanel() {
       {open && <Modal title={open.name.replace(/\.md$/i, "")} onClose={() => setOpenId("")}>
         <div className="note-body"><Markdown source={open.content} /></div>
         <div className="dialog-actions">
+          <Button disabled={home.busy} onClick={() => void togglePublish(open)}>{home.has(open.id) ? "Remove from homepage" : "Publish to homepage"}</Button>
           <Button onClick={() => download(open)}>Export .md</Button>
           <Button primary onClick={() => { setEdit({ id: open.id, content: open.content }); setOpenId(""); }}>Edit</Button>
         </div>
