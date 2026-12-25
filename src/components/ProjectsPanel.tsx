@@ -14,6 +14,19 @@ import { toast } from "./toast";
 
 const empty: ProjectInput = { title: "", description: "", url: "", repository_url: "", preview_url: "", category: "Other", tags: [], visibility: "private" };
 const SUBSTACK_EMBED_PREFIX = "https://embed.offorodo.invalid/substack?code=";
+const OPEN_MODE_KEY = "offorodo:project-open-mode:";
+type ProjectOpenMode = "dashboard" | "new-tab";
+
+function projectOpenMode(id: string): ProjectOpenMode {
+  try { return localStorage.getItem(OPEN_MODE_KEY + id) === "new-tab" ? "new-tab" : "dashboard"; }
+  catch { return "dashboard"; }
+}
+
+function openProject(project: Project, mode = projectOpenMode(project.id), router?: ReturnType<typeof useRouter>) {
+  const path = `/projects?open=${encodeURIComponent(project.id)}`;
+  if (mode === "new-tab") window.open(path, "_blank", "noopener,noreferrer");
+  else router?.push(path);
+}
 
 function isSavedSubstackEmbed(value: string) {
   return value.startsWith(SUBSTACK_EMBED_PREFIX);
@@ -54,6 +67,7 @@ export function ProjectsPanel() {
   const [linkInput, setLinkInput] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [tagsText, setTagsText] = useState("");
+  const [openMode, setOpenMode] = useState<ProjectOpenMode>("dashboard");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -88,6 +102,7 @@ export function ProjectsPanel() {
     setEditing(project.id);
     setDraft({ title: project.title, description: project.description, url: project.url, repository_url: project.repository_url ?? "", preview_url: project.preview_url ?? "", category: project.category, visibility: project.visibility, sort_order: project.sort_order, tags: JSON.parse(project.tags_json || "[]") as string[] });
     setLinkInput(decodeSavedSnippet(project.url));
+    setOpenMode(projectOpenMode(project.id));
     setTagsText((JSON.parse(project.tags_json || "[]") as string[]).join(", "));
     setError("");
   }
@@ -172,12 +187,12 @@ export function ProjectsPanel() {
     {look.toolbar}
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`tiles ${look.view}`}>
-      {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || (isSavedSubstackEmbed(project.url) ? "Substack embed" : new URL(project.url).hostname)}`} image={project.preview_url} onOpen={() => router.push(`/projects?open=${encodeURIComponent(project.id)}`)}>
+      {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || (isSavedSubstackEmbed(project.url) ? "Substack embed" : new URL(project.url).hostname)}`} image={project.preview_url} onOpen={() => openProject(project, undefined, router)}>
         <IconButton icon="edit" label="Edit" onClick={() => startEdit(project)} />
         <CopyButton text={project.url} label="Copy link" icon="link" />
         <IconButton icon={home.has(project.id) ? "homeOff" : "home"} label={home.has(project.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(project.id)} onClick={() => void publish(project)} />
         <More>
-          <button type="button" onClick={() => isSavedSubstackEmbed(project.url) ? router.push(`/projects?open=${encodeURIComponent(project.id)}`) : setPreviewing(project)}>Preview</button>
+          <button type="button" onClick={() => openProject(project, undefined, router)}>Open</button>
           <button type="button" disabled={busy} onClick={() => void setVisibility(project)}>{project.visibility === "public" ? "Make private" : "Make public"}</button>
           <button type="button" disabled={busy} onClick={() => void duplicate(project)}>Duplicate</button>
           {project.repository_url && <CopyButton text={project.repository_url} label="Copy repository link" />}
@@ -194,7 +209,7 @@ export function ProjectsPanel() {
     {(adding || editing) && <Modal title={editing ? "Edit project" : "New project"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}
       <label className="field"><span>Website link or embed code</span><textarea id="project-url" className="input" rows={isEmbedSnippet(linkInput) ? 7 : 2} value={linkInput} onChange={(e) => { setLinkInput(e.target.value); setDraft((d) => ({ ...d, url: e.target.value, title: d.title || (isEmbedSnippet(e.target.value) ? "Substack embed" : "") })); }} required autoFocus placeholder="Paste a website URL or Substack embed HTML" /></label>
-      <p className="muted">Paste a normal website URL, or paste the complete Substack embed snippet.</p>
+      <p className="muted">Paste a normal website URL, or paste the complete Substack embed snippet.</p>\n      <label className="field"><span>When you open this project</span><select className="input" value={openMode} onChange={(e) => setOpenMode(e.target.value as ProjectOpenMode)}><option value="dashboard">Inside dashboard</option><option value="new-tab">In a new tab</option></select></label>
       {!isEmbedSnippet(linkInput) && <LinkPreview url={linkInput} onMeta={(m, old) => setDraft((d) => ({ ...d,
         title: !d.title || d.title === old?.title ? m.title : d.title,
         description: !d.description || d.description === old?.description ? m.description : d.description,
