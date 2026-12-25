@@ -4,45 +4,39 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Project } from "@/lib/api/types";
 
-/** Opens a saved project in the dashboard without replacing its navigation. */
+function inspectUrl(value: string) {
+  try {
+    const parsed = new URL(value);
+    if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return null;
+    const host = parsed.hostname.toLowerCase();
+    const local = host === "localhost"
+      || host.endsWith(".localhost")
+      || host === "[::1]"
+      || /^127(?:\.\d{1,3}){3}$/.test(host)
+      || /^10(?:\.\d{1,3}){3}$/.test(host)
+      || /^192\.168(?:\.\d{1,3}){2}$/.test(host)
+      || /^172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}$/.test(host)
+      || /^169\.254(?:\.\d{1,3}){2}$/.test(host);
+    return { parsed, local };
+  } catch {
+    return null;
+  }
+}
+
+/** Opens a saved website directly in the owner's browser, including localhost projects. */
 export function ProjectViewer({ project }: { project: Project }) {
   const { url, title } = project;
-  const [blocked, setBlocked] = useState<boolean | null>(null);
   const [reload, setReload] = useState(0);
-  const [sameOrigin, setSameOrigin] = useState(false);
-
-  const safeUrl = (() => {
-    try {
-      const parsed = new URL(url);
-      return (parsed.protocol === "http:" || parsed.protocol === "https:") && !parsed.username && !parsed.password;
-    } catch {
-      return false;
-    }
-  })();
+  const [sameOrigin, setSameOrigin] = useState<boolean | null>(null);
+  const target = inspectUrl(url);
 
   useEffect(() => {
-    if (!safeUrl) return;
-    const controller = new AbortController();
-    setBlocked(null);
-    setSameOrigin(false);
-    try { setSameOrigin(new URL(url).origin === window.location.origin); } catch { /* invalid URL is handled below */ }
-
-    fetch(`/link-preview?url=${encodeURIComponent(url)}`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) {
-          // A failed preflight is inconclusive; let the browser make the final decision.
-          setBlocked(false);
-          return;
-        }
-        const result = (await response.json()) as { frameable?: boolean };
-        setBlocked(result.frameable === false);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setBlocked(false);
-      });
-
-    return () => controller.abort();
-  }, [url, safeUrl]);
+    if (!target) {
+      setSameOrigin(false);
+      return;
+    }
+    setSameOrigin(target.parsed.origin === window.location.origin);
+  }, [url]);
 
   const sandbox = sameOrigin
     ? "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
@@ -54,23 +48,25 @@ export function ProjectViewer({ project }: { project: Project }) {
         <Link className="btn" href="/projects">← Projects</Link>
         <strong title={title}>{title}</strong>
         <button type="button" className="btn" onClick={() => setReload((value) => value + 1)}>Reload</button>
-        {safeUrl && <a className="btn" href={url} target="_blank" rel="noopener noreferrer">New tab ↗</a>}
+        {target && <a className="btn" href={target.parsed.href} target="_blank" rel="noopener noreferrer">New tab ↗</a>}
       </div>
-      {!safeUrl ? (
-        <p className="viewer-note" role="alert">This project does not have a valid HTTP or HTTPS link.</p>
-      ) : blocked === null ? (
-        <div className="viewer-loading" role="status">Checking whether this site can be embedded…</div>
-      ) : blocked ? (
-        <p className="viewer-note" role="status">This site does not allow embedding. Use “New tab” to open it.</p>
+      {!target ? (
+        <p className="viewer-note" role="alert">Enter a valid HTTP or HTTPS website address.</p>
+      ) : sameOrigin === null ? (
+        <div className="viewer-loading" role="status">Opening website…</div>
       ) : (
-        <iframe
-          key={`${url}:${reload}`}
-          src={url}
-          title={title}
-          referrerPolicy="no-referrer"
-          allow="clipboard-write; fullscreen"
-          sandbox={sandbox}
-        />
+        <>
+          {target.local && <p className="viewer-hint">Local address: this opens on the device or network where your browser is running. Make sure the local website is running.</p>}
+          <iframe
+            key={`${target.parsed.href}:${reload}`}
+            src={target.parsed.href}
+            title={title}
+            referrerPolicy="no-referrer"
+            allow="clipboard-write; fullscreen"
+            sandbox={sandbox}
+          />
+          <p className="viewer-hint">If the page stays blank, the website may prohibit iframe embedding. Change its own security headers to allow Offorodo Space; this dashboard cannot override that restriction.</p>
+        </>
       )}
     </section>
   );
