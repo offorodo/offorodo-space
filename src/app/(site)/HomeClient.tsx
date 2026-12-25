@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EB_Garamond } from "next/font/google";
 import "./home.css";
+import { extraBlocks } from "./Extras";
 import { Plate } from "./Art";
 import { LinkCards } from "./LinkCards";
 import { getApi } from "@/lib/api";
@@ -16,7 +17,7 @@ import type { HomepageConfig, Bookmark, Section, Project, Collection } from "@/l
 
 const book = EB_Garamond({ subsets: ["latin"], style: ["normal", "italic"], variable: "--book" });
 
-const roman = (n: number) => ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"][n] ?? String(n + 1);
+const roman = (n: number) => ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI"][n] ?? String(n + 1);
 
 const entry = (s: Section) => { const { image, text } = splitBody(s.body); return { id: s.id, title: s.heading, image, text }; };
 
@@ -46,6 +47,7 @@ export default function HomeClient({ config, data }: { config: HomepageConfig; d
   const files = data.files.filter(f => placeOf(f) === "files");
 
   const content: Record<BlockId, React.ReactNode> = {
+    ...extraBlocks(config, data),
     posts: posts.length ? <LinkCards items={posts.map(entry)} /> : null,
     links: links.length ? <LinkCards items={links.map(l => ({ id: l.id, url: l.url, title: l.title, note: l.description }))} /> : null,
     elsewhere: own.length ? <LinkCards items={own} /> : null,

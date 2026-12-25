@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { getApi, type HomepageConfig, type Project, type Bookmark, type Collection } from "@/lib/api";
 import { Notice, Skeleton } from "./ui";
+import { MoreSections } from "./MoreSections";
 import { toast } from "./toast";
 import { kindOf, splitBody, joinBody, DEFAULT_SECTIONS, blockOrder, blockLabel } from "@/lib/sections";
 
@@ -33,7 +34,7 @@ export function HomepagePanel() {
   const [error,setError] = useState("");
   const [hasDraft,setHasDraft] = useState(false);
   const [preview,setPreview] = useState(false);
-  const [tab,setTab] = useState<"intro"|"layout"|"elsewhere"|Kind|Entry>("intro");
+  const [tab,setTab] = useState<"intro"|"more"|"layout"|"elsewhere"|Kind|Entry>("intro");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,7 +100,7 @@ export function HomepagePanel() {
 
   if(loading) return <Skeleton />;
   const flag = (kind:Kind) => `show_${kind}s` as const;
-  const tabs = [["intro","Intro"],["layout","Layout"],["post","Posts"],["bookmark","Links"],["project","Projects"],["collection","Collections"],["elsewhere","Elsewhere"],["note","Notes"]] as const;
+  const tabs = [["intro","Intro"],["more","More sections"],["layout","Layout"],["post","Posts"],["bookmark","Links"],["project","Projects"],["collection","Collections"],["elsewhere","Elsewhere"],["note","Notes"]] as const;
   const kind = tab==="bookmark"||tab==="project"||tab==="collection" ? tab : null;
   const order = blockOrder(config.order), off = config.hidden_blocks ?? [], own = config.links ?? [];
   const setOwn = (links: typeof own) => setConfig(c=>({...c,links}));
@@ -126,6 +127,7 @@ export function HomepagePanel() {
           <label className="field"><span>Headline</span><input value={config.title} maxLength={120} onChange={e=>setConfig({...config,title:e.target.value})}/></label>
           <label className="field"><span>Introduction</span><textarea value={config.description} maxLength={300} rows={3} onChange={e=>setConfig({...config,description:e.target.value})}/></label>
         </>}
+        {tab==="more" && <MoreSections value={config.extras ?? {}} onChange={extras=>setConfig(c=>({...c,extras}))} />}
         {kind && <>
           <label className="line"><input type="checkbox" className="switch" checked={config[flag(kind)]} onChange={e=>setConfig({...config,[flag(kind)]:e.target.checked})}/><strong>Show {labels[kind].toLowerCase()} section</strong></label>
           {!rows.length && <p className="muted">Nothing public yet. Set items to Public in your library.</p>}
@@ -137,7 +139,7 @@ export function HomepagePanel() {
           </div>;})}
         </>}
         {tab==="layout" && <>
-          <p className="muted">Switch blocks on or off and set their order. A block with nothing in it stays off the page. Links, Projects and Collections also need their own switch on. Photos and Files fill up from your Library.</p>
+          <p className="muted">Switch blocks on or off and set their order. A block with nothing in it stays off the page; fill the newer ones under More sections. Links, Projects and Collections also need their own switch on. Photos and Files fill up from your Library.</p>
           {order.map((id,at)=><div className="line" key={id}>
             <input type="checkbox" className="switch" aria-label={"Show " + blockLabel(id)} checked={!off.includes(id)} onChange={()=>setConfig(c=>({...c,hidden_blocks:off.includes(id)?off.filter(x=>x!==id):[...off,id]}))}/>
             <span>{blockLabel(id)}</span>
@@ -173,8 +175,10 @@ export function HomepagePanel() {
         <h2>{config.title}</h2><p>{config.description}</p>
         {order.filter(id=>!off.includes(id)).map(id=>{
           const lib = id==="links"?"bookmark":id==="projects"?"project":id==="collections"?"collection":null;
-          const titles = id==="photos"||id==="files" ? ["Published from your Library"] : lib ? (config[flag(lib)] ? selected(lib).flatMap(x=>lists[lib].filter(i=>i.id===x&&i.visibility==="public").map(i=>i.title)) : [])
-            : id==="elsewhere" ? own.map(l=>l.title) : sections.filter(x=>!x.hidden&&kindOf(x.id)===(id==="notes"?"note":"post")).map(x=>x.heading);
+          const more = config.extras ?? {};
+          const extra: Partial<Record<typeof id, string[]>> = { now: more.now ? [more.now] : [], quote: more.quote ? [more.quote] : [], timeline: (more.timeline??[]).map(t=>t.title), interests: more.interests?.filter(Boolean) ?? [], contact: [more.contact, more.email].filter(Boolean) as string[], latest: ["Your newest public items"], glance: ["Counts of what you have shared"] };
+          const titles = extra[id] ?? (id==="photos"||id==="files" ? ["Published from your Library"] : lib ? (config[flag(lib)] ? selected(lib).flatMap(x=>lists[lib].filter(i=>i.id===x&&i.visibility==="public").map(i=>i.title)) : [])
+            : id==="elsewhere" ? own.map(l=>l.title) : sections.filter(x=>!x.hidden&&kindOf(x.id)===(id==="notes"?"note":"post")).map(x=>x.heading));
           return titles.length ? <div key={id}><h3>{blockLabel(id)}</h3>{titles.map((t,i)=><p key={i}>{t}</p>)}</div> : null;
         })}
       </aside>}
