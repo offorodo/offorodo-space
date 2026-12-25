@@ -27,7 +27,7 @@ function encodeSubstackSnippet(value: string): string | null {
     const bytes = new TextEncoder().encode(value);
     let binary = "";
     for (const byte of bytes) binary += String.fromCharCode(byte);
-    return SUBSTACK_EMBED_PREFIX + btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    return SUBSTACK_EMBED_PREFIX + btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   } catch { return null; }
 }
 
@@ -41,7 +41,7 @@ function decodeSavedSnippet(value: string): string {
 }
 
 function isEmbedSnippet(value: string) {
-  return /<\\s*(?:div|script|iframe)\\b/i.test(value);
+  return /<\s*(?:div|script|iframe)\b/i.test(value);
 }
 
 export function ProjectsPanel() {
