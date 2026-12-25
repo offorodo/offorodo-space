@@ -12,6 +12,11 @@ export default {
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Strict-Transport-Security", value: "max-age=31536000" },
+    ] },
+    // The theme picker previews the homepage in a frame on this same site.
+    { source: "/", has: [{ type: "query", key: "preview" }], headers: [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" },
     ] }];
   },
   async redirects() {

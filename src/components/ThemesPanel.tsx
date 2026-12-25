@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { getApi } from "@/lib/api";
 import { Notice, Skeleton } from "./ui";
@@ -11,16 +11,42 @@ type State = { active: string; themes: Theme[] };
 
 const BUILT_IN = [{ id: "classic", name: "Classic book" }, { id: "painted", name: "Painted frontispiece" }];
 
+/** The real homepage at desktop size, scaled to fit. Custom CSS is added on top, including unsaved edits. */
+function Frame({ base, css, title, live = false }: { base: string; css: string; title: string; live?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [scale, setScale] = useState(0.25);
+  const [loads, setLoads] = useState(0);
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setScale(entry.contentRect.width / 1280));
+    if (box.current) watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    const doc = frame.current?.contentDocument;
+    if (!loads || !doc) return;
+    const style = doc.getElementById("theme-preview") ?? doc.body.appendChild(Object.assign(doc.createElement("style"), { id: "theme-preview" }));
+    style.textContent = css;
+  }, [css, loads]);
+  return <div ref={box} className={live ? "theme-frame live" : "theme-frame"}>
+    <iframe ref={frame} src={`/?preview=${base}`} title={title} loading="lazy" tabIndex={live ? 0 : -1} style={{ transform: `scale(${scale})` }} onLoad={() => setLoads((n) => n + 1)} />
+  </div>;
+}
+
 export function ThemesPanel() {
   const [state, setState] = useState<State | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [shown, setShown] = useState("");
 
   useEffect(() => {
     apiFetch<{ data: State }>("/api/v1/theme").then((r) => setState(r.data), () => setError("Could not load themes."));
   }, []);
 
   if (!state) return error ? <Notice>{error}</Notice> : <Skeleton />;
+
+  const all = [...BUILT_IN.map((b) => ({ ...b, base: b.id, css: "" })), ...state.themes];
+  const open = all.find((t) => t.id === shown);
 
   async function save(next: State) {
     setSaving(true); setError("");
@@ -37,15 +63,24 @@ export function ThemesPanel() {
   const add = () => setState({ ...state, themes: [...state.themes, { id: `custom-${Date.now()}`, name: "New theme", base: "painted", css: "" }] });
   const remove = (id: string) => { if (window.confirm("Delete this theme?")) save({ active: state.active === id ? "classic" : state.active, themes: state.themes.filter((t) => t.id !== id) }); };
 
-  return <div style={{ display: "grid", gap: 16, maxWidth: 720 }}>
+  return <div style={{ display: "grid", gap: 16, maxWidth: 960 }}>
     <h1>Themes</h1>
     {error && <Notice>{error}</Notice>}
-    <fieldset disabled={saving} style={{ display: "grid", gap: 8 }}>
-      <legend>Show on the homepage</legend>
-      {[...BUILT_IN, ...state.themes].map((t) => <label key={t.id} style={{ display: "flex", gap: 8 }}>
-        <input type="radio" name="theme" checked={state.active === t.id} onChange={() => save({ ...state, active: t.id })} />{t.name}
-      </label>)}
-    </fieldset>
+    <p className="muted">Hover a card to look closer. Preview opens it full size without changing your live site.</p>
+    <div className="themes">
+      {all.map((t) => <article className="theme-card" key={t.id} data-active={state.active === t.id}>
+        <Frame base={t.base} css={t.css} title={`${t.name} preview`} />
+        <div className="theme-foot">
+          <strong>{t.name || "Untitled"}</strong>
+          <button type="button" className="mini" onClick={() => setShown(t.id)}>Preview</button>
+          <button type="button" className="mini" disabled={saving || state.active === t.id} onClick={() => save({ ...state, active: t.id })}>{state.active === t.id ? "✓ Live" : "Use"}</button>
+        </div>
+      </article>)}
+    </div>
+    {open && <section className="theme-big">
+      <div className="theme-foot"><strong>Previewing {open.name}</strong><button type="button" className="mini" onClick={() => setShown("")}>Close</button></div>
+      <Frame key={open.id} base={open.base} css={open.css} title="Full preview" live />
+    </section>}
     {state.themes.map((t) => <fieldset key={t.id} style={{ display: "grid", gap: 8 }}>
       <legend>{t.name || "Untitled"}</legend>
       <label>Name <input value={t.name} maxLength={60} onChange={(e) => edit(t.id, { name: e.target.value })} /></label>

@@ -513,3 +513,18 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .shell :is(.note-actions,.item-actions) button .icon{transition:transform .25s var(--ease)}
 .shell :is(.note-actions,.item-actions) button:hover .icon{transform:scale(1.22)}
 .shell :is(.note-actions,.item-actions) button[aria-pressed=true] .icon{animation:pop .5s var(--ease)}
+/* Theme picker */
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.theme-card{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--surface);transition:transform .35s,box-shadow .35s,border-color .35s}
+.theme-card:is(:hover,:focus-within){transform:translateY(-4px);box-shadow:var(--shadow);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.theme-card[data-active=true]{border-color:var(--accent)}
+.shell article.theme-card:not(.project-card){padding:0;border-bottom:1px solid var(--line)}
+.shell article.theme-card:not(.project-card)[data-active=true]{border-color:var(--accent)}
+.theme-frame{position:relative;aspect-ratio:16/10;overflow:hidden}
+.theme-frame iframe{position:absolute;top:0;left:0;width:1280px;height:800px;border:0;transform-origin:0 0;pointer-events:none}
+.theme-frame.live iframe{pointer-events:auto}
+.theme-card .theme-frame{transition:scale .5s}
+.theme-card:hover .theme-frame{scale:1.04}
+.theme-foot{position:relative;display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--surface)}
+.theme-foot strong{flex:1;min-width:0}
+.theme-big{overflow:hidden;border:1px solid var(--line);border-radius:18px}

@@ -27,7 +27,9 @@ export const metadata: Metadata = {
   alternates: { canonical: SITE_URL },
 };
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
+  // ?preview=classic|painted shows a layout without changing what visitors see.
+  const { preview } = await searchParams;
   const [theme, settings, links, projects, collections] = await Promise.all([
     publicRead<{ base: string; css: string } | null>("theme", null),
     publicRead<HomepageConfig | null>("homepage", null),
@@ -36,9 +38,10 @@ export default async function Home() {
     publicRead<Collection[]>("collections", []),
   ]);
   const config = settings ? { ...fallback, ...settings } : fallback;
-  const Layout = theme?.base === "painted" ? PaintedHome : HomeClient;
+  const base = preview ?? theme?.base;
+  const Layout = base === "painted" ? PaintedHome : HomeClient;
   return <>
-    {theme?.css ? <style>{theme.css}</style> : null}
+    {!preview && theme?.css ? <style>{theme.css}</style> : null}
     <Layout config={config} data={{ links, projects, collections }} />
   </>;
 }
