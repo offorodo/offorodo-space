@@ -2,6 +2,7 @@ const PATHS = {
   power: "M12 3v9M7 6.3a8 8 0 1 0 10 0",
   play: "M8 5v14l11-7z",
   dashboard: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  external: "M14 4h6v6M20 4l-9 9M18 13v6H5V6h6",
   refresh: "M20 11a8 8 0 1 0-2.3 6M20 4v7h-7",
   filter: "M4 6h16M7 12h10M10 18h4",
   alert: "M12 4 3 20h18zM12 10v4M12 17h.01",
