@@ -493,4 +493,23 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
   .shell .side::before,.shell .tabbar::before{content:"";position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(18px) saturate(1.6)}
   .shell .side:has(.scrim){isolation:auto}
 }
-@media(prefers-reduced-motion:reduce){.shell *,.shell *::after{animation:none!important;transition:none!important}}
+/* More motion across the dashboard */
+.shell .main::before{content:"";position:fixed;z-index:-1;pointer-events:none;width:42vw;height:42vw;right:-8vw;top:-12vw;border-radius:50%;background:var(--accent);filter:blur(110px);opacity:.1;animation:drift 16s ease-in-out infinite alternate}
+.shell .main{isolation:isolate}
+@keyframes drift{to{transform:translate(-24vw,22vh) scale(1.25)}}
+.nav a{animation:slide .45s var(--ease) backwards;transition:background .2s,color .2s,transform .25s var(--ease)}
+.nav a:nth-of-type(2){animation-delay:.04s}.nav a:nth-of-type(3){animation-delay:.08s}.nav a:nth-of-type(4){animation-delay:.12s}.nav a:nth-of-type(n+5){animation-delay:.16s}
+.nav a:hover{transform:translateX(4px)}
+.nav a svg{transition:transform .35s var(--ease)}
+.nav a:hover svg{transform:scale(1.2) rotate(-6deg)}
+.nav a[aria-current=page] svg,.tabbar [aria-current=page] svg{animation:pop .5s var(--ease)}
+@keyframes slide{from{opacity:0;transform:translateX(-14px)}}
+@keyframes pop{40%{transform:scale(1.3)}}
+.note-card,.shell .item,.dash .row{animation:rise .5s var(--ease) backwards}
+:is(.note-card,.item,.row):nth-child(2){animation-delay:.07s}:is(.note-card,.item,.row):nth-child(3){animation-delay:.14s}:is(.note-card,.item,.row):nth-child(4){animation-delay:.2s}:is(.note-card,.item,.row):nth-child(n+5){animation-delay:.26s}
+:is(.shell,.center) :is(.btn,.button):hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 16px rgba(20,20,40,.12)}
+.shell .add{transition:transform .35s var(--ease)}
+.shell .add:hover{transform:rotate(90deg) scale(1.08)}
+.shell :is(.note-actions,.item-actions) button .icon{transition:transform .25s var(--ease)}
+.shell :is(.note-actions,.item-actions) button:hover .icon{transform:scale(1.22)}
+.shell :is(.note-actions,.item-actions) button[aria-pressed=true] .icon{animation:pop .5s var(--ease)}

@@ -6,6 +6,23 @@ import { describeActivity, fmtBytes, fmtWhen } from "@/lib/format";
 import { Button, Notice, Skeleton } from "./ui";
 import { Icon } from "./icons";
 
+/** Counts up to the value when it first appears. */
+function Count({ to }: { to: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const done = Math.min((now - start) / 900, 1);
+      setShown(Math.round(to * (1 - (1 - done) ** 3)));
+      if (done < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [to]);
+  return <>{shown}</>;
+}
+
 export function Dashboard() {
   const [data, setData] = useState<Overview | null>(null);
   const [activity, setActivity] = useState<Activity[]>([]);
@@ -43,7 +60,7 @@ export function Dashboard() {
     {failed && <Notice>The overview could not load ({failed}).</Notice>}
     {!!data?.failed_logins_7d && <Notice>{data.failed_logins_7d} failed sign-in attempt{data.failed_logins_7d === 1 ? "" : "s"} in the last 7 days. <Link href="/settings">Review security</Link></Notice>}
     {!data && !failed && <Skeleton lines={5} />}
-    {stats && <div className="stats">{stats.map((s) => <Link key={s.label} className="stat" href={s.href}><i><Icon name={s.icon} /></i><span>{s.label}</span><strong>{s.value}</strong><small>{s.note}</small></Link>)}</div>}
+    {stats && <div className="stats">{stats.map((s) => <Link key={s.label} className="stat" href={s.href}><i><Icon name={s.icon} /></i><span>{s.label}</span><strong><Count to={s.value} /></strong><small>{s.note}</small></Link>)}</div>}
     {data && <div className="grid">
       <section className="sec"><h2>Recently edited</h2>
         {data.recent.length ? data.recent.map((r) => <Link className="row" key={`${r.type}:${r.id}`} href={`/${r.type}s`}><span>{r.title}</span><span className="muted">{r.type} · {fmtWhen(r.updated_at)}</span></Link>) : <p className="muted">Nothing yet. Press C to capture something.</p>}
