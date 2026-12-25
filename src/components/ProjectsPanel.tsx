@@ -46,7 +46,8 @@ function isEmbedSnippet(value: string) {
 
 export function ProjectsPanel() {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [draft, setDraft] = useState<ProjectInput>(empty);\n  const [linkInput, setLinkInput] = useState("");
+  const [draft, setDraft] = useState<ProjectInput>(empty);
+  const [linkInput, setLinkInput] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [tagsText, setTagsText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -82,7 +83,8 @@ export function ProjectsPanel() {
   function startEdit(project: Project) {
     setEditing(project.id);
     setDraft({ title: project.title, description: project.description, url: project.url, repository_url: project.repository_url ?? "", preview_url: project.preview_url ?? "", category: project.category, visibility: project.visibility, sort_order: project.sort_order, tags: JSON.parse(project.tags_json || "[]") as string[] });
-    setLinkInput(decodeSavedSnippet(project.url));\n    setTagsText((JSON.parse(project.tags_json || "[]") as string[]).join(", "));
+    setLinkInput(decodeSavedSnippet(project.url));
+    setTagsText((JSON.parse(project.tags_json || "[]") as string[]).join(", "));
     setError("");
   }
 
