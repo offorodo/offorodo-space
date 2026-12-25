@@ -531,22 +531,12 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 /* Touch screens have no hover, so the buttons stay visible under the picture. */
 @media(hover:none){.theme-actions{position:static;flex-direction:row;padding:10px;opacity:1;background:none}}
 
-/* Library: pictures first. Names and extra actions appear on hover or keyboard focus. */
-.shell .lib{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px}
-.shell .lib .tile{position:relative;overflow:visible;aspect-ratio:1}
-.shell .lib .tile:focus-within,.shell .lib .tile:hover{z-index:2}
-.shell .lib .tile-main{position:absolute;inset:0;display:block;padding:0;border-radius:inherit;overflow:hidden}
-.shell .lib .tile-shot{width:100%;height:100%;aspect-ratio:auto}
-.shell .lib .tile-main>strong,.shell .lib .tile-main>.muted{position:absolute;left:0;right:0;margin:0;padding:4px 12px;background:var(--surface);text-align:left;opacity:0;transition:opacity .2s}
-.shell .lib .tile-main>strong{bottom:24px;font-size:14px}
-.shell .lib .tile-main>.muted{bottom:0;height:24px;font-size:12px}
-.shell .lib .item-actions{position:absolute;left:8px;right:8px;top:8px;margin:0;padding:0;border:0;opacity:1;justify-content:flex-end;align-items:center}
-.shell .lib .item-actions>*{background:var(--surface);opacity:0;transition:opacity .2s}
-.shell .lib .item-actions>.pin{margin-right:auto;border-radius:99px;font-size:12px}
-.shell .lib .item-actions>.pin[aria-pressed=true]{opacity:1;background:var(--fg);color:var(--bg)}
-.shell .lib .tile:hover :is(strong,.muted,.item-actions>*),.shell .lib .tile:focus-within :is(strong,.muted,.item-actions>*){opacity:1}
-@media(hover:none){.shell .lib :is(.tile-main>strong,.tile-main>.muted,.item-actions>*){opacity:1}}
-.shell .lib .item-actions,.shell .lib .tile:hover .item-actions{background:none;box-shadow:none;backdrop-filter:none;border:0}
-.shell .lib .tile-shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.shell .lib .tile-shot{position:relative}
-.shell .lib .tile button.tile-main{padding:0}
+/* Library: the same cards and hover controls as Projects, with the name shown on hover. */
+.shell .lib .tile{position:relative}
+.shell .lib .tile button.tile-main{display:block;width:100%;padding:0}
+.shell .lib .tile-shot{width:100%;border-radius:17px}
+.shell .lib .tile-main>strong,.shell .lib .tile-main>.muted{position:absolute;left:0;right:0;margin:0;padding:3px 14px;background:color-mix(in srgb,var(--surface) 88%,transparent);text-align:left;opacity:0;transition:opacity .2s}
+.shell .lib .tile-main>strong{bottom:24px;font-size:15px}
+.shell .lib .tile-main>.muted{bottom:0;height:24px;border-radius:0 0 17px 17px}
+.shell .lib .tile:is(:hover,:focus-within) .tile-main>:is(strong,.muted){opacity:1}
+@media(hover:none){.shell .lib .tile-main>:is(strong,.muted){opacity:1}}

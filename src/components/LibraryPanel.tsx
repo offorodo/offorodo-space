@@ -103,7 +103,7 @@ export function LibraryPanel() {
             <button type="button" className="danger" onClick={() => confirm("Delete forever?") && void send(`/blob/upload?id=${f.id}`, "DELETE")}>Delete forever</button>
           </> : <>
             <IconButton icon="download" label="Download" onClick={() => window.location.assign(`${url}?download`)} />
-            <button type="button" className="pin" aria-pressed={!!f.published} title={f.published ? "Remove from homepage" : "Show on homepage"} onClick={() => void send(path, "PATCH", { published: !f.published })}>{f.published ? "✓ On homepage" : "+ Homepage"}</button>
+            <IconButton icon={f.published ? "homeOff" : "home"} label={f.published ? "Remove from homepage" : "Add to homepage"} aria-pressed={!!f.published} onClick={() => void send(path, "PATCH", { published: !f.published })} />
             <More>
               <button type="button" onClick={() => void send(path, "PATCH", { favorite: !f.favorite })}>{f.favorite ? "Unfavorite" : "Favorite"}</button>
               <button type="button" onClick={() => { const name = prompt("Name", f.name); if (name) void send(path, "PATCH", { name }); }}>Rename</button>
