@@ -4,6 +4,7 @@ import { Header } from "./Header";
 import { themeScript } from "@/lib/theme";
 import "./journal.css";
 import "./paper/paper.css";
+import "./polish.css";
 import { publicRead } from "@/lib/publicRead";
 
 const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], variable: "--serif" });
