@@ -18,8 +18,8 @@ const OPEN_MODE_KEY = "offorodo:project-open-mode:";
 type ProjectOpenMode = "dashboard" | "new-tab";
 
 function projectOpenMode(id: string): ProjectOpenMode {
-  try { return localStorage.getItem(OPEN_MODE_KEY + id) === "new-tab" ? "new-tab" : "dashboard"; }
-  catch { return "dashboard"; }
+  try { return localStorage.getItem(OPEN_MODE_KEY + id) === "dashboard" ? "dashboard" : "new-tab"; }
+  catch { return "new-tab"; }
 }
 
 function openProject(project: Project, mode = projectOpenMode(project.id), router?: ReturnType<typeof useRouter>) {
@@ -67,7 +67,7 @@ export function ProjectsPanel() {
   const [linkInput, setLinkInput] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [tagsText, setTagsText] = useState("");
-  const [openMode, setOpenMode] = useState<ProjectOpenMode>("dashboard");
+  const [openMode, setOpenMode] = useState<ProjectOpenMode>("new-tab");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -213,9 +213,9 @@ export function ProjectsPanel() {
       <label className="field"><span>Website link or embed code</span><textarea id="project-url" className="input" rows={isEmbedSnippet(linkInput) ? 7 : 2} value={linkInput} onChange={(e) => { setLinkInput(e.target.value); setDraft((d) => ({ ...d, url: e.target.value, title: d.title || (isEmbedSnippet(e.target.value) ? "Substack embed" : "") })); }} required autoFocus placeholder="Paste a website URL or Substack embed HTML" /></label>
       <p className="muted">Paste a normal website URL, or paste the complete Substack embed snippet.</p>\n      <div className="field">
         <span>Open</span>
-        <div className="dialog-actions" role="group" aria-label="Open destination">
-          <Button type="button" primary={openMode === "dashboard"} aria-pressed={openMode === "dashboard"} onClick={() => setOpenMode("dashboard")}><Icon name="dashboard" /> Here</Button>
-          <Button type="button" primary={openMode === "new-tab"} aria-pressed={openMode === "new-tab"} onClick={() => setOpenMode("new-tab")}><Icon name="external" /> Tab</Button>
+        <div className="open-mode-pill" role="group" aria-label="Open destination">
+          <button type="button" className={openMode === "new-tab" ? "active" : ""} aria-pressed={openMode === "new-tab"} onClick={() => setOpenMode("new-tab")}><Icon name="external" /> New tab</button>
+          <button type="button" className={openMode === "dashboard" ? "active" : ""} aria-pressed={openMode === "dashboard"} onClick={() => setOpenMode("dashboard")}><Icon name="dashboard" /> Dashboard</button>
         </div>
       </div>
       {!isEmbedSnippet(linkInput) && <LinkPreview url={linkInput} onMeta={(m, old) => setDraft((d) => ({ ...d,
