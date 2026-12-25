@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { getApi } from "@/lib/api";
 import type { Project, ProjectInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
-import { IconButton, More } from "./icons";
+import { Icon, IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
 import { SitePreview } from "./SitePreview";
@@ -119,8 +119,10 @@ export function ProjectsPanel() {
     }
     const input: ProjectInput = { ...draft, title: draft.title?.trim(), url: encodedEmbed ?? rawLink, repository_url: draft.repository_url?.trim() || null, preview_url: draft.preview_url?.trim() || null, tags: tagsText.split(",").map((tag) => tag.trim()).filter(Boolean) };
     try {
-      if (editing) await getApi().updateProject(editing, input);
-      else await getApi().createProject(input);
+      const saved = editing
+        ? await getApi().updateProject(editing, input)
+        : await getApi().createProject(input);
+      localStorage.setItem(OPEN_MODE_KEY + saved.id, openMode);
       await refresh(); reset();
     } catch { setError("Could not save this project. Check the URLs and try again."); }
     finally { setBusy(false); }
@@ -209,7 +211,13 @@ export function ProjectsPanel() {
     {(adding || editing) && <Modal title={editing ? "Edit project" : "New project"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}
       <label className="field"><span>Website link or embed code</span><textarea id="project-url" className="input" rows={isEmbedSnippet(linkInput) ? 7 : 2} value={linkInput} onChange={(e) => { setLinkInput(e.target.value); setDraft((d) => ({ ...d, url: e.target.value, title: d.title || (isEmbedSnippet(e.target.value) ? "Substack embed" : "") })); }} required autoFocus placeholder="Paste a website URL or Substack embed HTML" /></label>
-      <p className="muted">Paste a normal website URL, or paste the complete Substack embed snippet.</p>\n      <label className="field"><span>When you open this project</span><select className="input" value={openMode} onChange={(e) => setOpenMode(e.target.value as ProjectOpenMode)}><option value="dashboard">Inside dashboard</option><option value="new-tab">In a new tab</option></select></label>
+      <p className="muted">Paste a normal website URL, or paste the complete Substack embed snippet.</p>\n      <div className="field">
+        <span>Open</span>
+        <div className="dialog-actions" role="group" aria-label="Open destination">
+          <Button type="button" primary={openMode === "dashboard"} aria-pressed={openMode === "dashboard"} onClick={() => setOpenMode("dashboard")}><Icon name="dashboard" /> Here</Button>
+          <Button type="button" primary={openMode === "new-tab"} aria-pressed={openMode === "new-tab"} onClick={() => setOpenMode("new-tab")}><Icon name="external" /> Tab</Button>
+        </div>
+      </div>
       {!isEmbedSnippet(linkInput) && <LinkPreview url={linkInput} onMeta={(m, old) => setDraft((d) => ({ ...d,
         title: !d.title || d.title === old?.title ? m.title : d.title,
         description: !d.description || d.description === old?.description ? m.description : d.description,
