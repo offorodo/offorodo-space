@@ -36,6 +36,9 @@ export async function DELETE(request: Request) {
   if (!found.ok) return new Response(null, { status: found.status });
   const file = (await found.json()).data;
   if (!file.deleted_at) return new Response(null, { status: 409 });
+  // Check the CSRF token before touching the file, not only when the Worker removes the record.
+  const user = await session(request);
+  if (!user || request.headers.get("x-csrf-token") !== user.csrf_token) return new Response(null, { status: 403 });
   await del(file.pathname);
   return new Response(null, { status: (await api(request, `library/${id}`)).status });
 }

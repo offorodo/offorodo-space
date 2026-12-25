@@ -540,3 +540,4 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .shell .lib .tile-main>.muted{bottom:0;height:24px;border-radius:0 0 17px 17px}
 .shell .lib .tile:is(:hover,:focus-within) .tile-main>:is(strong,.muted){opacity:1}
 @media(hover:none){.shell .lib .tile-main>:is(strong,.muted){opacity:1}}
+.shell .lib .tile.selected{outline:3px solid var(--accent);outline-offset:2px}

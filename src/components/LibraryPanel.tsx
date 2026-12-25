@@ -25,6 +25,9 @@ export function LibraryPanel() {
   const [trash, setTrash] = useState(false);
   const [tab, setTab] = useState("All");
   const [open, setOpen] = useState<LibraryFile | null>(null);
+  const [sort, setSort] = useState("new");
+  const [favorites, setFavorites] = useState(false);
+  const [picked, setPicked] = useState<string[] | null>(null);
   const [notes, setNotes] = useState<{ id: string; name: string }[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -82,22 +85,43 @@ export function LibraryPanel() {
       await send(`/api/v1/library/${f.id}`, "DELETE");
     } catch { setStatus(`${f.name} could not be moved to Notes.`); }
   };
-  const visible = shown.filter((f) => tab === "All" || category(f.mime) === tab);
+  const visible = shown.filter((f) => (tab === "All" || category(f.mime) === tab) && (!favorites || f.favorite));
+  if (sort === "name") visible.sort((a, b) => a.name.localeCompare(b.name));
+  if (sort === "size") visible.sort((a, b) => b.size - a.size);
+  const live = files.filter((f) => !f.deleted_at);
+  const step = (by: number) => { const i = visible.findIndex((f) => f.id === open?.id); if (i >= 0) setOpen(visible[(i + by + visible.length) % visible.length]); };
+  const bulk = async (method: string, body?: object) => {
+    for (const id of picked ?? []) await send(`/api/v1/library/${id}`, method, body);
+    setPicked(null);
+  };
 
   return <section onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(e.dataTransfer.files); }}>
     <Head title="Library" onAdd={() => picker.current?.click()} />
     <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) void add(e.target.files); }} />
     <div className="segments tabs" role="group" aria-label="File type">{TABS.map((t) => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
     <p className="muted">{!usage ? "Storage usage unavailable" : usage.limit ? `${mb(usage.used)} of ${mb(usage.limit)} used` : `${mb(usage.used)} used`}{level ? `. Storage is at ${level}% or more.` : ""}</p>
+    <details className="muted"><summary>Largest files and types</summary>
+      <p>{TABS.slice(1).filter((t) => t !== "Notes").map((t) => `${t} ${mb(live.filter((f) => category(f.mime) === t).reduce((n, f) => n + f.size, 0))}`).join(" · ")}</p>
+      <ol>{[...live].sort((a, b) => b.size - a.size).slice(0, 5).map((f) => <li key={f.id}>{f.name} · {mb(f.size)}</li>)}</ol>
+    </details>
     <p role="status">{status}</p>
     {tab === "Notes" ? <ul>{notes.map((n) => <li key={n.id}><Link href="/notes">{n.name}</Link></li>)}{!notes.length && <li className="muted">No notes yet.</li>}</ul> : <>
       <input className="input" type="search" aria-label="Search files" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
       <button type="button" aria-pressed={trash} onClick={() => setTrash(!trash)}>{trash ? "Back to files" : "View trash"}</button>
+      {" "}<select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}><option value="new">Newest</option><option value="name">Name</option><option value="size">Largest</option></select>
+      <button type="button" aria-pressed={favorites} onClick={() => setFavorites(!favorites)}>Favorites</button>
+      {!trash && <button type="button" onClick={() => setPicked(picked ? null : [])}>{picked ? "Cancel" : "Select"}</button>}
+      {!!picked?.length && <>
+        <button type="button" onClick={() => void bulk("PATCH", { favorite: true })}>Favorite {picked.length}</button>
+        <button type="button" onClick={() => void bulk("PATCH", { published: false })}>Unpublish</button>
+        <button type="button" onClick={() => void bulk("DELETE")}>Move to trash</button>
+      </>}
       <ul className="tiles lib">{visible.map((f) => {
         const url = `/blob/files/${f.id}`, path = `/api/v1/library/${f.id}`;
         const picture = /^image\/(png|jpeg|gif|webp|avif)$/.test(f.mime) && !f.deleted_at;
-        return <Card key={f.id} url={picture ? url : null} image={picture ? url : null} title={f.name}
-          sub={`${f.published ? "On homepage" : "Private"} · ${mb(f.size)}`} onOpen={() => { if (!f.deleted_at) setOpen(f); }}>
+        return <Card key={f.id} selected={picked?.includes(f.id)} url={picture ? url : null} image={picture ? url : null} title={f.name}
+          sub={`${picked?.includes(f.id) ? "✓ Selected · " : ""}${f.published ? "On homepage" : "Private"} · ${mb(f.size)}`}
+          onOpen={() => { if (f.deleted_at) return; if (picked) setPicked(picked.includes(f.id) ? picked.filter((i) => i !== f.id) : [...picked, f.id]); else setOpen(f); }}>
           {f.deleted_at ? <>
             <button type="button" onClick={() => void send(path, "PATCH", { restore: true })}>Restore</button>
             <button type="button" className="danger" onClick={() => confirm("Delete forever?") && void send(`/blob/upload?id=${f.id}`, "DELETE")}>Delete forever</button>
@@ -119,7 +143,7 @@ export function LibraryPanel() {
     {open && <Modal title={open.name} onClose={() => setOpen(null)}>
       {open.description && <p className="muted">{open.description}</p>}
       <Preview url={`/blob/files/${open.id}`} mime={open.mime} name={open.name} />
-      <a href={`/blob/files/${open.id}?download`}>Download</a>
+      <p><button type="button" onClick={() => step(-1)}>← Previous</button> <button type="button" onClick={() => step(1)}>Next →</button> <a href={`/blob/files/${open.id}?download`}>Download</a></p>
     </Modal>}
   </section>;
 }
