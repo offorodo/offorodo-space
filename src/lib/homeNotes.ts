@@ -22,16 +22,19 @@ type Note = { id: string; name: string; content: string };
 export function addNote(sections: Section[] = DEFAULT_SECTIONS, note: Note): Section[] {
   const id = noteSectionId(note.id);
   if (sections.some((s) => s.id === id)) return sections.map((s) => (s.id === id ? { ...s, hidden: false } : s));
-  const heading = note.name.replace(/\.md$/i, "").trim().slice(0, 120) || "Untitled";
+  const heading = headingOf(note.name);
   return [{ id, heading, body: plainText(note.content).slice(0, MAX_BODY) }, ...sections];
 }
 
 export const removeNote = (sections: Section[] = DEFAULT_SECTIONS, noteId: string) => sections.filter((s) => s.id !== noteSectionId(noteId));
 
-/** Refreshes the text after an edit. A title or picture set in Admin stays. */
-export const syncNote = (sections: Section[] = DEFAULT_SECTIONS, note: Note) => sections.map((s) => {
+const headingOf = (name: string) => name.replace(/\.md$/i, "").trim().slice(0, 120) || "Untitled";
+
+/** Refreshes the copy after an edit. A heading or picture set in Admin stays. */
+export const syncNote = (sections: Section[] = DEFAULT_SECTIONS, note: Note, oldName = note.name) => sections.map((s) => {
   if (s.id !== noteSectionId(note.id)) return s;
   const { image } = splitBody(s.body);
   const room = MAX_BODY - joinBody(image, "").length;
-  return { ...s, body: joinBody(image, plainText(note.content).slice(0, room)) };
+  const heading = s.heading === headingOf(oldName) ? headingOf(note.name) : s.heading;
+  return { ...s, heading, body: joinBody(image, plainText(note.content).slice(0, room)) };
 });

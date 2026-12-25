@@ -146,8 +146,11 @@ export const realApi: SpaceApi = {
   async getNotes(vaultId, signal) {
     return fetchNotes(vaultId, signal);
   },
-  async updateNote(id, content, signal) {
-    await apiFetch(`/api/v1/notes/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(signal), body: { content }, signal });
+  async updateNote(id, content, title, signal) {
+    const path = title ? `/${title}.md` : undefined;
+    const result = await apiFetch<Envelope<{ path?: string }>>(`/api/v1/notes/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(signal), body: { content, path }, signal });
+    // An older API ignores `path`; do not report a rename that did not happen.
+    if (path && result.data.path !== path) throw new Error("rename_unsupported");
   },
   async deleteNote(id, signal) {
     await apiFetch<void>(`/api/v1/notes/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });

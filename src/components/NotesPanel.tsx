@@ -66,8 +66,10 @@ export function NotesPanel() {
   }, [vaultId]);
 
   const open = notes.find((n) => n.id === openId);
-  const [edit, setEdit] = useState<{ id: string; content: string } | null>(null);
-  const unsaved = edit !== null && edit.content !== notes.find((n) => n.id === edit.id)?.content;
+  const [edit, setEdit] = useState<{ id: string; title: string; content: string } | null>(null);
+  const startEdit = (n: Note) => { setError(""); setEdit({ id: n.id, title: n.name.replace(/\.md$/i, ""), content: n.content }); };
+  const editing = notes.find((n) => n.id === edit?.id);
+  const unsaved = edit !== null && (edit.content !== editing?.content || edit.title !== editing?.name.replace(/\.md$/i, ""));
   useEffect(() => {
     if (!unsaved) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -79,15 +81,19 @@ export function NotesPanel() {
   }
   async function saveEdit(e: React.FormEvent) {
     e.preventDefault();
-    if (!edit) return;
+    const before = notes.find((n) => n.id === edit?.id);
+    if (!edit || !before) return;
+    const title = edit.title.trim().replace(/\.md$/i, "");
+    if (!title || /[/\\]/.test(title)) { setError("Enter a title without slashes."); return; }
+    const name = title === before.name.replace(/\.md$/i, "") ? before.name : `${title}.md`;
     setBusy(true); setError("");
     try {
-      await getApi().updateNote(edit.id, edit.content);
-      setNotes((old) => old.map((n) => n.id === edit.id ? { ...n, content: edit.content, updated_at: new Date().toISOString() } : n));
-      const saved = notes.find((n) => n.id === edit.id);
-      if (saved) void home.sync({ ...saved, content: edit.content });
+      await getApi().updateNote(edit.id, edit.content, name === before.name ? undefined : title);
+      const saved = { ...before, name, content: edit.content, updated_at: new Date().toISOString() };
+      setNotes((old) => old.map((n) => n.id === saved.id ? saved : n));
+      void home.sync(saved, before.name);
       setEdit(null);
-    } catch { setError("Could not save your changes."); }
+    } catch { setError("Could not save your changes. Another note may already use this title."); }
     finally { setBusy(false); }
   }
   async function remove(note: Note) {
@@ -168,11 +174,11 @@ export function NotesPanel() {
           </button>
           <div className="note-foot">
             <small className="muted">{new Date(note.updated_at).toLocaleDateString()}{home.has(note.id) && " · On homepage"}</small>
+            <Button onClick={() => startEdit(note)}>Edit</Button>
             <span className="note-actions">
               <IconButton icon="pin" label={pins.includes(note.id) ? "Unpin" : "Pin to top"} aria-pressed={pins.includes(note.id)} onClick={() => togglePin(note.id)} />
               <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />
               <CopyButton text={note.content} label="Copy text" icon="copy" />
-              <IconButton icon="edit" label="Edit" onClick={() => setEdit({ id: note.id, content: note.content })} />
               <IconButton icon="download" label="Export .md" onClick={() => download(note)} />
               <IconButton icon="trash" label="Delete" className="danger" onClick={() => void remove(note)} />
             </span>
@@ -185,12 +191,13 @@ export function NotesPanel() {
         <div className="dialog-actions">
           <Button disabled={home.busy} onClick={() => void togglePublish(open)}>{home.has(open.id) ? "Remove from homepage" : "Publish to homepage"}</Button>
           <Button onClick={() => download(open)}>Export .md</Button>
-          <Button primary onClick={() => { setEdit({ id: open.id, content: open.content }); setOpenId(""); }}>Edit</Button>
+          <Button primary onClick={() => { startEdit(open); setOpenId(""); }}>Edit</Button>
         </div>
       </Modal>}
       {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={() => setAdding(true)} />}
       {edit && <Modal title="Edit note" onClose={closeEdit}>
         <form onSubmit={saveEdit}>{error && <Notice>{error}</Notice>}
+          <Field id="edit-title" label="Title" value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} required />
           <textarea className="input" aria-label="Content" rows={12} autoFocus value={edit.content} onChange={(e) => setEdit({ ...edit, content: e.target.value })} />
           <div className="dialog-actions"><Button primary type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</Button></div>
         </form>

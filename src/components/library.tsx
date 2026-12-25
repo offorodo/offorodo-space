@@ -106,7 +106,7 @@ export function useHomepageNotes(onError: (message: string) => void) {
     has, busy,
     publish: (note: { id: string; name: string; content: string }) => change((s) => addNote(s, note), "Published to your homepage", true),
     unpublish: (noteId: string) => change((s) => removeNote(s, noteId), "Removed from your homepage"),
-    sync: (note: { id: string; name: string; content: string }) => change((s) => syncNote(s, note), "Homepage copy updated"),
+    sync: (note: { id: string; name: string; content: string }, oldName?: string) => change((s) => syncNote(s, note, oldName), "Homepage copy updated"),
   };
 }
 
