@@ -28,6 +28,7 @@ Scripts: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 - Homepage text sections (add, edit, hide, reorder, remove) with draft and publish.
 - Publish a note to the homepage, or remove it, from its card. Edits update the published copy (first 2000 characters, plain text) and deleting the note removes it. Bookmark and project cards have the same one-tap homepage button.
 - Notes can be pinned to the top, and an unfinished new note is kept as a draft (both stored in this browser; signing out clears the draft). Closing an edit with unsaved changes asks first.
+- The homepage opens on a layered painting (`public/art`, day and night; replace a file to change a layer, or regenerate with `scripts/paint-art.py`), sets each section as a chapter, and marks reading progress with a ribbon.
 - The Writing page lists the published posts and notes.
 
 Needs the matching `offorodo-space-api` branch (including migration 0008).
