@@ -9,6 +9,7 @@ export function ProjectViewer({ project }: { project: Project }) {
   const { url, title } = project;
   const [blocked, setBlocked] = useState<boolean | null>(null);
   const [reload, setReload] = useState(0);
+  const [sameOrigin, setSameOrigin] = useState(false);
 
   const safeUrl = (() => {
     try {
@@ -23,6 +24,8 @@ export function ProjectViewer({ project }: { project: Project }) {
     if (!safeUrl) return;
     const controller = new AbortController();
     setBlocked(null);
+    setSameOrigin(false);
+    try { setSameOrigin(new URL(url).origin === window.location.origin); } catch { /* invalid URL is handled below */ }
 
     fetch(`/link-preview?url=${encodeURIComponent(url)}`, { signal: controller.signal })
       .then(async (response) => {
@@ -41,7 +44,6 @@ export function ProjectViewer({ project }: { project: Project }) {
     return () => controller.abort();
   }, [url, safeUrl]);
 
-  const sameOrigin = safeUrl && typeof window !== "undefined" && new URL(url).origin === window.location.origin;
   const sandbox = sameOrigin
     ? "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
     : "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
