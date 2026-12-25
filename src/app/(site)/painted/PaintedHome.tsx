@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EB_Garamond } from "next/font/google";
 import "./home.css";
+import { extraBlocks } from "../Extras";
 import "../paper/paper.css";
 import { Scene } from "../paper/Scene";
 import { Shot } from "@/components/Shot";
@@ -110,6 +111,7 @@ export default function PaintedHome({ config, data, paper = false }: HomeProps &
   const files = data.files.filter(f => placeOf(f) === "files");
 
   const content: Record<BlockId, React.ReactNode> = {
+    ...extraBlocks(config, data),
     posts: posts.length ? <Posts items={posts} /> : null,
     links: links.length ? <Index items={links.map(l => ({ id: l.id, url: l.url, title: l.title, note: l.description }))} /> : null,
     elsewhere: own.length ? <Index items={own} /> : null,
