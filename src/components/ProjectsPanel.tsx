@@ -23,9 +23,20 @@ function projectOpenMode(id: string): ProjectOpenMode {
 }
 
 function openProject(project: Project, mode = projectOpenMode(project.id), router?: ReturnType<typeof useRouter>) {
-  const path = `/projects?open=${encodeURIComponent(project.id)}`;
-  if (mode === "new-tab") window.open(path, "_blank", "noopener,noreferrer");
-  else router?.push(path);
+  if (mode === "new-tab") {
+    // Open the saved destination itself, not the internal project viewer.
+    let destination = project.url;
+    if (isSavedSubstackEmbed(destination)) {
+      const snippet = decodeSavedSnippet(destination);
+      const link = typeof DOMParser !== "undefined"
+        ? new DOMParser().parseFromString(snippet, "text/html").querySelector(".substack-post-embed a[href]")?.getAttribute("href")
+        : null;
+      if (link) destination = link;
+    }
+    window.open(destination, "_blank", "noopener,noreferrer");
+    return;
+  }
+  router?.push(`/projects?open=${encodeURIComponent(project.id)}`);
 }
 
 function isSavedSubstackEmbed(value: string) {
