@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { toggleTheme } from "@/lib/theme";
 
-const links = [["/writing", "Writing"], ["/photographs", "Gallery"], ["/work", "Projects"], ["/about", "About"], ["/search", "Search"]];
+const links = [["/writing", "Writing"], ["/photographs", "Gallery"], ["/work", "Projects"], ["/shared", "Shared"], ["/about", "About"], ["/search", "Search"]];
 
 export function Header() {
   const path = usePathname();

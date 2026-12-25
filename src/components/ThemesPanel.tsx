@@ -10,7 +10,7 @@ import { toast } from "./toast";
 type Theme = { id: string; name: string; base: string; css: string };
 type State = { active: string; themes: Theme[] };
 
-const BUILT_IN = [{ id: "classic", name: "Classic book" }, { id: "painted", name: "Painted frontispiece" }];
+const BUILT_IN = [{ id: "classic", name: "Classic book" }, { id: "painted", name: "Painted frontispiece" }, { id: "paper", name: "Paper cut" }];
 
 /** The real homepage at desktop size, scaled to fit. Custom CSS is added on top, including unsaved edits. */
 function Frame({ base, css, title, live = false }: { base: string; css: string; title: string; live?: boolean }) {
@@ -57,7 +57,7 @@ export function ThemesPanel() {
       setState(r.data);
       toast("Theme saved");
     } catch {
-      setError("Could not save. Check that each theme has a name and its CSS is under 50,000 characters.");
+      setError("Could not save. Check that each theme has a name and its CSS is under 50,000 characters. Paper cut also needs the latest API deployed.");
     } finally { setSaving(false); }
   }
   const edit = (id: string, patch: Partial<Theme>) => setState({ ...state, themes: state.themes.map((t) => t.id === id ? { ...t, ...patch } : t) });

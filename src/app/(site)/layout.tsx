@@ -3,6 +3,8 @@ import { Cormorant_Garamond, Newsreader } from "next/font/google";
 import { Header } from "./Header";
 import { themeScript } from "@/lib/theme";
 import "./journal.css";
+import "./paper/paper.css";
+import { publicRead } from "@/lib/publicRead";
 
 const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], variable: "--serif" });
 const display = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--display" });
@@ -14,9 +16,11 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Offorodo Space", type: "website" },
 };
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  // The paper-cut palette follows the live theme onto the other public pages.
+  const theme = await publicRead<{ base: string } | null>("theme", null);
   return (
-    <div className={`j ${serif.variable} ${display.variable}`}>
+    <div className={`j ${theme?.base === "paper" ? "paper-site " : ""}${serif.variable} ${display.variable}`}>
       <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       <a className="skip" href="#main">Skip to content</a>
       <Header />

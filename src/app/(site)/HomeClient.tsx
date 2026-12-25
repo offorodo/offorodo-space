@@ -78,7 +78,7 @@ export default function HomeClient({ config, data }: { config: HomepageConfig; d
 
     <Reveal><nav className="b-end" aria-label="More pages">
       <span className="b-orn" aria-hidden="true">❦</span>
-      <p>{[["/writing", "Writing"], ["/photographs", "Gallery"], ["/work", "Projects"], ["/about", "About"]].map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}</p>
+      <p>{[["/writing", "Writing"], ["/photographs", "Gallery"], ["/work", "Projects"], ["/shared", "Shared"], ["/about", "About"]].map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}</p>
     </nav></Reveal>
   </div>;
 }

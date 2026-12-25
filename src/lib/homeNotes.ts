@@ -2,7 +2,7 @@ import { DEFAULT_SECTIONS, joinBody, splitBody } from "./sections";
 import type { Section } from "./api/types";
 
 /** The API keeps at most this many posts and notes, and this much text in each. */
-export const MAX_SECTIONS = 20;
+export const MAX_SECTIONS = 100;
 export const MAX_BODY = 2000;
 
 export const noteSectionId = (noteId: string) => `note_${noteId}`.slice(0, 64);
