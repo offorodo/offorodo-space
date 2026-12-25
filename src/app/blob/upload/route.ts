@@ -1,0 +1,40 @@
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
+import { list, del } from "@vercel/blob";
+import { api } from "@/lib/library";
+
+const session = async (r: Request) => { const res = await api(r, "auth/session", "GET"); return res.ok ? (await res.json()).data : null; };
+
+export async function POST(request: Request) {
+  try {
+    return Response.json(await handleUpload({
+      request, body: (await request.json()) as HandleUploadBody,
+      onBeforeGenerateToken: async (pathname, csrf) => {
+        const user = await session(request);
+        if (!user || csrf !== user.csrf_token || !pathname.startsWith("library/")) throw new Error("Not allowed");
+        return { addRandomSuffix: true };
+      },
+    }));
+  } catch { return Response.json({ error: "Upload not allowed" }, { status: 400 }); }
+}
+
+/** Real usage of the whole store. */
+export async function GET(request: Request) {
+  if (!(await session(request))) return new Response(null, { status: 401 });
+  try {
+    let used = 0, cursor: string | undefined;
+    do { const page = await list({ cursor, limit: 1000 }); used += page.blobs.reduce((n, b) => n + b.size, 0); cursor = page.cursor; } while (cursor);
+    return Response.json({ used, limit: Number(process.env.BLOB_STORAGE_LIMIT_BYTES) || null });
+  } catch { return new Response(null, { status: 503 }); }
+}
+
+/** Permanent delete of a trashed file; the Worker checks the session and CSRF token. */
+export async function DELETE(request: Request) {
+  const id = new URL(request.url).searchParams.get("id") ?? "";
+  if (!/^[\w-]+$/.test(id)) return new Response(null, { status: 400 });
+  const found = await api(request, `library/${id}`, "GET");
+  if (!found.ok) return new Response(null, { status: found.status });
+  const file = (await found.json()).data;
+  if (!file.deleted_at) return new Response(null, { status: 409 });
+  await del(file.pathname);
+  return new Response(null, { status: (await api(request, `library/${id}`)).status });
+}

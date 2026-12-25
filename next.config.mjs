@@ -13,6 +13,11 @@ export default {
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Strict-Transport-Security", value: "max-age=31536000" },
     ] },
+    // PDF previews of the owner's own files.
+    { source: "/blob/files/:id", headers: [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'self'" },
+    ] },
     // The theme picker previews the homepage in a frame on this same site.
     { source: "/", has: [{ type: "query", key: "preview" }], headers: [
       { key: "X-Frame-Options", value: "SAMEORIGIN" },

@@ -3,6 +3,7 @@ export const NAV_GROUPS = [
     { href: "/dashboard", label: "Overview" },
     { href: "/projects", label: "Projects" },
     { href: "/notes", label: "Notes" },
+    { href: "/library", label: "Library" },
     { href: "/bookmarks", label: "Bookmarks" },
     { href: "/collections", label: "Collections" },
   ] },

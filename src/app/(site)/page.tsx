@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import LibrarySection from "./LibrarySection";
 import HomeClient from "./HomeClient";
 import PaintedHome from "./painted/PaintedHome";
 import type { Bookmark, Collection, HomepageConfig, Project } from "@/lib/api/types";
@@ -43,5 +44,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   return <>
     {!preview && theme?.css ? <style>{theme.css}</style> : null}
     <Layout config={config} data={{ links, projects, collections }} />
+    <LibrarySection />
   </>;
 }
