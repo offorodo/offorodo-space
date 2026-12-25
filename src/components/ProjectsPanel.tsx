@@ -168,12 +168,12 @@ export function ProjectsPanel() {
     {look.toolbar}
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`tiles ${look.view}`}>
-      {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || new URL(project.url).hostname}`} image={project.preview_url} onOpen={() => router.push(`/projects?open=${encodeURIComponent(project.id)}`)}>
+      {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || (isSavedSubstackEmbed(project.url) ? "Substack embed" : new URL(project.url).hostname)}`} image={project.preview_url} onOpen={() => router.push(`/projects?open=${encodeURIComponent(project.id)}`)}>
         <IconButton icon="edit" label="Edit" onClick={() => startEdit(project)} />
         <CopyButton text={project.url} label="Copy link" icon="link" />
         <IconButton icon={home.has(project.id) ? "homeOff" : "home"} label={home.has(project.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(project.id)} onClick={() => void publish(project)} />
         <More>
-          <button type="button" onClick={() => setPreviewing(project)}>Preview</button>
+          <button type="button" onClick={() => isSavedSubstackEmbed(project.url) ? router.push(`/projects?open=${encodeURIComponent(project.id)}`) : setPreviewing(project)}>Preview</button>
           <button type="button" disabled={busy} onClick={() => void setVisibility(project)}>{project.visibility === "public" ? "Make private" : "Make public"}</button>
           <button type="button" disabled={busy} onClick={() => void duplicate(project)}>Duplicate</button>
           {project.repository_url && <CopyButton text={project.repository_url} label="Copy repository link" />}
