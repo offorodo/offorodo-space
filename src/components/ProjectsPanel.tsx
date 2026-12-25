@@ -189,13 +189,14 @@ export function ProjectsPanel() {
     {previewing && <SitePreview url={previewing.url} title={previewing.title} onClose={() => setPreviewing(null)} />}
     {(adding || editing) && <Modal title={editing ? "Edit project" : "New project"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}
-      <Field id="project-url" label="Link" type="url" value={draft.url ?? ""} onChange={(e) => setDraft({ ...draft, url: e.target.value })} required autoFocus placeholder="Paste a link" />
-      <LinkPreview url={draft.url ?? ""} onMeta={(m, old) => setDraft((d) => ({ ...d,
+      <label className="field"><span>Website link or embed code</span><textarea id="project-url" className="input" rows={isEmbedSnippet(linkInput) ? 7 : 2} value={linkInput} onChange={(e) => { setLinkInput(e.target.value); setDraft((d) => ({ ...d, url: e.target.value, title: d.title || (isEmbedSnippet(e.target.value) ? "Substack embed" : "") })); }} required autoFocus placeholder="Paste a website URL or Substack embed HTML" /></label>
+      <p className="muted">Paste a normal website URL, or paste the complete Substack embed snippet.</p>
+      {!isEmbedSnippet(linkInput) && <LinkPreview url={linkInput} onMeta={(m, old) => setDraft((d) => ({ ...d,
         title: !d.title || d.title === old?.title ? m.title : d.title,
         description: !d.description || d.description === old?.description ? m.description : d.description,
         preview_url: !d.preview_url || d.preview_url === old?.image ? m.image : d.preview_url,
         repository_url: d.repository_url || (/^https:\/\/github\.com\/[^/]+\/[^/]+/.test(d.url ?? "") ? d.url : ""),
-      }))} />
+      }))} />}
       <Field id="project-title" label="Name" value={draft.title ?? ""} onChange={(e) => setDraft({ ...draft, title: e.target.value })} required maxLength={160} />
       <details><summary>More options</summary>
       <Field id="project-repository" label="Repository link" type="url" value={draft.repository_url ?? ""} onChange={(e) => setDraft({ ...draft, repository_url: e.target.value })} />
