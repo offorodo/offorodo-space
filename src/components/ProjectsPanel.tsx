@@ -13,10 +13,40 @@ import { ProjectViewer } from "./ProjectViewer";
 import { toast } from "./toast";
 
 const empty: ProjectInput = { title: "", description: "", url: "", repository_url: "", preview_url: "", category: "Other", tags: [], visibility: "private" };
+const SUBSTACK_EMBED_PREFIX = "https://embed.offorodo.invalid/substack?code=";
+
+function encodeSubstackSnippet(value: string): string | null {
+  if (typeof DOMParser === "undefined" || value.length > 20000) return null;
+  const parsed = new DOMParser().parseFromString(value, "text/html");
+  const embed = parsed.querySelector(".substack-post-embed");
+  const link = embed?.querySelector("a[href]");
+  if (!embed || !link) return null;
+  try {
+    const post = new URL(link.getAttribute("href") ?? "");
+    if (post.protocol !== "https:" || !["substack.com", "www.substack.com"].includes(post.hostname)) return null;
+    const bytes = new TextEncoder().encode(value);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return SUBSTACK_EMBED_PREFIX + btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  } catch { return null; }
+}
+
+function decodeSavedSnippet(value: string): string {
+  if (!value.startsWith(SUBSTACK_EMBED_PREFIX)) return value;
+  try {
+    const encoded = new URL(value).searchParams.get("code") ?? "";
+    const binary = atob(encoded.replace(/-/g, "+").replace(/_/g, "/"));
+    return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+  } catch { return ""; }
+}
+
+function isEmbedSnippet(value: string) {
+  return /<\\s*(?:div|script|iframe)\\b/i.test(value);
+}
 
 export function ProjectsPanel() {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [draft, setDraft] = useState<ProjectInput>(empty);
+  const [draft, setDraft] = useState<ProjectInput>(empty);\n  const [linkInput, setLinkInput] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const [tagsText, setTagsText] = useState("");
   const [loading, setLoading] = useState(true);
@@ -46,20 +76,27 @@ export function ProjectsPanel() {
 
   function reset() {
     setAdding(false);
-    setDraft(empty); setTagsText(""); setEditing(null);
+    setDraft(empty); setLinkInput(""); setTagsText(""); setEditing(null);
   }
 
   function startEdit(project: Project) {
     setEditing(project.id);
     setDraft({ title: project.title, description: project.description, url: project.url, repository_url: project.repository_url ?? "", preview_url: project.preview_url ?? "", category: project.category, visibility: project.visibility, sort_order: project.sort_order, tags: JSON.parse(project.tags_json || "[]") as string[] });
-    setTagsText((JSON.parse(project.tags_json || "[]") as string[]).join(", "));
+    setLinkInput(decodeSavedSnippet(project.url));\n    setTagsText((JSON.parse(project.tags_json || "[]") as string[]).join(", "));
     setError("");
   }
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError("");
-    const input: ProjectInput = { ...draft, title: draft.title?.trim(), url: draft.url?.trim(), repository_url: draft.repository_url?.trim() || null, preview_url: draft.preview_url?.trim() || null, tags: tagsText.split(",").map((tag) => tag.trim()).filter(Boolean) };
+    const rawLink = linkInput.trim();
+    const encodedEmbed = isEmbedSnippet(rawLink) ? encodeSubstackSnippet(rawLink) : null;
+    if (isEmbedSnippet(rawLink) && !encodedEmbed) {
+      setError("Paste a valid Substack embed snippet containing its .substack-post-embed block and Substack post link.");
+      setBusy(false);
+      return;
+    }
+    const input: ProjectInput = { ...draft, title: draft.title?.trim(), url: encodedEmbed ?? rawLink, repository_url: draft.repository_url?.trim() || null, preview_url: draft.preview_url?.trim() || null, tags: tagsText.split(",").map((tag) => tag.trim()).filter(Boolean) };
     try {
       if (editing) await getApi().updateProject(editing, input);
       else await getApi().createProject(input);
@@ -166,7 +203,7 @@ export function ProjectsPanel() {
       <label className="field"><span>Description</span><textarea className="input" rows={3} maxLength={2000} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
       <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as ProjectInput["visibility"] })}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
       </details>
-      <div className="dialog-actions"><Button primary type="submit" disabled={busy || !draft.title?.trim() || !draft.url?.trim()}>{busy ? "Saving…" : editing ? "Save changes" : "Add project"}</Button></div>
+      <div className="dialog-actions"><Button primary type="submit" disabled={busy || !draft.title?.trim() || !linkInput.trim()}>{busy ? "Saving…" : editing ? "Save changes" : "Add project"}</Button></div>
     </form>
     </Modal>}
   </section>;
