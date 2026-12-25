@@ -125,7 +125,6 @@ export function ProjectViewer({ project }: { project: Project }) {
         <>
           {target.local && <p className="viewer-hint">Local address: this opens on the device or network where your browser is running. Make sure the local website is running.</p>}
           <iframe key={`${target.parsed.href}:${reload}`} src={target.parsed.href} title={title} referrerPolicy="no-referrer" allow="clipboard-write; fullscreen" sandbox={sandbox} onError={goFullPage} />
-          <p className="viewer-hint">Some websites block embedding. Use Open full screen when a site refuses to load here.</p>
         </>
       )}
     </section>
