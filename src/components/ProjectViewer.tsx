@@ -12,18 +12,18 @@ function inspectUrl(value: string) {
     const local = host === "localhost"
       || host.endsWith(".localhost")
       || host === "[::1]"
-      || /^127(?:\.\d{1,3}){3}$/.test(host)
-      || /^10(?:\.\d{1,3}){3}$/.test(host)
-      || /^192\.168(?:\.\d{1,3}){2}$/.test(host)
-      || /^172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}$/.test(host)
-      || /^169\.254(?:\.\d{1,3}){2}$/.test(host);
+      || /^127(?:\\.\\d{1,3}){3}$/.test(host)
+      || /^10(?:\\.\\d{1,3}){3}$/.test(host)
+      || /^192\\.168(?:\\.\\d{1,3}){2}$/.test(host)
+      || /^172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2}$/.test(host)
+      || /^169\\.254(?:\\.\\d{1,3}){2}$/.test(host);
     return { parsed, local };
   } catch {
     return null;
   }
 }
 
-/** Opens a saved website directly in the owner's browser, including localhost projects. */
+/** Opens saved websites in the viewer, with direct-navigation fallback for known iframe blockers. */
 export function ProjectViewer({ project }: { project: Project }) {
   const { url, title } = project;
   const [reload, setReload] = useState(0);
@@ -35,12 +35,24 @@ export function ProjectViewer({ project }: { project: Project }) {
       setSameOrigin(false);
       return;
     }
+
     setSameOrigin(target.parsed.origin === window.location.origin);
+
+    // Papyra explicitly sends frame-ancestors 'none' and X-Frame-Options: DENY.
+    // Browsers do not expose reliable cross-origin iframe failure details to JavaScript,
+    // so bypass the iframe for this known blocker and open it as a normal full page.
+    if (target.parsed.hostname.toLowerCase() === "papyra-production.up.railway.app") {
+      window.location.replace(target.parsed.href);
+    }
   }, [url]);
 
   const sandbox = sameOrigin
     ? "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
     : "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
+
+  const goFullPage = () => {
+    if (target) window.location.assign(target.parsed.href);
+  };
 
   return (
     <section className="viewer" aria-label={`Project: ${title}`}>
@@ -64,8 +76,9 @@ export function ProjectViewer({ project }: { project: Project }) {
             referrerPolicy="no-referrer"
             allow="clipboard-write; fullscreen"
             sandbox={sandbox}
+            onError={goFullPage}
           />
-          <p className="viewer-hint">If this website blocks embedding or appears blank, use “Open full screen” to launch it directly in a new tab without the Offorodo Space viewer frame.</p>
+          <p className="viewer-hint">If the browser reports an iframe load error, Offorodo Space will open the site as a full page. Some sites block embedding without exposing a detectable error; those require a site-specific fallback.</p>
         </>
       )}
     </section>
