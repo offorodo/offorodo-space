@@ -25,7 +25,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   const { section } = await params;
   if (section === "notes") return <NotesPanel />;
   if (section === "settings") return <SettingsPanel />;
-  if (section === "projects") return <ProjectsPanel />;
+  if (section === "projects") return <Suspense fallback={<p className="muted">Loading projects…</p>}><ProjectsPanel /></Suspense>;
   if (section === "bookmarks") return <BookmarksPanel />;
   if (section === "collections") return <CollectionsPanel />;
   if (section === "admin") return <Suspense><AdminPanel /></Suspense>;

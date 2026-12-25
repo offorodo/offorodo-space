@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getApi } from "@/lib/api";
 import type { Project, ProjectInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
@@ -8,6 +9,7 @@ import { IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { LinkPreview } from "./LinkPreview";
 import { SitePreview } from "./SitePreview";
+import { ProjectViewer } from "./ProjectViewer";
 import { toast } from "./toast";
 
 const empty: ProjectInput = { title: "", description: "", url: "", repository_url: "", preview_url: "", category: "Other", tags: [], visibility: "private" };
@@ -39,6 +41,8 @@ export function ProjectsPanel() {
   const [adding, setAdding] = useState(false);
   const [previewing, setPreviewing] = useState<Project | null>(null);
   const home = useHomepage("project", setError);
+  const router = useRouter();
+  const openId = useSearchParams().get("open");
 
   function reset() {
     setAdding(false);
@@ -115,13 +119,17 @@ export function ProjectsPanel() {
 
   if (loading) return <><h1>Projects</h1><Skeleton lines={5} /></>;
 
+  const opened = openId ? projects.find((project) => project.id === openId) : null;
+  if (opened) return <ProjectViewer project={opened} />;
+  if (openId) return <section><Head title="Projects" onAdd={() => { reset(); setAdding(true); }} /><p className="muted">That project could not be found. It may have been deleted.</p></section>;
+
   return <section>
     <Head title="Projects" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}
     {look.toolbar}
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`tiles ${look.view}`}>
-      {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || new URL(project.url).hostname}`} image={project.preview_url}>
+      {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || new URL(project.url).hostname}`} image={project.preview_url} onOpen={() => router.push(`/projects?open=${encodeURIComponent(project.id)}`)}>
         <IconButton icon="edit" label="Edit" onClick={() => startEdit(project)} />
         <CopyButton text={project.url} label="Copy link" icon="link" />
         <IconButton icon={home.has(project.id) ? "homeOff" : "home"} label={home.has(project.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(project.id)} onClick={() => void publish(project)} />

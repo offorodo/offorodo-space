@@ -63,7 +63,7 @@ export function Dashboard() {
     {stats && <div className="stats">{stats.map((s) => <Link key={s.label} className="stat" href={s.href}><i><Icon name={s.icon} /></i><span>{s.label}</span><strong><Count to={s.value} /></strong><small>{s.note}</small></Link>)}</div>}
     {data && <div className="grid">
       <section className="sec"><h2>Recently edited</h2>
-        {data.recent.length ? data.recent.map((r) => <Link className="row" key={`${r.type}:${r.id}`} href={`/${r.type}s`}><span>{r.title}</span><span className="muted">{r.type} · {fmtWhen(r.updated_at)}</span></Link>) : <p className="muted">Nothing yet. Press C to capture something.</p>}
+        {data.recent.length ? data.recent.map((r) => <Link className="row" key={`${r.type}:${r.id}`} href={r.type === "project" ? `/projects?open=${encodeURIComponent(r.id)}` : `/${r.type}s`}><span>{r.title}</span><span className="muted">{r.type} · {fmtWhen(r.updated_at)}</span></Link>) : <p className="muted">Nothing yet. Press C to capture something.</p>}
       </section>
       <section className="sec"><h2>Recent activity</h2>
         {activity.length ? activity.slice(0, 8).map((a) => <div className="row" key={a.id}><span>{describeActivity(a.action)}</span><span className="muted">{fmtWhen(a.created_at)}</span></div>) : <p className="muted">No activity recorded yet.</p>}
