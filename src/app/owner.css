@@ -562,3 +562,5 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
   .shell .main:has(.viewer){height:auto;min-height:0;padding:0 0 calc(61px + env(safe-area-inset-bottom))}
   .shell:has(.viewer) .side>.button{display:none}
 }
+
+.viewer-hint{margin:0;padding:8px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}

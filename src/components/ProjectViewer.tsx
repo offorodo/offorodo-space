@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Project } from "@/lib/api/types";
 
 function inspectUrl(value: string) {
@@ -28,7 +28,7 @@ export function ProjectViewer({ project }: { project: Project }) {
   const { url, title } = project;
   const [reload, setReload] = useState(0);
   const [sameOrigin, setSameOrigin] = useState<boolean | null>(null);
-  const target = inspectUrl(url);
+  const target = useMemo(() => inspectUrl(url), [url]);
 
   useEffect(() => {
     if (!target) {
