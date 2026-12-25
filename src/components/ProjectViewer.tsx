@@ -48,7 +48,7 @@ export function ProjectViewer({ project }: { project: Project }) {
         <Link className="btn" href="/projects">← Projects</Link>
         <strong title={title}>{title}</strong>
         <button type="button" className="btn" onClick={() => setReload((value) => value + 1)}>Reload</button>
-        {target && <a className="btn" href={target.parsed.href} target="_blank" rel="noopener noreferrer">New tab ↗</a>}
+        {target && <a className="btn" href={target.parsed.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${title} in a new full-page tab`}>Open full screen ↗</a>}
       </div>
       {!target ? (
         <p className="viewer-note" role="alert">Enter a valid HTTP or HTTPS website address.</p>
@@ -65,7 +65,7 @@ export function ProjectViewer({ project }: { project: Project }) {
             allow="clipboard-write; fullscreen"
             sandbox={sandbox}
           />
-          <p className="viewer-hint">If the page stays blank, the website may prohibit iframe embedding. Change its own security headers to allow Offorodo Space; this dashboard cannot override that restriction.</p>
+          <p className="viewer-hint">If this website blocks embedding or appears blank, use “Open full screen” to launch it directly in a new tab without the Offorodo Space viewer frame.</p>
         </>
       )}
     </section>
