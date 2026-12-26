@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./owner.css";
+import "./dock.css";
 import { themeScript } from "@/lib/theme";
 
 export const metadata: Metadata = {

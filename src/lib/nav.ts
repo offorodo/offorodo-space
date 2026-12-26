@@ -1,18 +1,22 @@
 export const NAV_GROUPS = [
-  { label: "Library", items: [
+  { label: "Home", items: [
     { href: "/dashboard", label: "Overview" },
-    { href: "/projects", label: "Projects" },
+  ] },
+  { label: "Content", items: [
     { href: "/notes", label: "Notes" },
-    { href: "/library", label: "Library" },
+    { href: "/projects", label: "Projects" },
     { href: "/bookmarks", label: "Bookmarks" },
     { href: "/collections", label: "Collections" },
+    { href: "/library", label: "Library" },
   ] },
-  { label: "Manage", items: [
+  { label: "Publish", items: [
     { href: "/admin", label: "Admin" },
     { href: "/themes", label: "Themes" },
+  ] },
+  { label: "System", items: [
     { href: "/infrastructure", label: "Control Center" },
-    { href: "/trash", label: "Trash" },
     { href: "/settings", label: "Settings" },
+    { href: "/trash", label: "Trash" },
   ] },
 ] as const;
 

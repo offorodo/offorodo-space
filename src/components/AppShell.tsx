@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { CompactDock } from "./CompactDock";
 import { ApiError, getApi, type Session } from "@/lib/api";
 import { NAV, NAV_GROUPS } from "@/lib/nav";
 import { Modal } from "./library";
@@ -35,6 +37,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [path]);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => { try { setCompact(localStorage.getItem("nav:compact") === "1"); } catch { /* storage blocked */ } }, []);
+  function switchMode(next: boolean) {
+    const apply = () => { setCompact(next); setMore(false); };
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => flushSync(apply));
+    else apply();
+    try { localStorage.setItem("nav:compact", next ? "1" : "0"); } catch { /* storage blocked */ }
+  }
 
   useEffect(() => {
     const c = new AbortController();
@@ -63,7 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="shell">
+    <div className={compact ? "shell compact" : "shell"}>
       <a className="skip" href="#content">Skip to content</a>
       <aside className="side">
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
@@ -77,6 +87,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="side-foot">
           <Button className="search-open" onClick={() => window.dispatchEvent(new Event("command-palette"))}>Search <kbd>⌘K</kbd></Button>
           <Button onClick={toggleTheme} aria-label="Switch between light and dark theme">◐</Button>
+          <Button onClick={() => switchMode(true)}>Compact</Button>
           <Button className="sign-out" onClick={signOut}>Sign out</Button>
         </div>
       </aside>
@@ -94,8 +105,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="sheet-links">
           {NAV.filter((n) => !TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
         </div>
+        <Button onClick={() => switchMode(true)}>Compact mode</Button>
         <Button onClick={signOut}>Sign out</Button>
       </Modal>}
+      {compact && <CompactDock path={path} onExpand={() => switchMode(false)} onSignOut={signOut} />}
       <CommandPalette />
       <Toaster />
     </div>
