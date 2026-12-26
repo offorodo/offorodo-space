@@ -1,4 +1,4 @@
-import type { HomepageConfig } from "./api/types";
+import type { HomepageConfig, SpaceApi } from "./api/types";
 
 export type ListKind = "project" | "bookmark" | "collection";
 export const BLOCK_OF = { project: "projects", bookmark: "links", collection: "collections" } as const;
@@ -12,4 +12,12 @@ export function listedChange(config: HomepageConfig, kind: ListKind, id: string,
   const rest = before.filter((x) => x !== id);
   if (!on) return { [key]: rest };
   return { [key]: [...rest, id], [show]: true, hidden_blocks: (config.hidden_blocks ?? []).filter((x) => x !== BLOCK_OF[kind]) };
+}
+
+/** Saves a homepage change, and repeats it on any unpublished draft so publishing the draft later does not undo it. */
+export async function editHomepage(api: SpaceApi, edit: (c: HomepageConfig) => Partial<Omit<HomepageConfig, "draft">>) {
+  const { draft, ...live } = await api.getHomepageConfig();
+  const saved = await api.updateHomepageConfig({ ...live, ...edit(live) });
+  if (draft) await api.updateHomepageConfig({ ...draft, ...edit(draft), draft: true });
+  return saved;
 }

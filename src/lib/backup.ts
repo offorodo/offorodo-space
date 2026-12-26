@@ -5,7 +5,7 @@ export type Library = { projects: Project[]; bookmarks: Bookmark[]; collections:
 export type Backup = Library & { exported_at: string; homepage?: HomepageConfig };
 
 /** The API returns at most this many rows per list and has no next page. */
-export const LIMITS = { projects: 200, bookmarks: 300, collections: 200, notes: 50 };
+export const LIMITS = { projects: 200, bookmarks: 300, collections: 200, notes: 500 };
 
 export async function readLibrary(api: SpaceApi): Promise<Library> {
   const [projects, bookmarks, collections, vaults] = await Promise.all([api.getProjects(), api.getBookmarks(), api.getCollections(), api.getVaults()]);

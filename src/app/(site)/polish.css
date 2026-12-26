@@ -46,3 +46,6 @@
 .j footer{font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 
 @media(hover:none){.j .leaf article:hover{padding-inline:0;background:none}}
+
+/* Keep the whole menu, theme button included, together on phones. */
+@media(max-width:480px){.j header nav{gap:2px 10px;font-size:14px}.j header nav button{min-width:28px}}

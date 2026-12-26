@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { getApi, type HomepageConfig } from "@/lib/api";
 import { addNote, removeNote, noteSectionId, MAX_SECTIONS } from "@/lib/homeNotes";
 import { category, placeOf, type LibraryFile } from "@/lib/library";
-import { listedChange, type ListKind } from "@/lib/publish";
+import { editHomepage, listedChange, type ListKind } from "@/lib/publish";
 import { DEFAULT_SECTIONS } from "@/lib/sections";
 import { CopyButton, Search, matches } from "../library";
 import { Button, Notice, Skeleton } from "../ui";
@@ -43,19 +43,10 @@ async function load(): Promise<Data> {
   ] };
 }
 
-/** Saves a homepage change, and repeats it on any unpublished draft so publishing the draft later does not undo it. */
-async function editHomepage(edit: (c: HomepageConfig) => Partial<Omit<HomepageConfig, "draft">>) {
-  const api = getApi();
-  const { draft, ...live } = await api.getHomepageConfig();
-  const saved = await api.updateHomepageConfig({ ...live, ...edit(live) });
-  if (draft) await api.updateHomepageConfig({ ...draft, ...edit(draft), draft: true });
-  return saved;
-}
-
 async function setPublic(item: Item, on: boolean, data: Data): Promise<HomepageConfig> {
   const api = getApi();
   if (item.kind === "note") {
-    return editHomepage((c) => {
+    return editHomepage(api, (c) => {
       const sections = on ? addNote(c.sections ?? DEFAULT_SECTIONS, item.note) : removeNote(c.sections ?? DEFAULT_SECTIONS, item.note.id);
       if (sections.length > MAX_SECTIONS) throw new Error(`Your homepage holds ${MAX_SECTIONS} posts and notes.`);
       return { sections, ...(on ? { hidden_blocks: (c.hidden_blocks ?? []).filter((x) => x !== "notes") } : {}) };
@@ -64,14 +55,14 @@ async function setPublic(item: Item, on: boolean, data: Data): Promise<HomepageC
   if (item.kind === "file") {
     const res = await fetch(`/api/v1/library/${item.file.id}`, { method: "PATCH", headers: { "X-CSRF-Token": await csrf() }, body: JSON.stringify(on ? { published: true, show_from: null } : { published: false }) });
     if (!res.ok) throw new Error();
-    return on ? editHomepage((c) => ({ hidden_blocks: (c.hidden_blocks ?? []).filter((x) => x !== placeOf(item.file)) })) : data.config;
+    return on ? editHomepage(api, (c) => ({ hidden_blocks: (c.hidden_blocks ?? []).filter((x) => x !== placeOf(item.file)) })) : data.config;
   }
   const change = { visibility: on ? "public" as const : "private" as const };
   if (item.kind === "project") await api.updateProject(item.id, change);
   else if (item.kind === "bookmark") await api.updateBookmark(item.id, change);
   else await api.updateCollection(item.id, change);
   const publicIds = data.items.flatMap((i) => i.kind === item.kind && i.live ? [i.key] : []);
-  return editHomepage((c) => listedChange(c, item.kind as ListKind, item.key, on, publicIds));
+  return editHomepage(api, (c) => listedChange(c, item.kind as ListKind, item.key, on, publicIds));
 }
 
 export function Visibility() {

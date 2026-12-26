@@ -185,7 +185,7 @@ export function ProjectsPanel() {
         await refresh();
       } catch { setError("Could not make this public."); return; }
     }
-    await home.toggle(project.id);
+    await home.toggle(project.id, projects.filter((x) => x.visibility === "public").map((x) => x.id));
   }
 
   if (loading) return <><h1>Projects</h1><Skeleton lines={5} /></>;

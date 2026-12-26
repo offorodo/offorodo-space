@@ -63,7 +63,7 @@ export function BookmarksPanel() {
         setItems(current => current.map(x => x.id === saved.id ? saved : x));
       } catch { setError("Could not make this public."); return; }
     }
-    await home.toggle(item.id);
+    await home.toggle(item.id, items.filter((x) => x.visibility === "public").map((x) => x.id));
   }
   if (loading) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
   return <section>

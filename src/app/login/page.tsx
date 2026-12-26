@@ -22,7 +22,7 @@ export default function Login() {
   }
 
   return (
-    <main className="center"><form className="card" onSubmit={submit}>
+    <main className="center"><form className="card" method="post" onSubmit={submit}>
       <h1>Sign in</h1><p className="muted" style={{ marginBottom: 24 }}>Offorodo Space is private.</p>
       <Field id="username" name="username" label="Username" autoComplete="username" required />
       <Field id="password" name="password" label="Password" type="password" autoComplete="current-password" required />

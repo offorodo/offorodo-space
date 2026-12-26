@@ -23,7 +23,7 @@ const SPECIAL: Record<string, string> = {
 export function describeActivity(action: string) {
   if (SPECIAL[action]) return SPECIAL[action];
   const [area, verb] = action.split(".");
-  const noun = area === "homepage" ? "Homepage" : area.charAt(0).toUpperCase() + area.slice(1, -1);
+  const noun = area === "homepage" ? "Homepage" : area.charAt(0).toUpperCase() + area.slice(1).replace(/s$/, "");
   return `${noun} ${verb ?? ""}`.trim();
 }
 
