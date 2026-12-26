@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { ActiveSession, Activity, Bookmark, BookmarkInput, Overview, Project, ProjectInput, SearchHit, Session, SpaceApi, TrashItem } from "./types";
+import type { ActiveSession, Activity, Bookmark, BookmarkInput, Overview, Project, ProjectInput, SearchHit, Session, SpaceApi, TrashItem, Mark } from "./types";
 
 type Envelope<T> = { data: T };
 type NoteSummary = { id: string; path: string; updated_at: string; content?: string };
@@ -154,6 +154,18 @@ export const realApi: SpaceApi = {
     const result = await apiFetch<Envelope<{ path?: string }>>(`/api/v1/notes/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(signal), body: { content, path }, signal });
     // An older API ignores `path`; do not report a rename that did not happen.
     if (path && result.data.path !== path) throw new Error("rename_unsupported");
+  },
+  async getMarks(noteId, signal) {
+    return (await apiFetch<Envelope<Mark[]>>(`/api/v1/notes/${encodeURIComponent(noteId)}/marks`, { signal })).data;
+  },
+  async addMark(noteId, input, signal) {
+    return (await apiFetch<Envelope<Mark>>(`/api/v1/notes/${encodeURIComponent(noteId)}/marks`, { method: "POST", headers: await csrf(signal), body: input, signal })).data;
+  },
+  async updateMark(id, note, signal) {
+    await apiFetch<unknown>(`/api/v1/marks/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(signal), body: { note }, signal });
+  },
+  async deleteMark(id, signal) {
+    await apiFetch<unknown>(`/api/v1/marks/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });
   },
   async deleteNote(id, signal) {
     await apiFetch<void>(`/api/v1/notes/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });
