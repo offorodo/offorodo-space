@@ -85,7 +85,7 @@ export function LibraryPanel() {
         // The Blob SDK retries rejected uploads from 0%, so stop as soon as progress falls back.
         const stop = new AbortController();
         let best = 0;
-        const blob = await uploadPresigned(`library/${crypto.randomUUID()}/${f.name.replace(/[?#]|\.\./g, "_")}`, f, {
+        const blob = await uploadPresigned(`library/${crypto.randomUUID()}/file${/\.[a-z0-9]{1,8}$/i.exec(f.name)?.[0].toLowerCase() ?? ""}`, f, {
           access: "private", handleUploadUrl: "/blob/upload", clientPayload: token, contentType: mime, multipart: f.size > 5e6, abortSignal: stop.signal,
           onUploadProgress: (p) => { if (p.percentage < best - 20) stop.abort(); best = Math.max(best, p.percentage); setStatus(`${f.name}: ${Math.round(p.percentage)}%`); },
         });

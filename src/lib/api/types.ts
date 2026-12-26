@@ -39,7 +39,12 @@ export interface HomeLink { id:string; title:string; url:string; note:string; }
 export interface TimelineRow { id:string; when:string; title:string; note:string; }
 export interface Extras { now?:string; quote?:string; quote_by?:string; timeline?:TimelineRow[]; interests?:string[]; contact?:string; email?:string; }
 export interface HomepageConfig { extras?:Extras; links?:HomeLink[]; order?:string[]; hidden_blocks?:string[]; sections?:Section[]; draft?:HomepageConfig; publish?:boolean; title:string; description:string; show_projects:boolean; show_bookmarks:boolean; show_collections:boolean; selected_project_ids:string[]; selected_bookmark_ids:string[]; selected_collection_ids:string[]; }
+export interface Mark { id: string; note_id: string; kind: "highlight" | "place"; start: number; quote: string; note: string; created_at: string; }
 export interface SpaceApi {
+  getMarks(noteId: string, signal?: AbortSignal): Promise<Mark[]>;
+  addMark(noteId: string, input: { kind: Mark["kind"]; start: number; quote: string }, signal?: AbortSignal): Promise<Mark>;
+  updateMark(id: string, note: string, signal?: AbortSignal): Promise<void>;
+  deleteMark(id: string, signal?: AbortSignal): Promise<void>;
   getHomepageConfig(signal?:AbortSignal):Promise<HomepageConfig>;
   updateHomepageConfig(input:Omit<HomepageConfig,"draft"> & { draft?:boolean },signal?:AbortSignal):Promise<HomepageConfig>;
   getStatus(signal?: AbortSignal): Promise<ApiStatus>;

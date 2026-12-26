@@ -8,6 +8,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!found.ok) found = await api(request, `library/${id}`);
   if (!found.ok) return new Response(null, { status: 404 });
   const file = (await found.json()).data;
+  // No path means FILE_KEY differs between this app and the API.
+  if (!file.pathname) return new Response(null, { status: 503 });
   const range = request.headers.get("range");
   const blob = await get(file.pathname, { access: "private", headers: range ? { range } : undefined, ifNoneMatch: range ? undefined : request.headers.get("if-none-match") ?? undefined });
   // The access check above runs every time; an unchanged file is just not sent again.

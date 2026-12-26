@@ -10,5 +10,7 @@ export const warning = (used: number, limit: number) => [100, 95, 85, 70].find((
 export const api = (request: Request, path: string, method = request.method) => {
   const headers = new Headers();
   for (const h of ["cookie", "origin", "x-csrf-token"]) { const v = request.headers.get(h); if (v) headers.set(h, v); }
+  // Lets the API give this server, and nobody else, a public file's storage path.
+  if (process.env.FILE_KEY && path.startsWith("public/library/")) headers.set("x-file-key", process.env.FILE_KEY);
   return fetch(`${process.env.API_ORIGIN?.replace(/\/$/, "")}/api/v1/${path}`, { method, headers, cache: "no-store" });
 };

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Markdown } from "./Markdown";
+import { Reader } from "./Reader";
 import { IconButton } from "./icons";
 import { excerpt } from "@/lib/format";
 import { getApi } from "@/lib/api";
@@ -187,7 +187,7 @@ export function NotesPanel() {
       </ul>
       {notes.length > 0 && !notes.some(x => matches(query, x.name, x.content)) && <p className="muted">Nothing matches your search.</p>}
       {open && <Modal title={open.name.replace(/\.md$/i, "")} onClose={() => setOpenId("")}>
-        <div className="note-body"><Markdown source={open.content} /></div>
+        <Reader noteId={open.id} source={open.content} />
         <div className="dialog-actions">
           <Button disabled={home.busy} onClick={() => void togglePublish(open)}>{home.has(open.id) ? "Remove from homepage" : "Publish to homepage"}</Button>
           <Button onClick={() => download(open)}>Export .md</Button>
