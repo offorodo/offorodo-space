@@ -5,6 +5,7 @@ import { Shot } from "./Shot";
 import { IconButton, type IconName } from "./icons";
 import { toast } from "./toast";
 import { DEFAULT_SECTIONS } from "@/lib/sections";
+import { editHomepage, listedChange } from "@/lib/publish";
 import { addNote, removeNote, syncNote, noteSectionId, MAX_SECTIONS } from "@/lib/homeNotes";
 import type { Section } from "@/lib/api/types";
 
@@ -56,17 +57,16 @@ export function useHomepage(kind: Kind, onError: (message: string) => void) {
   useEffect(() => { getApi().getHomepageConfig().then(setConfig).catch(() => {}); }, []);
   const key = `selected_${kind}_ids` as const;
   const has = (id: string) => config?.[key]?.includes(id) ?? false;
-  async function toggle(id: string) {
+  /** `publicIds` are all the public items of this kind, needed if the homepage has no list yet. */
+  async function toggle(id: string, publicIds: string[] = []) {
     try {
-      const current = await getApi().getHomepageConfig();
-      const ids = current[key] ?? [];
-      const next = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-      const { draft, ...live } = current;
-      const change = { [key]: next, ...(next.includes(id) ? { [`show_${kind}s`]: true } : {}) };
-      setConfig(await getApi().updateHomepageConfig({ ...live, ...change }));
-      // keep a pending draft in step, so publishing it later does not undo this
-      if (draft) await getApi().updateHomepageConfig({ ...draft, ...change, draft: true });
-      toast(next.includes(id) ? "Added to your homepage" : "Removed from your homepage");
+      const api = getApi();
+      let on = false;
+      setConfig(await editHomepage(api, (c) => {
+        on = !(c[key] ?? []).includes(id);
+        return listedChange(c, kind, id, on, publicIds);
+      }));
+      toast(on ? "Added to your homepage" : "Removed from your homepage");
     } catch { onError("Could not update the homepage."); }
   }
   return { has, toggle };

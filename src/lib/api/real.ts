@@ -2,15 +2,18 @@ import { apiFetch } from "./client";
 import type { ActiveSession, Activity, Bookmark, BookmarkInput, Overview, Project, ProjectInput, SearchHit, Session, SpaceApi, TrashItem } from "./types";
 
 type Envelope<T> = { data: T };
-type NoteSummary = { id: string; path: string; updated_at: string };
+type NoteSummary = { id: string; path: string; updated_at: string; content?: string };
 type NoteDetail = { id: string; path: string; content: string; updated_at: string };
 let csrfToken = "";
+// A sign-in that expired or was replaced in another tab makes the cached token useless.
+if (typeof window !== "undefined") window.addEventListener("auth-lost", () => { csrfToken = ""; });
 
 async function fetchNotes(vaultId: string, signal?: AbortSignal) {
   const list = await apiFetch<Envelope<NoteSummary[]> & { page: { limit: number; next_cursor: string | null; has_more: boolean } }>(
-    `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes`, { signal },
+    `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes?include=content`, { signal },
   );
   return Promise.all(list.data.map(async (item) => {
+    if (typeof item.content === "string") return { ...item, content: item.content, name: item.path.slice(1) };
     const detail = await apiFetch<Envelope<NoteDetail>>(`/api/v1/notes/${encodeURIComponent(item.id)}`, { signal });
     return { ...detail.data, name: detail.data.path.slice(1) };
   }));

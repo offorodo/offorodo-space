@@ -46,6 +46,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => c.abort();
   }, [router]);
 
+  // Say so instead of redirecting, so nothing half-typed is thrown away.
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    const lost = (e: Event) => setExpired((e as CustomEvent<number>).detail === 401);
+    window.addEventListener("auth-lost", lost);
+    return () => window.removeEventListener("auth-lost", lost);
+  }, []);
+
   if (error) return <main className="center"><Notice>{error}</Notice></main>;
   if (!session) return <main className="center" aria-busy="true"><div className="card"><Skeleton /></div></main>;
 
@@ -72,7 +80,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button className="sign-out" onClick={signOut}>Sign out</Button>
         </div>
       </aside>
-      <main className="main" id="content" tabIndex={-1} key={path}>{children}</main>
+      <main className="main" id="content" tabIndex={-1} key={path}>
+        {expired && <Notice>Your session has expired. <a href="/login" target="_blank" rel="noopener">Sign in in a new tab</a>, then try again.</Notice>}
+        {children}
+      </main>
       <nav className="tabbar" aria-label="Sections">
         {NAV.filter((n) => TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
         <button type="button" aria-haspopup="dialog" aria-current={TABS.some((t) => path.startsWith(t)) ? undefined : "page"} onClick={() => setMore(true)}>
