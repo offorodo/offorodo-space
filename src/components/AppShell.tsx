@@ -12,6 +12,7 @@ import { CommandPalette } from "./CommandPalette";
 import { Toaster } from "./toast";
 import { toggleTheme } from "@/lib/theme";
 import { Button, Notice, Skeleton } from "./ui";
+import { Icon as Glyph } from "./icons";
 
 const ICONS: Record<string, string> = {
   "/dashboard": "M3 11 12 4l9 7M5 10v10h14V10",
@@ -45,6 +46,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     else apply();
     try { localStorage.setItem("nav:compact", next ? "1" : "0"); } catch { /* storage blocked */ }
   }
+
+  // Settings asks for compact mode with an event, so the switch animates the same way.
+  useEffect(() => {
+    const ask = () => switchMode(true);
+    window.addEventListener("compact-mode", ask);
+    return () => window.removeEventListener("compact-mode", ask);
+  }, []);
 
   useEffect(() => {
     const c = new AbortController();
@@ -85,10 +93,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>)}
         </nav>
         <div className="side-foot">
-          <Button className="search-open" onClick={() => window.dispatchEvent(new Event("command-palette"))}>Search <kbd>⌘K</kbd></Button>
-          <Button onClick={toggleTheme} aria-label="Switch between light and dark theme">◐</Button>
-          <Button onClick={() => switchMode(true)}>Compact</Button>
-          <Button className="sign-out" onClick={signOut}>Sign out</Button>
+          <Button className="search-open" onClick={() => window.dispatchEvent(new Event("command-palette"))}><Glyph name="search" />Search <kbd>⌘K</kbd></Button>
+          <Button className="tool" onClick={toggleTheme} aria-label="Switch between light and dark theme"><Glyph name="theme" />Theme</Button>
+          <Button className="tool" onClick={() => switchMode(true)}><Glyph name="compact" />Compact</Button>
+          <Button className="tool sign-out" onClick={signOut}><Glyph name="signOut" />Sign out</Button>
         </div>
       </aside>
       <main className="main" id="content" tabIndex={-1} key={path}>

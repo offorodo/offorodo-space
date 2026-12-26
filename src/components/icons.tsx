@@ -1,4 +1,8 @@
 const PATHS = {
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
+  theme: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 3v18M12 8h7M12 12h9M12 16h7",
+  compact: "M5 15h14a3 3 0 0 1 0 6H5a3 3 0 0 1 0-6zM12 4v7M9 8l3 3 3-3",
+  signOut: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
   power: "M12 3v9M7 6.3a8 8 0 1 0 10 0",
   play: "M8 5v14l11-7z",
   dashboard: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",

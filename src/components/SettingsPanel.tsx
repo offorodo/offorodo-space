@@ -71,15 +71,19 @@ export function SettingsPanel() {
     await loadSecurity();
   }
 
-  return <><h1>Settings</h1>
+  return <div className="settings"><h1>Settings</h1>
     <p className="muted">Your account and security. Backups and maintenance are under <Link href="/admin">Admin</Link>.</p>
+    <div className="set-grid"><div className="set-col">
     {failed ? <Notice>Could not load account details. Refresh to try again.</Notice> : !data ? <Skeleton /> :
       <section className="sec">
         <h2>Account</h2>
         <p>Signed in as <strong>{data[0].user.username}</strong> ({data[0].user.role})</p>
         <p className="muted">API {data[1].api}, database {data[1].database}</p>
-        <div className="quick"><Button onClick={toggleTheme}>Switch theme</Button></div>
-      </section>}
+        </section>}
+    <section className="sec">
+      <h2>Appearance</h2>
+      <div className="quick"><Button onClick={toggleTheme}>Switch theme</Button><Button onClick={() => window.dispatchEvent(new Event("compact-mode"))}>Use compact mode</Button></div>
+    </section>
     {error && <Notice>{error}</Notice>}
     <section className="sec">
       <h2>Change password</h2>
@@ -90,6 +94,7 @@ export function SettingsPanel() {
         <Button primary type="submit" disabled={busy}>{busy ? "Saving…" : "Change password"}</Button>
       </form>
     </section>
+    </div><div className="set-col">
     <section className="sec">
       <div className="bar"><h2>Active sessions</h2>
         {sessions?.some((s) => !s.current) && <Button onClick={() => void revokeOthers()}>Sign out all others</Button>}</div>
@@ -107,5 +112,6 @@ export function SettingsPanel() {
       {activity?.slice(0, all ? undefined : 10).map((a) => <div className="row" key={a.id}><span>{describeActivity(a.action)}</span><span className="muted">{fmtWhen(a.created_at)}</span></div>)}
       {activity && activity.length > 10 && <div className="quick after"><Button onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${activity.length}`}</Button></div>}
     </section>
-  </>;
+    </div></div>
+  </div>;
 }

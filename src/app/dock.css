@@ -52,3 +52,21 @@
 .shell .dash .grid{gap:12px;margin-top:12px}
 .shell .dash .sec{padding:20px 22px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
 .dock nav [aria-label="More features"] svg{stroke-width:3}
+
+/* Sidebar footer: search on its own line, three equal tools under it. */
+.shell .side-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:12px;border-top:1px solid var(--line)}
+.shell .side-foot .search-open{grid-column:1/-1;justify-content:flex-start;gap:10px;padding-inline:14px}
+.shell .side-foot .search-open kbd{margin-left:auto}
+.shell .side-foot .tool{flex-direction:column;gap:4px;min-height:54px;padding:8px 2px;border-radius:14px;font-size:11px;white-space:nowrap}
+.side-foot .icon{width:17px;height:17px;flex:none}
+@media(max-width:820px){
+  .shell .side-foot{display:flex;padding:0;border:0}
+  .shell .side-foot .tool{flex-direction:row;min-height:38px;padding:0 11px;border-radius:99px;font-size:0;gap:0}
+  .shell .side-foot .sign-out{display:none}
+}
+
+/* Settings: two columns of cards. */
+.shell .set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.shell .set-col{display:grid;gap:14px;min-width:0}
+.shell .settings .sec{margin:0;padding:20px 22px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+.shell .settings .narrow{display:grid;gap:12px;max-width:none}
