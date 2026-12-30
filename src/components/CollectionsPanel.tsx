@@ -6,6 +6,7 @@ import type { Collection,CollectionDetail,LibraryItemType } from "@/lib/api/type
 import { Button,Field,Notice,Skeleton,Empty } from "./ui";
 import { IconButton } from "./icons";
 import { Head, Modal, Row, useHomepage, Search, matches, ErrorNote } from "./library";
+import { useCreate } from "./Shortcuts";
 
 type Choice={type:LibraryItemType;id:string;title:string};
 export function CollectionsPanel(){
@@ -91,6 +92,7 @@ export function CollectionsPanel(){
     }
     await home.toggle(item.id);
   }
+  useCreate("collection",()=>{close();setAdding(true);},!loading);
   if(loading)return <><h1>Collections</h1><Skeleton lines={5}/></>;
   return <section>
     <Head title="Collections" onAdd={()=>{close();setAdding(true);}} />

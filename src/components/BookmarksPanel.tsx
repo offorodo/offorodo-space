@@ -8,6 +8,7 @@ import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
 import { IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
+import { useCreate } from "./Shortcuts";
 import { LinkPreview } from "./LinkPreview";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
@@ -73,6 +74,7 @@ export function BookmarksPanel() {
     }
     await home.toggle(item.id, items.filter((x) => x.visibility === "public").map((x) => x.id));
   }
+  useCreate("bookmark", () => { reset(); setAdding(true); }, !loading);
   if (loading) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
   return <section>
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />

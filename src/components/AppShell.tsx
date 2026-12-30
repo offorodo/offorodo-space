@@ -11,6 +11,8 @@ import { Modal } from "./library";
 import { QuickCapture } from "./QuickCapture";
 import { CommandPalette } from "./CommandPalette";
 import { Toaster } from "./toast";
+import { Shortcuts } from "./Shortcuts";
+import { hintFor } from "@/lib/shortcuts";
 import { toggleTheme } from "@/lib/theme";
 import { Button, Notice, Skeleton } from "./ui";
 import { Icon as Glyph } from "./icons";
@@ -93,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className="nav" aria-label="Main">
           {NAV_GROUPS.map((group) => <div className="nav-group" key={group.label}>
             <span className="nav-title">{group.label}</span>
-            {group.items.map((n) => <Link key={n.href} href={n.href} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+            {group.items.map((n) => <Link key={n.href} href={n.href} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hintFor(n.href) && <kbd aria-hidden="true">{hintFor(n.href)}</kbd>}</Link>)}
           </div>)}
         </nav>
         <div className="side-foot">
@@ -116,13 +118,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
       {more && <Modal title="More" onClose={() => setMore(false)}>
         <div className="sheet-links">
-          {NAV.filter((n) => !TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+          {NAV.filter((n) => !TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hintFor(n.href) && <kbd aria-hidden="true">{hintFor(n.href)}</kbd>}</Link>)}
         </div>
         <Button onClick={() => switchMode(true)}>Compact mode</Button>
         <Button onClick={signOut}>Sign out</Button>
       </Modal>}
       {compact && <CompactDock path={path} onExpand={() => switchMode(false)} onSignOut={signOut} />}
       <CommandPalette />
+      <Shortcuts path={path} />
       <Toaster />
     </div>
   );
