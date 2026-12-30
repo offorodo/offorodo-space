@@ -7,6 +7,7 @@ import type { Project, ProjectInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
 import { Icon, IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
+import { useCreate } from "./Shortcuts";
 import { LinkPreview } from "./LinkPreview";
 import { SitePreview } from "./SitePreview";
 import { ProjectViewer } from "./ProjectViewer";
@@ -188,6 +189,7 @@ export function ProjectsPanel() {
     await home.toggle(project.id, projects.filter((x) => x.visibility === "public").map((x) => x.id));
   }
 
+  useCreate("project", () => { reset(); setAdding(true); }, !loading && !openId);
   if (loading) return <><h1>Projects</h1><Skeleton lines={5} /></>;
 
   const opened = openId ? projects.find((project) => project.id === openId) : null;

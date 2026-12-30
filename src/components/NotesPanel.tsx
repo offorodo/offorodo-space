@@ -6,6 +6,7 @@ import { excerpt } from "@/lib/format";
 import { getApi } from "@/lib/api";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
 import { Head, Modal, Search, matches, ErrorNote, CopyButton, useHomepageNotes } from "./library";
+import { useCreate } from "./Shortcuts";
 import { MAX_BODY, plainText } from "@/lib/homeNotes";
 
 type Vault = { id: string; name: string };
@@ -146,6 +147,7 @@ export function NotesPanel() {
     finally { setBusy(false); }
   }
 
+  useCreate("note", () => setAdding(true), !loading && vaults.length > 0);
   if (loading) return <><h1>Notes</h1><Skeleton lines={5} /></>;
   return <div>
     <Head title="Notes" onAdd={() => setAdding(true)} />
@@ -205,7 +207,7 @@ export function NotesPanel() {
       {adding && <Modal title="New note" onClose={() => setAdding(false)}>
             <form onSubmit={saveNote}>{error && <Notice>{error}</Notice>}
         <label className="field"><span>Import a .md file (optional)</span><input type="file" accept=".md,text/markdown" onChange={(e) => importFile(e.target)} /></label>
-        <Field id="note-title" label="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+        <Field id="note-title" label="Title" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} required />
         <label htmlFor="note-content" className="muted" style={{ display: "block", margin: "14px 0 6px" }}>Content</label>
         <textarea id="note-content" value={content} onChange={(e) => setContent(e.target.value)} rows={7} placeholder="Write something…" className="input" />
         <div style={{ marginTop: 12 }}><Button primary type="submit" disabled={busy || !title.trim()}>{busy ? "Saving…" : "Save note"}</Button></div>

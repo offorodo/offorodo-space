@@ -47,6 +47,7 @@ export function CommandPalette() {
   const commands: Command[] = [
     { key: "capture", label: "Quick capture", hint: "Action", run: () => window.dispatchEvent(new Event("quick-capture")) },
     { key: "homepage", label: "Edit homepage", hint: "Go to", run: () => router.push("/admin?tab=homepage") },
+    { key: "shortcuts", label: "Keyboard shortcuts", hint: "?", run: () => window.dispatchEvent(new Event("shortcut-help")) },
     { key: "theme", label: "Switch theme", hint: "Action", run: toggleTheme },
     ...NAV.map((n) => ({ key: n.href, label: n.label, hint: "Go to", run: () => go(n.href) })),
   ].filter((c) => c.label.toLowerCase().includes(needle));

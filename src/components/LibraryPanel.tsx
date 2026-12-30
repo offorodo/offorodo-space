@@ -3,6 +3,7 @@ import { uploadPresigned } from "@vercel/blob/client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Head, Modal, Search, ErrorNote, CopyButton } from "./library";
+import { useCreate } from "./Shortcuts";
 import { Button, Empty, Field, Skeleton } from "./ui";
 import { IconButton, More } from "./icons";
 import { toast } from "./toast";
@@ -143,6 +144,8 @@ export function LibraryPanel() {
     setPicked(null);
   };
 
+  // Some browsers only open the file picker right after a key press, so leave the Add button focused too.
+  useCreate("library", () => { document.querySelector<HTMLButtonElement>(".head .add")?.focus(); picker.current?.click(); }, !loading);
   if (loading) return <><h1>Library</h1><Skeleton lines={5} /></>;
 
   return <section onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(e.dataTransfer.files); }}>
