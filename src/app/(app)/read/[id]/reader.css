@@ -38,9 +38,19 @@
 ::highlight(green) { background:#8fd19a70; }
 ::highlight(blue) { background:#8ec3f070; }
 ::highlight(pink) { background:#f2a0bd70; }
-.shell .reading .picker { position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; padding:10px 6px 10px 18px; background:var(--paper); border:1px solid var(--line); border-radius:30px; z-index:4; }
 .shell .reading button.dot { width:20px; height:20px; padding:0; margin-right:12px; border-radius:50%; vertical-align:middle; }
 .shell .reading button.yellow { background:#f6dd6b; } .shell .reading button.green { background:#8fd19a; } .shell .reading button.blue { background:#8ec3f0; } .shell .reading button.pink { background:#f2a0bd; }
 .marks { margin-top:3em; } .marks blockquote { margin:1.4em 0 .3em; font-style:italic; cursor:pointer; }
 .reading :is(a,button,input,summary):focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
-@media (max-width:760px) { .shell .reading .picker { bottom:calc(84px + env(safe-area-inset-bottom)); } }
+
+/* The toolbar floats beside the selected text. It is on <body>, so it keeps one look in every theme. */
+.hl-bar { width:max-content; position:fixed; z-index:60; display:flex; flex-direction:column; gap:6px; max-width:calc(100vw - 16px); padding:6px; border-radius:22px; background:#1d1d1f; color:#fff; box-shadow:0 8px 24px rgba(0,0,0,.28); font:13px/1.2 var(--sans,system-ui,sans-serif); -webkit-user-select:none; user-select:none; }
+.hl-row { display:flex; align-items:center; gap:2px; }
+.hl-bar button { all:unset; box-sizing:border-box; display:grid; place-items:center; min-width:34px; height:34px; padding:0 10px; border-radius:99px; cursor:pointer; white-space:nowrap; }
+.hl-bar button:hover { background:#3a3a3c; }
+.hl-bar button:focus-visible { outline:2px solid #fff; }
+.hl-bar button.hl-dot { padding:0; }
+.hl-dot::before { content:""; width:20px; height:20px; border-radius:50%; background:var(--dot); }
+.hl-dot[aria-pressed=true]::before { box-shadow:0 0 0 2px #1d1d1f,0 0 0 4px #fff; }
+.hl-bar textarea { box-sizing:border-box; width:min(280px,calc(100vw - 28px)); min-height:76px; padding:8px 10px; border:0; border-radius:14px; background:#fff; color:#1d1d1f; font:16px/1.4 var(--sans,system-ui,sans-serif); resize:vertical; -webkit-user-select:text; user-select:text; }
+::highlight(pending) { background:#8fb4ff66; }

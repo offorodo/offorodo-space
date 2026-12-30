@@ -1,5 +1,5 @@
 export type Item = { id: string; title: string; url: string; description: string; tags_json: string; folder_id: string | null; liked_at: string | null; archived_at: string | null; created_at: string;
-  author: string | null; cover_url: string | null; excerpt: string | null; word_count: number | null; progress: number | null; finished_at: string | null; read_at: string | null };
+  author: string | null; cover_url: string | null; excerpt: string | null; word_count: number | null; article_status?: string | null; article_error?: string | null; progress: number | null; finished_at: string | null; read_at: string | null };
 export type Mark = { id: string; bookmark_id: string; quote: string; color: string; start_offset: number; prefix: string; suffix: string; created_at: string; note_id: string | null; note: string | null; title: string; url: string; author: string | null };
 
 export const tagsOf = (i: Item): string[] => { try { return JSON.parse(i.tags_json); } catch { return []; } };
@@ -18,6 +18,17 @@ export function urlKey(raw: string) {
 
 /** Finds a quote again: of all its occurrences, the one whose surroundings match best, then the nearest. */
 export function findQuote(text: string, m: { quote: string; prefix: string; suffix: string; start_offset: number }): number {
+  return findSpan(text, m)?.at ?? -1;
+}
+
+/** Ignores white space, since a selection made on the original page breaks lines differently from the stored article. */
+export function findSpan(raw: string, mark: { quote: string; prefix: string; suffix: string; start_offset: number }): { at: number; length: number } | null {
+  const index: number[] = [];
+  let text = "";
+  for (let i = 0; i < raw.length; i++) if (!/\s/.test(raw[i]!)) { index.push(i); text += raw[i]; }
+  const bare = (s: string) => s.replace(/\s/g, "");
+  const m = { quote: bare(mark.quote), prefix: bare(mark.prefix), suffix: bare(mark.suffix), start_offset: mark.start_offset };
+  if (!m.quote) return null;
   let best = -1, top = -Infinity;
   for (let at = text.indexOf(m.quote); at >= 0; at = text.indexOf(m.quote, at + 1)) {
     let score = 0, n = 0;
@@ -27,7 +38,7 @@ export function findQuote(text: string, m: { quote: string; prefix: string; suff
     score += n - Math.abs(at - m.start_offset) / (text.length + 1);
     if (score > top) { top = score; best = at; }
   }
-  return best;
+  return best < 0 ? null : { at: index[best]!, length: index[best + m.quote.length - 1]! - index[best]! + 1 };
 }
 
 const cell = (v: unknown) => { const s = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`; };

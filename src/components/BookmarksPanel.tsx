@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { saveToReading } from "@/lib/saveToReading";
 
 import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
@@ -50,6 +51,11 @@ export function BookmarksPanel() {
     } catch { setError("Could not save this bookmark. Check that its URL starts with http:// or https://."); }
     finally { setBusy(false); }
   }
+  async function toReading(item: Bookmark) {
+    setError("");
+    try { router.push(`/read/${await saveToReading(item.url, item.title)}`); }
+    catch { setError("Could not save this to Reading."); }
+  }
   async function remove(item: Bookmark) {
     if (!window.confirm(`Move “${item.title}” to the trash?`)) return;
     setBusy(true); setError("");
@@ -79,7 +85,7 @@ export function BookmarksPanel() {
         <CopyButton text={item.url} label="Copy link" icon="link" />
         <IconButton icon={home.has(item.id) ? "homeOff" : "home"} label={home.has(item.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(item.id)} onClick={() => void publish(item)} />
         <More>
-          <button type="button" onClick={() => router.push(`/read/${item.id}`)}>Read</button>
+          <button type="button" onClick={() => void toReading(item)}>Save to Reading</button>
           <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>
         </More>
       </Card>)}

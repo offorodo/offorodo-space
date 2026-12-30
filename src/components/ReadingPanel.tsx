@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card } from "./library";
+import { saveToReading } from "@/lib/saveToReading";
 import { IconButton, More } from "./icons";
 import { Empty, Skeleton } from "./ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -15,7 +16,7 @@ import "./reading.css";
 const VIEWS = ["all", "unread", "reading", "finished", "liked", "archived", "highlights"] as const;
 type Folder = { id: string; name: string };
 const get = async <T,>(path: string) => (await apiFetch<{ data: T }>(`/api/v1/${path}`)).data;
-const send = async (method: string, path: string, body?: object) => apiFetch(`/api/v1/${path}`, { method, body, headers: await csrf() });
+const send = async (method: string, path: string, body?: object) => apiFetch(`/api/v1/${path}`, { method, body, headers: await csrf(), timeoutMs: 30_000 });
 
 export function ReadingPanel() {
   const router = useRouter();
@@ -90,9 +91,9 @@ export function ReadingPanel() {
     if (kind === "move") await bulk((i) => send("PATCH", `reading/bookmarks/${i.id}`, { folder_id: arg || null }));
     if (kind === "tag" || kind === "untag") {
       const name = window.prompt(kind === "tag" ? "Add which tag?" : "Remove which tag?")?.trim();
-      if (name) await bulk((i) => send("PATCH", `bookmarks/${i.id}`, { tags: kind === "tag" ? [...new Set([...tagsOf(i), name])] : tagsOf(i).filter((t) => t !== name) }));
+      if (name) await bulk((i) => send("PATCH", `reading/bookmarks/${i.id}`, { tags: kind === "tag" ? [...new Set([...tagsOf(i), name])] : tagsOf(i).filter((t) => t !== name) }));
     }
-    if (kind === "trash" && window.confirm(`Move ${chosen.length} to the trash?`)) await bulk((i) => send("DELETE", `bookmarks/${i.id}`));
+    if (kind === "trash" && window.confirm(`Move ${chosen.length} to the trash?`)) await bulk((i) => send("DELETE", `reading/bookmarks/${i.id}`));
   }
   async function editFolder(how: "new" | "rename" | "delete") {
     const current = folders.find((f) => f.id === folder);
@@ -109,17 +110,23 @@ export function ReadingPanel() {
     } catch (e) { setMessage((e as Error).message); }
   }
 
+  async function add() {
+    const url = window.prompt("Paste the link of the article")?.trim();
+    if (!url) return;
+    setMessage("Fetching the article…");
+    try { router.push(`/read/${await saveToReading(url)}`); } catch (e) { setMessage((e as Error).message); }
+  }
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (!n.delete(id)) n.add(id); return n; });
   const change = async (work: () => Promise<unknown>) => { try { await work(); await load(); } catch (e) { setMessage((e as Error).message); } };
   const flag = (i: Item, key: "liked" | "archived") => change(() => send("PATCH", `reading/bookmarks/${i.id}`, { [key]: !(key === "liked" ? i.liked_at : i.archived_at) }));
   const filtered = [folder, tag, dupes].filter(Boolean).length;
-  const empty = !items.length ? { title: "Your library is empty", hint: "Save a page with the extension or from Bookmarks." }
+  const empty = !items.length ? { title: "Your library is empty", hint: "Use Save to Reading in the extension, or Save a link above." }
     : q || filtered ? { title: "Nothing matches", hint: "Try another search or clear the filters." }
     : view === "highlights" ? { title: "No highlights yet", hint: "Select text in an article to highlight it." }
     : { title: "Nothing here", hint: "Articles show up here as you read and sort them." };
 
   return <section className="shelf">
-    <div className="head"><h1>Reading</h1><Link className="btn" href="/reading/stats">Activity</Link></div>
+    <div className="head"><h1>Reading</h1><span><button type="button" className="btn" onClick={() => void add()}>Save a link</button> <Link className="btn" href="/reading/stats">Activity</Link></span></div>
     {storage && <p role="alert" className="notice">{storage} <Link href="/reading/stats">See details</Link></p>}
     <nav className="segments views" aria-label="Show">{VIEWS.map((v) => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}</nav>
     <div className="toolbar">
@@ -159,15 +166,16 @@ export function ReadingPanel() {
           onOpen={() => selecting ? toggle(i.id) : router.push(`/read/${i.id}`)}
           sub={i.description || i.excerpt || domain(i.url)}
           meta={<>
-            <span>{[domain(i.url), i.word_count ? `${Math.max(1, Math.round(i.word_count / 230))} min` : "", status(i) === "reading" ? `${Math.round(i.progress! * 100)}%` : status(i), counts.get(urlKey(i.url))! > 1 ? "duplicate" : ""].filter(Boolean).join(" · ")}</span>
+            <span>{[domain(i.url), i.word_count ? `${Math.max(1, Math.round(i.word_count / 230))} min` : "", i.article_status === "failed" ? "fetch failed" : status(i) === "reading" ? `${Math.round(i.progress! * 100)}%` : status(i), counts.get(urlKey(i.url))! > 1 ? "duplicate" : ""].filter(Boolean).join(" · ")}</span>
             <span className="track" aria-hidden="true"><i style={{ width: `${(i.finished_at ? 1 : i.progress ?? 0) * 100}%` }} /></span>
           </>}>
           <IconButton icon="heart" label={i.liked_at ? "Unlike" : "Like"} aria-pressed={!!i.liked_at} onClick={() => void flag(i, "liked")} />
           <IconButton icon="archive" label={i.archived_at ? "Unarchive" : "Archive"} aria-pressed={!!i.archived_at} onClick={() => void flag(i, "archived")} />
           <More>
+            {i.article_status !== "ready" && <button type="button" onClick={() => { setMessage("Fetching the article…"); void send("POST", `reading/bookmarks/${i.id}/extract`, {}).then(() => setMessage(""), (e: Error) => setMessage(e.message)).then(load); }}>Retry fetching</button>}
             <button type="button" onClick={() => void change(() => send("PATCH", `reading/bookmarks/${i.id}/progress`, { progress: 1 }))}>Mark finished</button>
             <button type="button" onClick={() => window.open(/^https?:/.test(i.url) ? i.url : "about:blank", "_blank", "noopener")}>Original page</button>
-            <button type="button" className="danger" onClick={() => { if (window.confirm(`Move “${i.title}” to the trash?`)) void change(() => send("DELETE", `bookmarks/${i.id}`)); }}>Delete</button>
+            <button type="button" className="danger" onClick={() => { if (window.confirm(`Move “${i.title}” to the trash?`)) void change(() => send("DELETE", `reading/bookmarks/${i.id}`)); }}>Delete</button>
           </More>
         </Card>)}</ul>}
     {loaded && !(view === "highlights" ? quotes : list).length && <Empty {...empty} />}
