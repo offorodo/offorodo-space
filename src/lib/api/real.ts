@@ -19,7 +19,7 @@ async function fetchNotes(vaultId: string, signal?: AbortSignal) {
   }));
 }
 
-async function csrf(signal?: AbortSignal) {
+export async function csrf(signal?: AbortSignal) {
   if (!csrfToken) await realApi.getSession(signal);
   return { "X-CSRF-Token": csrfToken };
 }
