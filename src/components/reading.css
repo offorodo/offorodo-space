@@ -34,3 +34,14 @@
 .shell .shelf meter { display:block; width:100%; max-width:360px; margin:6px 0 12px; }
 @media (max-width:600px) { .shell .shelf .tiles.rows .tile-main { grid-template-columns:88px minmax(0,1fr); } .shell .shelf .toolbar .segments { margin-left:auto; } }
 @media (max-width:600px) { .shell .shelf .views { flex-wrap:wrap; width:100%; border-radius:18px; } }
+@media (max-width:600px) {
+  .shell .shelf .views { flex-wrap:nowrap; border-radius:99px; }
+  .shell .shelf .tiles .tile-main > strong { font:500 16px/1.25 "EB Garamond",Garamond,Georgia,serif; }
+  .shell .shelf .tiles .tile-main > .muted { display:none; }
+  .shell .shelf .tiles .tile-meta, .shell .shelf .tiles.rows .tile-meta { gap:5px; padding:3px 10px 0; font-size:11px; }
+  .shell .shelf .tiles.rows .tile-main { grid-template-columns:64px minmax(0,1fr); }
+  .shell .shelf .tiles.rows .tile-meta { padding:0; }
+  .shell .shelf .quotes { gap:10px; }
+  .shell .shelf .quote { padding:12px; border-radius:14px; }
+  .shell .shelf .quote blockquote { font-size:16px; }
+}
