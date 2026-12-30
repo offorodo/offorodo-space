@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
+import { ReadingDrawer } from "@/components/ReadingDrawer";
 import { findSpan, type Mark } from "@/lib/reading";
 import { COLORS, Toolbar, type Target } from "./Toolbar";
 
@@ -86,17 +87,18 @@ export function Highlights({ id, body, ready }: { id: string; body: RefObject<HT
   return <>
     <Toolbar body={body} marks={marks} find={find} onHighlight={highlight} onRemove={remove} onNote={annotate} />
     {problem && <p role="alert">{problem}</p>}
-    {marks.length > 0 && <section className="marks">
-      <h2>Highlights</h2>
-      {marks.map((m) => <article key={m.id}>
-        <blockquote onClick={() => jump(m)}>{m.quote}</blockquote>
+    <ReadingDrawer>{(dismiss) => <>
+      {problem && <p role="alert">{problem}</p>}
+      {!marks.length && <p>Select text in the article to highlight it.</p>}
+      {marks.map((m) => <article key={m.id} className={m.color}>
+        <blockquote onClick={() => { dismiss(); jump(m); }}>{m.quote}</blockquote>
         {m.note && <p>{m.note}</p>}
         {!!ready && !find(m) && <p><em>This passage is no longer in the article.</em></p>}
-        <button onClick={() => jump(m)}>Show in article</button>
+        <button onClick={() => { dismiss(); jump(m); }}>Show in article</button>
         <button onClick={() => note(m)}>{m.note ? "Edit note" : "Add note"}</button>
         {COLORS.filter((c) => c !== m.color).map((c) => <button key={c} className={`dot ${c}`} aria-label={`Change to ${c}`} onClick={() => void send("PATCH", `highlights/${m.id}`, { color: c })} />)}
         <button onClick={() => { if (window.confirm("Delete this highlight and its note?")) void send("DELETE", `highlights/${m.id}`); }}>Delete</button>
       </article>)}
-    </section>}
+    </>}</ReadingDrawer>
   </>;
 }

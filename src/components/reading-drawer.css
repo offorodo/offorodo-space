@@ -3,14 +3,19 @@
 .shell .drawer header { display:flex; justify-content:space-between; align-items:center; }
 .shell .drawer h2 { margin:0; }
 .shell .drawer-close { width:36px; height:36px; border:0; border-radius:50%; background:none; color:var(--muted); cursor:pointer; }
+.shell .drawer-body { flex:1; min-height:0; display:flex; flex-direction:column; gap:12px; padding-bottom:24px; overflow-y:auto; overscroll-behavior:contain; }
 .shell .drawer input { flex:none; }
-.shell .drawer ul { flex:1; min-height:0; margin:0; padding:0 0 24px; overflow-y:auto; overscroll-behavior:contain; list-style:none; }
-.shell .drawer li { display:flex; align-items:center; gap:4px; border-bottom:1px solid var(--line); }
-.shell .drawer-link { flex:1; min-width:0; padding:10px 2px; color:var(--fg); text-decoration:none; }
-.shell .drawer-link :is(span,small) { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.shell .drawer-link small { color:var(--muted); }
-.shell .drawer-new { display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:50%; color:var(--muted); }
-.shell :is(.drawer-new,.drawer-close):hover { background:var(--soft); color:var(--fg); }
+.shell .drawer ul { margin:0; padding:0; list-style:none; }
+.shell .drawer li, .shell .drawer article { padding:12px 0; border:0; border-bottom:1px solid var(--line); }
+.shell .drawer blockquote { margin:0 0 6px; padding-left:10px; border-left:3px solid var(--line); font-style:italic; overflow-wrap:anywhere; cursor:pointer; }
+.shell .drawer .yellow blockquote { border-color:#f6dd6b; } .shell .drawer .green blockquote { border-color:#8fd19a; } .shell .drawer .blue blockquote { border-color:#8ec3f0; } .shell .drawer .pink blockquote { border-color:#f2a0bd; }
+.shell .drawer-quote { display:block; color:var(--fg); text-decoration:none; }
+.shell .drawer-quote :is(span,small) { display:block; }
+.shell .drawer-quote small { color:var(--muted); }
+.shell .drawer article button { margin:0 12px 0 0; padding:6px 0; border:0; background:none; color:var(--muted); font:13px var(--sans); cursor:pointer; }
+.shell .drawer article button.dot { width:18px; height:18px; padding:0; border-radius:50%; vertical-align:middle; }
+.shell .drawer article button.yellow { background:#f6dd6b; } .shell .drawer article button.green { background:#8fd19a; } .shell .drawer article button.blue { background:#8ec3f0; } .shell .drawer article button.pink { background:#f2a0bd; }
+.shell .drawer-close:hover { background:var(--soft); color:var(--fg); }
 .shell .drawer-tab { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:30; min-height:40px; padding:0 18px; border:1px solid var(--line); border-radius:99px; background:var(--surface); color:var(--fg); box-shadow:var(--shadow); font:14px var(--sans); cursor:pointer; }
 .shell .drawer-shade { display:none; }
 @media (min-width:1000px) {
