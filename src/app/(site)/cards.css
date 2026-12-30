@@ -54,3 +54,16 @@ html[data-theme=dark] .j .b .b-card{background:color-mix(in srgb,#fff 5%,var(--p
 .b-sticky p{white-space:pre-line}
 .b .b-sticky summary{color:inherit;text-decoration:underline}
 .b-sticky img{width:52px;height:52px;margin-top:auto;border-radius:50%;object-fit:cover}
+
+/* Phones: show more than one card at a time. */
+@media(max-width:600px){
+  .b .b-rail{gap:12px}
+  .b .b-rail>.b-slot,.b .b-stickies>.b-slot{flex-basis:64%}
+  .j .b .b-card{padding-bottom:14px;border-radius:14px}
+  .b .b-card>:not(.b-card-shot){margin-inline:12px}
+  .b .b-card strong{font-size:18px}
+  .b .b-card-note{font-size:14px;-webkit-line-clamp:2}
+  .b .b-card small{font-size:13px}
+  .b .b-card-shot i{font-size:15px;padding:14px}
+  .b-sticky{gap:10px;padding:18px 14px;font-size:14px}
+}
