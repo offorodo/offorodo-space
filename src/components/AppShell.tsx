@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { CompactDock } from "./CompactDock";
-import { BookmarksDrawer } from "./BookmarksDrawer";
+import { HighlightsDrawer } from "./HighlightsDrawer";
 import { ApiError, getApi, type Session } from "@/lib/api";
 import { NAV, NAV_GROUPS } from "@/lib/nav";
 import { Modal } from "./library";
@@ -107,7 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {expired && <Notice>Your session has expired. <a href="/login" target="_blank" rel="noopener">Sign in in a new tab</a>, then try again.</Notice>}
         {children}
       </main>
-      {within(path, "/reading") && <BookmarksDrawer />}
+      {path.startsWith("/reading") && <HighlightsDrawer />}
       <nav className="tabbar" aria-label="Sections">
         {NAV.filter((n) => TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
         <button type="button" aria-haspopup="dialog" aria-current={TABS.some((t) => path.startsWith(t)) ? undefined : "page"} onClick={() => setMore(true)}>
