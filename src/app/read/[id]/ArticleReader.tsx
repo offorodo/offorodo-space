@@ -4,6 +4,7 @@ import { createElement, useCallback, useEffect, useMemo, useRef, useState, type 
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
+import { Highlights } from "./Highlights";
 import "./reader.css";
 
 type State = {
@@ -136,7 +137,7 @@ export function ArticleReader({ id }: { id: string }) {
     <link rel="stylesheet" precedence="default" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" />
     <div className="rule" role="progressbar" aria-label="Reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent * 100)} style={{ width: `${percent * 100}%` }} />
     <header>
-      <Link href="/bookmarks">Bookmarks</Link>
+      <Link href="/reading">Reading</Link>
       <details>
         <summary aria-label="Text settings">Aa</summary>
         <div>
@@ -163,6 +164,7 @@ export function ArticleReader({ id }: { id: string }) {
         {!state && <Link href="/login">Sign in</Link>}
       </div>}
       <div className="prose" ref={body}>{content}</div>
+      {state && <Highlights id={id} body={body} ready={content} />}
       {state && <footer>
         {content && <button disabled={!!state.progress?.finished_at} onClick={() => void act(`${base}/progress`, { progress: 1, position: 0 })}>{state.progress?.finished_at ? "Finished" : "Mark as finished"}</button>}
         <button aria-pressed={!!mark?.liked_at} onClick={() => void act(base, { liked: !mark?.liked_at })}>{mark?.liked_at ? "Liked" : "Like"}</button>

@@ -7,6 +7,7 @@ export const NAV_GROUPS = [
     { href: "/projects", label: "Projects" },
     { href: "/bookmarks", label: "Bookmarks" },
     { href: "/collections", label: "Collections" },
+    { href: "/reading", label: "Reading" },
     { href: "/library", label: "Library" },
   ] },
   { label: "Publish", items: [

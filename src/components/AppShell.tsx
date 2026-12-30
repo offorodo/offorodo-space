@@ -16,6 +16,7 @@ import { Icon as Glyph } from "./icons";
 
 const ICONS: Record<string, string> = {
   "/dashboard": "M3 11 12 4l9 7M5 10v10h14V10",
+  "/reading": "M3 5c4-2 7-1 9 1 2-2 5-3 9-1v14c-4-2-7-1-9 1-2-2-5-3-9-1z",
   "/library": "M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-.7L22.5 19 19 19.7z",
   "/notes": "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
   "/projects": "M3 6h6l2 2h10v11H3z",
