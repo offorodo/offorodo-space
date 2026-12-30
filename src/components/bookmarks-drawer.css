@@ -1,0 +1,23 @@
+.shell .drawer { position:fixed; top:0; right:0; bottom:0; z-index:40; display:flex; flex-direction:column; gap:12px; width:min(320px,88vw); padding:calc(20px + env(safe-area-inset-top)) 16px env(safe-area-inset-bottom); background:var(--surface); border-left:1px solid var(--line); transform:translateX(100%); visibility:hidden; transition:transform .25s ease,visibility 0s .25s; }
+.shell .drawer[data-open=true] { transform:none; visibility:visible; transition:transform .25s ease; }
+.shell .drawer header { display:flex; justify-content:space-between; align-items:center; }
+.shell .drawer h2 { margin:0; }
+.shell .drawer-close { width:36px; height:36px; border:0; border-radius:50%; background:none; color:var(--muted); cursor:pointer; }
+.shell .drawer input { flex:none; }
+.shell .drawer ul { flex:1; min-height:0; margin:0; padding:0 0 24px; overflow-y:auto; overscroll-behavior:contain; list-style:none; }
+.shell .drawer li { display:flex; align-items:center; gap:4px; border-bottom:1px solid var(--line); }
+.shell .drawer-link { flex:1; min-width:0; padding:10px 2px; color:var(--fg); text-decoration:none; }
+.shell .drawer-link :is(span,small) { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.shell .drawer-link small { color:var(--muted); }
+.shell .drawer-new { display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:50%; color:var(--muted); }
+.shell :is(.drawer-new,.drawer-close):hover { background:var(--soft); color:var(--fg); }
+.shell .drawer-tab { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:30; min-height:40px; padding:0 18px; border:1px solid var(--line); border-radius:99px; background:var(--surface); color:var(--fg); box-shadow:var(--shadow); font:14px var(--sans); cursor:pointer; }
+.shell .drawer-shade { display:none; }
+@media (min-width:1000px) {
+  .shell > .main { transition:padding-right .25s ease; }
+  .shell:has(> .drawer[data-open=true]) > .main { max-width:1420px; padding-right:calc(320px + 24px); }
+  .shell:has(> .drawer[data-open=true]) > .main:has(> .reading) { max-width:none; padding-right:320px; }
+}
+@media (max-width:999px) { .shell .drawer-shade { display:block; position:fixed; inset:0; z-index:39; background:rgba(0,0,0,.4); } }
+@media (max-width:760px) { .shell .drawer-tab { bottom:calc(84px + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion:reduce) { .shell .drawer, .shell .drawer[data-open=true], .shell > .main { transition:none; } }

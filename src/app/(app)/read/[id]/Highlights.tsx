@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState, type RefObject } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
 import { findSpan, type Mark } from "@/lib/reading";
+import { COLORS, Toolbar, type Target } from "./Toolbar";
 
-const COLORS = ["yellow", "green", "blue", "pink"] as const;
-type Pick = { quote: string; start_offset: number; end_offset: number; prefix: string; suffix: string };
 
 function rangeAt(el: Node, start: number, length: number) {
   const range = document.createRange(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -22,7 +21,6 @@ function rangeAt(el: Node, start: number, length: number) {
 
 export function Highlights({ id, body, ready }: { id: string; body: RefObject<HTMLDivElement | null>; ready: unknown }) {
   const [marks, setMarks] = useState<Mark[]>([]);
-  const [pick, setPick] = useState<Pick | null>(null);
   const [problem, setProblem] = useState("");
 
   const load = useCallback(async () => {
@@ -53,29 +51,30 @@ export function Highlights({ id, body, ready }: { id: string; body: RefObject<HT
     return () => clearTimeout(timer);
   }, [marks, ready, wanted, jump]);
 
-  useEffect(() => {
-    const read = () => {
-      const el = body.current, sel = getSelection();
-      if (!el || !sel || sel.isCollapsed || !sel.rangeCount) return setPick(null);
-      const range = sel.getRangeAt(0);
-      if (!el.contains(range.commonAncestorContainer)) return setPick(null);
-      const before = document.createRange();
-      before.selectNodeContents(el); before.setEnd(range.startContainer, range.startOffset);
-      const raw = range.toString(), quote = raw.trim().slice(0, 5000);
-      if (!quote) return setPick(null);
-      const start = before.toString().length + raw.indexOf(quote), end = start + quote.length, text = el.textContent ?? "";
-      setPick({ quote, start_offset: start, end_offset: end, prefix: text.slice(Math.max(0, start - 60), start), suffix: text.slice(end, end + 60) });
-    };
-    document.addEventListener("selectionchange", read);
-    return () => document.removeEventListener("selectionchange", read);
-  }, [body]);
-
-  async function send(method: string, path: string, value: object = {}) {
+  async function send(method: string, path: string, value: object = {}): Promise<{ id: string } | null> {
     setProblem("");
     try {
-      await apiFetch(`/api/v1/reading/${path}`, { method, headers: await csrf(), body: method === "DELETE" ? undefined : value });
+      const done = await apiFetch<{ data: { id: string } }>(`/api/v1/reading/${path}`, { method, headers: await csrf(), body: method === "DELETE" ? undefined : value });
       await load();
-    } catch (e) { setProblem((e as Error).message); }
+      return done.data;
+    } catch (e) { setProblem((e as Error).message); return null; }
+  }
+
+  // What the floating toolbar can do. Each returns false if nothing was saved.
+  const highlight = async (target: Target, color: string) => target.id
+    ? !!await send("PATCH", `highlights/${target.id}`, { color })
+    : !!await send("POST", `bookmarks/${id}/highlights`, { ...target.pick, color });
+  const remove = async (markId: string) => !!await send("DELETE", `highlights/${markId}`);
+  async function annotate(target: Target, text: string) {
+    const mark = marks.find((m) => m.id === target.id);
+    if (mark?.note_id) return !!await send(text ? "PATCH" : "DELETE", `annotations/${mark.note_id}`, { body: text });
+    if (!text) return true;
+    if (!target.id) {
+      const made = await send("POST", `bookmarks/${id}/highlights`, { ...target.pick, color: "yellow" });
+      if (!made) return false;
+      target.id = made.id; // A retry must not highlight the passage twice.
+    }
+    return !!await send("POST", `bookmarks/${id}/annotations`, { body: text, highlight_id: target.id });
   }
   function note(m: Mark) {
     const text = window.prompt("Note", m.note ?? "");
@@ -85,10 +84,7 @@ export function Highlights({ id, body, ready }: { id: string; body: RefObject<HT
   }
 
   return <>
-    {pick && <div className="picker" role="toolbar" aria-label="Highlight selection">
-      {COLORS.map((c) => <button key={c} className={`dot ${c}`} aria-label={`Highlight ${c}`} onPointerDown={(e) => e.preventDefault()}
-        onClick={() => { void send("POST", `bookmarks/${id}/highlights`, { ...pick, color: c }); getSelection()?.removeAllRanges(); setPick(null); }} />)}
-    </div>}
+    <Toolbar body={body} marks={marks} find={find} onHighlight={highlight} onRemove={remove} onNote={annotate} />
     {problem && <p role="alert">{problem}</p>}
     {marks.length > 0 && <section className="marks">
       <h2>Highlights</h2>

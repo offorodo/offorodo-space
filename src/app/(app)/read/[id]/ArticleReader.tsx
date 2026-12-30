@@ -2,6 +2,7 @@
 
 import { createElement, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
 import { IconButton } from "@/components/icons";
@@ -9,6 +10,7 @@ import { Highlights } from "./Highlights";
 import "./reader.css";
 
 type State = {
+  bookmark_id: string;
   bookmark: { title: string; url: string; liked_at: string | null; archived_at: string | null };
   article: { status: string; title: string | null; author: string | null; excerpt: string | null; word_count: number | null; error_message: string | null } | null;
   progress: { progress: number; position: number; finished_at: string | null } | null;
@@ -45,6 +47,7 @@ export function ArticleReader({ id }: { id: string }) {
   const [percent, setPercent] = useState(0);
   const [look, setLook] = useState<Look>({ size: 21, width: 34, theme: "auto" });
   const body = useRef<HTMLDivElement>(null);
+  const router = useRouter();
   const base = `bookmarks/${encodeURIComponent(id)}`;
   const get = useCallback(async <T,>(path: string) => (await apiFetch<{ data: T }>(`${root}/${path}`)).data, []);
 
@@ -61,6 +64,8 @@ export function ArticleReader({ id }: { id: string }) {
     setBusy(true); setProblem("");
     try {
       let now = await get<State>(base);
+      // A link from before Reading and Bookmarks were split.
+      if (now.bookmark_id !== id) return router.replace(`/read/${now.bookmark_id}${location.search}`);
       // A first open fetches the article; a failed one waits for "Try again".
       if (extract || !now.article || now.article.status === "pending") {
         try { await send("POST", `${base}/extract`, {}); }
@@ -72,7 +77,7 @@ export function ArticleReader({ id }: { id: string }) {
       if (now.article?.status === "ready") { setHtml((await get<{ content: string }>(`${base}/content`)).content); setProblem(""); }
     } catch (e) { setProblem((e as Error).message); }
     finally { setBusy(false); }
-  }, [base, get]);
+  }, [base, get, id, router]);
   useEffect(() => { void load(false); }, [load]);
 
   const content = useMemo(() => html ? Array.from(new DOMParser().parseFromString(html, "text/html").body.childNodes, render) : null, [html]);

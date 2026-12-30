@@ -1,5 +1,5 @@
 export type Item = { id: string; title: string; url: string; description: string; tags_json: string; folder_id: string | null; liked_at: string | null; archived_at: string | null; created_at: string;
-  author: string | null; cover_url: string | null; excerpt: string | null; word_count: number | null; progress: number | null; finished_at: string | null; read_at: string | null };
+  author: string | null; cover_url: string | null; excerpt: string | null; word_count: number | null; article_status?: string | null; article_error?: string | null; progress: number | null; finished_at: string | null; read_at: string | null };
 export type Mark = { id: string; bookmark_id: string; quote: string; color: string; start_offset: number; prefix: string; suffix: string; created_at: string; note_id: string | null; note: string | null; title: string; url: string; author: string | null };
 
 export const tagsOf = (i: Item): string[] => { try { return JSON.parse(i.tags_json); } catch { return []; } };
