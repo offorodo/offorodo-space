@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card } from "./library";
+import { saveToReading } from "@/lib/saveToReading";
 import { IconButton, More } from "./icons";
 import { Empty, Skeleton } from "./ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -109,17 +110,23 @@ export function ReadingPanel() {
     } catch (e) { setMessage((e as Error).message); }
   }
 
+  async function add() {
+    const url = window.prompt("Paste the link of the article")?.trim();
+    if (!url) return;
+    setMessage("Fetching the article…");
+    try { router.push(`/read/${await saveToReading(url)}`); } catch (e) { setMessage((e as Error).message); }
+  }
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (!n.delete(id)) n.add(id); return n; });
   const change = async (work: () => Promise<unknown>) => { try { await work(); await load(); } catch (e) { setMessage((e as Error).message); } };
   const flag = (i: Item, key: "liked" | "archived") => change(() => send("PATCH", `reading/bookmarks/${i.id}`, { [key]: !(key === "liked" ? i.liked_at : i.archived_at) }));
   const filtered = [folder, tag, dupes].filter(Boolean).length;
-  const empty = !items.length ? { title: "Your library is empty", hint: "Save a page with the extension or from Bookmarks." }
+  const empty = !items.length ? { title: "Your library is empty", hint: "Use Save to Reading in the extension, or Save a link above." }
     : q || filtered ? { title: "Nothing matches", hint: "Try another search or clear the filters." }
     : view === "highlights" ? { title: "No highlights yet", hint: "Select text in an article to highlight it." }
     : { title: "Nothing here", hint: "Articles show up here as you read and sort them." };
 
   return <section className="shelf">
-    <div className="head"><h1>Reading</h1><Link className="btn" href="/reading/stats">Activity</Link></div>
+    <div className="head"><h1>Reading</h1><span><button type="button" className="btn" onClick={() => void add()}>Save a link</button> <Link className="btn" href="/reading/stats">Activity</Link></span></div>
     {storage && <p role="alert" className="notice">{storage} <Link href="/reading/stats">See details</Link></p>}
     <nav className="segments views" aria-label="Show">{VIEWS.map((v) => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}</nav>
     <div className="toolbar">

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
-import { findQuote, type Mark } from "@/lib/reading";
+import { findSpan, type Mark } from "@/lib/reading";
 
 const COLORS = ["yellow", "green", "blue", "pink"] as const;
 type Pick = { quote: string; start_offset: number; end_offset: number; prefix: string; suffix: string };
@@ -33,8 +33,8 @@ export function Highlights({ id, body, ready }: { id: string; body: RefObject<HT
 
   const find = useCallback((m: Mark) => {
     const el = body.current;
-    const at = el ? findQuote(el.textContent ?? "", m) : -1;
-    return at < 0 ? null : rangeAt(el!, at, m.quote.length);
+    const span = el ? findSpan(el.textContent ?? "", m) : null;
+    return span ? rangeAt(el!, span.at, span.length) : null;
   }, [body]);
   const jump = useCallback((m: Mark) => find(m)?.startContainer.parentElement?.scrollIntoView({ block: "center" }), [find]);
 
