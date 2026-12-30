@@ -4,6 +4,7 @@ import { createElement, useCallback, useEffect, useMemo, useRef, useState, type 
 import Link from "next/link";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
+import { IconButton } from "@/components/icons";
 import { Highlights } from "./Highlights";
 import "./reader.css";
 
@@ -12,7 +13,7 @@ type State = {
   article: { status: string; title: string | null; author: string | null; excerpt: string | null; word_count: number | null; error_message: string | null } | null;
   progress: { progress: number; position: number; finished_at: string | null } | null;
 };
-type Look = { size: number; width: number; theme: "light" | "sepia" | "dark" };
+type Look = { size: number; width: number; theme: "auto" | "light" | "sepia" | "dark" };
 
 const root = "/api/v1/reading";
 async function send<T = unknown>(method: string, path: string, body: object, keepalive = false) {
@@ -42,7 +43,7 @@ export function ArticleReader({ id }: { id: string }) {
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(true);
   const [percent, setPercent] = useState(0);
-  const [look, setLook] = useState<Look>({ size: 21, width: 34, theme: "light" });
+  const [look, setLook] = useState<Look>({ size: 21, width: 34, theme: "auto" });
   const body = useRef<HTMLDivElement>(null);
   const base = `bookmarks/${encodeURIComponent(id)}`;
   const get = useCallback(async <T,>(path: string) => (await apiFetch<{ data: T }>(`${root}/${path}`)).data, []);
@@ -146,15 +147,21 @@ export function ArticleReader({ id }: { id: string }) {
     <link rel="stylesheet" precedence="default" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" />
     <div className="rule" role="progressbar" aria-label="Reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent * 100)} style={{ width: `${percent * 100}%` }} />
     <header>
-      <Link href="/reading">Reading</Link>
+      <Link href="/reading">← Reading</Link>
+      <span className="tools">
+      {state && <>
+        <IconButton icon="heart" label={mark?.liked_at ? "Unlike" : "Like"} aria-pressed={!!mark?.liked_at} onClick={() => void act(base, { liked: !mark?.liked_at })} />
+        <IconButton icon="archive" label={mark?.archived_at ? "Unarchive" : "Archive"} aria-pressed={!!mark?.archived_at} onClick={() => void act(base, { archived: !mark?.archived_at })} />
+      </>}
       <details>
         <summary aria-label="Text settings">Aa</summary>
         <div>
           <label>Text size<input type="range" min={17} max={28} value={look.size} onChange={(e) => change({ size: +e.target.value })} /></label>
           <label>Width<input type="range" min={26} max={44} value={look.width} onChange={(e) => change({ width: +e.target.value })} /></label>
-          <p>{(["light", "sepia", "dark"] as const).map((t) => <button key={t} aria-pressed={look.theme === t} onClick={() => change({ theme: t })}>{t}</button>)}</p>
+          <p>{(["auto", "light", "sepia", "dark"] as const).map((t) => <button key={t} aria-pressed={look.theme === t} onClick={() => change({ theme: t })}>{t}</button>)}</p>
         </div>
       </details>
+      </span>
     </header>
     <main>
       {mark && <>
@@ -176,8 +183,6 @@ export function ArticleReader({ id }: { id: string }) {
       {state && <Highlights id={id} body={body} ready={content} />}
       {state && <footer>
         {content && <button disabled={!!state.progress?.finished_at} onClick={() => void act(`${base}/progress`, { progress: 1, position: 0 })}>{state.progress?.finished_at ? "Finished" : "Mark as finished"}</button>}
-        <button aria-pressed={!!mark?.liked_at} onClick={() => void act(base, { liked: !mark?.liked_at })}>{mark?.liked_at ? "Liked" : "Like"}</button>
-        <button aria-pressed={!!mark?.archived_at} onClick={() => void act(base, { archived: !mark?.archived_at })}>{mark?.archived_at ? "Archived" : "Archive"}</button>
       </footer>}
     </main>
   </div>;

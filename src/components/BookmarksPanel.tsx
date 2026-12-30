@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 
 import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
@@ -11,6 +12,7 @@ import { LinkPreview } from "./LinkPreview";
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
 
 export function BookmarksPanel() {
+  const router = useRouter();
   const [items, setItems] = useState<Bookmark[]>([]);
   const [draft, setDraft] = useState<BookmarkInput>(blank);
   const [editing, setEditing] = useState<string | null>(null);
@@ -77,7 +79,7 @@ export function BookmarksPanel() {
         <CopyButton text={item.url} label="Copy link" icon="link" />
         <IconButton icon={home.has(item.id) ? "homeOff" : "home"} label={home.has(item.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(item.id)} onClick={() => void publish(item)} />
         <More>
-          <button type="button" onClick={() => location.assign(`/read/${item.id}`)}>Read</button>
+          <button type="button" onClick={() => router.push(`/read/${item.id}`)}>Read</button>
           <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>
         </More>
       </Card>)}

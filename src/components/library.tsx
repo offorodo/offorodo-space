@@ -145,7 +145,7 @@ function thumbnail(url: string) {
 }
 
 /** Preview card. Clicking it opens the link, or calls `onOpen` when given. Without a `url` it shows the initial. */
-export function Card({ url, title, sub, image, onOpen, selected, children }: { selected?: boolean; url?: string | null; title: string; sub: ReactNode; image?: string | null; onOpen?: () => void; children: ReactNode }) {
+export function Card({ url, title, sub, image, onOpen, selected, meta, pressed, children }: { meta?: ReactNode; pressed?: boolean; selected?: boolean; url?: string | null; title: string; sub: ReactNode; image?: string | null; onOpen?: () => void; children: ReactNode }) {
   const [found, setFound] = useState<Thumb>({});
   useEffect(() => {
     let live = true;
@@ -158,9 +158,10 @@ export function Card({ url, title, sub, image, onOpen, selected, children }: { s
     <span className="tile-shot">{url ? <Shot url={url} image={image || found.image} fallback={letter} /> : letter}</span>
     <strong>{title}</strong>
     <span className="muted">{sub}</span>
+    {meta && <span className="tile-meta">{meta}</span>}
   </>;
   return <li className={selected ? "tile selected" : "tile"}>
-    {onOpen ? <button type="button" className="tile-main" onClick={onOpen}>{body}</button>
+    {onOpen ? <button type="button" className="tile-main" onClick={onOpen} aria-pressed={pressed}>{body}</button>
       : <a className="tile-main" href={url ?? undefined} target="_blank" rel="noopener noreferrer">{body}</a>}
     <div className="item-actions">{children}</div>
   </li>;

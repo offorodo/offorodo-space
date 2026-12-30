@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Card } from "./library";
+import { IconButton, More } from "./icons";
+import { Empty, Skeleton } from "./ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
@@ -14,6 +18,11 @@ const get = async <T,>(path: string) => (await apiFetch<{ data: T }>(`/api/v1/${
 const send = async (method: string, path: string, body?: object) => apiFetch(`/api/v1/${path}`, { method, body, headers: await csrf() });
 
 export function ReadingPanel() {
+  const router = useRouter();
+  const [layout, setLayout] = useState<"tiles" | "rows">("tiles");
+  const [selecting, setSelecting] = useState(false);
+  useEffect(() => { try { if (localStorage.getItem("view:reading") === "rows") setLayout("rows"); } catch { /* storage blocked */ } }, []);
+  const choose = (next: "tiles" | "rows") => { setLayout(next); try { localStorage.setItem("view:reading", next); } catch { /* storage blocked */ } };
   const [items, setItems] = useState<Item[]>([]);
   const [marks, setMarks] = useState<Mark[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -100,54 +109,68 @@ export function ReadingPanel() {
     } catch (e) { setMessage((e as Error).message); }
   }
 
+  const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (!n.delete(id)) n.add(id); return n; });
+  const change = async (work: () => Promise<unknown>) => { try { await work(); await load(); } catch (e) { setMessage((e as Error).message); } };
+  const flag = (i: Item, key: "liked" | "archived") => change(() => send("PATCH", `reading/bookmarks/${i.id}`, { [key]: !(key === "liked" ? i.liked_at : i.archived_at) }));
+  const filtered = [folder, tag, dupes].filter(Boolean).length;
+  const empty = !items.length ? { title: "Your library is empty", hint: "Save a page with the extension or from Bookmarks." }
+    : q || filtered ? { title: "Nothing matches", hint: "Try another search or clear the filters." }
+    : view === "highlights" ? { title: "No highlights yet", hint: "Select text in an article to highlight it." }
+    : { title: "Nothing here", hint: "Articles show up here as you read and sort them." };
+
   return <section className="shelf">
-    <h1>Reading</h1>
-    <p><Link href="/reading/stats">Activity and storage</Link></p>
-    {storage && <p role="alert" className="warn">{storage} <Link href="/reading/stats">See details</Link></p>}
-    <nav>{VIEWS.map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}</nav>
-    <div className="bar">
-      <input ref={search} className="input" type="search" placeholder="Search ( / )" aria-label="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <select aria-label="Folder" value={folder} onChange={(e) => setFolder(e.target.value)}><option value="">All folders</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
-      <button onClick={() => void editFolder("new")}>New folder</button>
-      {folder && <><button onClick={() => void editFolder("rename")}>Rename</button><button onClick={() => void editFolder("delete")}>Delete folder</button></>}
-      <select aria-label="Tag" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">All tags</option>{tags.map((t) => <option key={t}>{t}</option>)}</select>
+    <div className="head"><h1>Reading</h1><Link className="btn" href="/reading/stats">Activity</Link></div>
+    {storage && <p role="alert" className="notice">{storage} <Link href="/reading/stats">See details</Link></p>}
+    <nav className="segments views" aria-label="Show">{VIEWS.map((v) => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}</nav>
+    <div className="toolbar">
+      <input ref={search} className="input find" type="search" placeholder="Search" aria-label="Search" aria-keyshortcuts="/" value={query} onChange={(e) => setQuery(e.target.value)} />
       <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}><option value="saved">Newest</option><option value="oldest">Oldest</option><option value="read">Last read</option><option value="title">Title</option></select>
-      <label><input type="checkbox" checked={dupes} onChange={(e) => setDupes(e.target.checked)} /> Duplicates</label>
+      <div className="segments" role="group" aria-label="Layout">{(["tiles", "rows"] as const).map((v) => <button type="button" key={v} aria-pressed={layout === v} onClick={() => choose(v)}>{v === "tiles" ? "Grid" : "List"}</button>)}</div>
     </div>
-    <div className="bar">
-      {view !== "highlights" && <label><input type="checkbox" checked={list.length > 0 && chosen.length === list.length} onChange={(e) => setPicked(new Set(e.target.checked ? list.map((i) => i.id) : []))} /> Select all</label>}
+    <details className="filters">
+      <summary>Organise and export{filtered ? ` (${filtered} filter${filtered > 1 ? "s" : ""} on)` : ""}</summary>
+      <div className="toolbar">
+        <select aria-label="Folder" value={folder} onChange={(e) => setFolder(e.target.value)}><option value="">All folders</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
+        <select aria-label="Tag" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">All tags</option>{tags.map((t) => <option key={t}>{t}</option>)}</select>
+        <button type="button" className="btn" aria-pressed={dupes} onClick={() => setDupes(!dupes)}>Duplicates</button>
+        <button type="button" className="btn" onClick={() => void editFolder("new")}>New folder</button>
+        {folder && <><button type="button" className="btn" onClick={() => void editFolder("rename")}>Rename</button><button type="button" className="btn" onClick={() => void editFolder("delete")}>Delete folder</button></>}
+        {(["md", "csv", "json"] as const).map((f) => <button type="button" className="btn" key={f} disabled={!exporting.length} onClick={() => download(f, exporting, marks)}>Export {f.toUpperCase()}</button>)}
+      </div>
+    </details>
+    {view !== "highlights" && list.length > 0 && <div className="toolbar">
+      <button type="button" className="btn" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setPicked(new Set()); }}>{selecting ? "Done" : "Select"}</button>
+      {selecting && <button type="button" className="btn" onClick={() => setPicked(new Set(chosen.length === list.length ? [] : list.map((i) => i.id)))}>{chosen.length === list.length ? "Clear all" : "Select all"}</button>}
       {chosen.length > 0 && <select aria-label="Actions" value="" onChange={(e) => void act(e.target.value)}>
         <option value="">{chosen.length} selected…</option><option value="flag:liked">Like or unlike</option><option value="flag:archived">Archive or unarchive</option><option value="finish:">Mark finished</option>
         <option value="tag:">Add tag</option><option value="untag:">Remove tag</option><option value="move:">Remove from folder</option>
         {folders.map((f) => <option key={f.id} value={`move:${f.id}`}>Move to {f.name}</option>)}<option value="trash:">Move to trash</option>
       </select>}
-      <span>Export</span>{(["md", "csv", "json"] as const).map((f) => <button key={f} disabled={!exporting.length} onClick={() => download(f, exporting, marks)}>{f}</button>)}
-    </div>
-    {message && <p role="status">{message}{!loaded && message !== "Loading your library…" && <> <button onClick={() => { setMessage("Loading your library…"); void load(); }}>Try again</button></>}</p>}
+    </div>}
+    {message && <p role="status" className="muted">{message}{!loaded && message !== "Loading your library…" && <> <button type="button" className="btn" onClick={() => { setMessage("Loading your library…"); void load(); }}>Try again</button></>}</p>}
+    {!loaded && message === "Loading your library…" && <Skeleton lines={5} />}
     {view === "highlights"
-      ? quotes.slice(0, shown).map((m) => <article key={m.id} className={`quote ${m.color}`}>
-          <blockquote><Link href={`/read/${m.bookmark_id}?h=${m.id}`}>{m.quote}</Link></blockquote>
-          {m.note && <p>{m.note}</p>}<small>{m.title}</small>
-        </article>)
-      : list.slice(0, shown).map((i) => <article key={i.id} className="row">
-          <input type="checkbox" aria-label={`Select ${i.title}`} checked={picked.has(i.id)} onChange={() => setPicked((p) => { const n = new Set(p); if (!n.delete(i.id)) n.add(i.id); return n; })} />
-          <div>
-            <h2><Link href={`/read/${i.id}`}>{i.title}</Link></h2>
-            {(i.description || i.excerpt) && <p>{i.description || i.excerpt}</p>}
-            <small>
-              <a href={/^https?:/.test(i.url) ? i.url : undefined} target="_blank" rel="noreferrer">{domain(i.url)}</a>
-              {i.author && <span>{i.author}</span>}
-              <span>Saved {new Date(i.created_at).toLocaleDateString()}</span>
-              <span>{status(i) === "reading" ? `${Math.round(i.progress! * 100)}% read` : status(i)}</span>
-              {i.read_at && <span>Last read {new Date(i.read_at).toLocaleDateString()}</span>}
-              {tagsOf(i).map((t) => <button key={t} onClick={() => setTag(t)}>#{t}</button>)}
-              {counts.get(urlKey(i.url))! > 1 && <span>Duplicate</span>}
-            </small>
-          </div>
-          {i.cover_url?.startsWith("https:") && <img src={i.cover_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-        </article>)}
-    {loaded && !(view === "highlights" ? quotes : list).length && <p>{!items.length ? "Your library is empty. Save a page with the extension or from Bookmarks."
-      : q || folder || tag || dupes ? "Nothing matches these filters." : view === "highlights" ? "Select text in an article to highlight it." : "Nothing here yet."}</p>}
-    {(view === "highlights" ? quotes : list).length > shown && <button onClick={() => setShown(shown + 40)}>Show more</button>}
+      ? <div className="quotes">{quotes.slice(0, shown).map((m) => <Link key={m.id} href={`/read/${m.bookmark_id}?h=${m.id}`} className={`quote ${m.color}`}>
+          <blockquote>{m.quote}</blockquote>
+          {m.note && <span>{m.note}</span>}<small className="muted">{m.title}</small>
+        </Link>)}</div>
+      : <ul className={`tiles ${layout}`}>{list.slice(0, shown).map((i) => <Card key={i.id} url={i.url} image={i.cover_url?.startsWith("https:") ? i.cover_url : null} title={i.title}
+          selected={picked.has(i.id)} pressed={selecting ? picked.has(i.id) : undefined}
+          onOpen={() => selecting ? toggle(i.id) : router.push(`/read/${i.id}`)}
+          sub={i.description || i.excerpt || domain(i.url)}
+          meta={<>
+            <span>{[domain(i.url), i.word_count ? `${Math.max(1, Math.round(i.word_count / 230))} min` : "", status(i) === "reading" ? `${Math.round(i.progress! * 100)}%` : status(i), counts.get(urlKey(i.url))! > 1 ? "duplicate" : ""].filter(Boolean).join(" · ")}</span>
+            <span className="track" aria-hidden="true"><i style={{ width: `${(i.finished_at ? 1 : i.progress ?? 0) * 100}%` }} /></span>
+          </>}>
+          <IconButton icon="heart" label={i.liked_at ? "Unlike" : "Like"} aria-pressed={!!i.liked_at} onClick={() => void flag(i, "liked")} />
+          <IconButton icon="archive" label={i.archived_at ? "Unarchive" : "Archive"} aria-pressed={!!i.archived_at} onClick={() => void flag(i, "archived")} />
+          <More>
+            <button type="button" onClick={() => void change(() => send("PATCH", `reading/bookmarks/${i.id}/progress`, { progress: 1 }))}>Mark finished</button>
+            <button type="button" onClick={() => window.open(/^https?:/.test(i.url) ? i.url : "about:blank", "_blank", "noopener")}>Original page</button>
+            <button type="button" className="danger" onClick={() => { if (window.confirm(`Move “${i.title}” to the trash?`)) void change(() => send("DELETE", `bookmarks/${i.id}`)); }}>Delete</button>
+          </More>
+        </Card>)}</ul>}
+    {loaded && !(view === "highlights" ? quotes : list).length && <Empty {...empty} />}
+    {(view === "highlights" ? quotes : list).length > shown && <button type="button" className="btn" onClick={() => setShown(shown + 40)}>Show more</button>}
   </section>;
 }

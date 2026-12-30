@@ -30,6 +30,8 @@ const ICONS: Record<string, string> = {
 };
 /** Shown in the phone tab bar; everything else is under More. */
 const TABS = ["/dashboard", "/projects", "/notes", "/bookmarks"];
+/** An open article lives at /read/:id and still belongs to Reading. */
+const within = (path: string, href: string) => path.startsWith(href) || (href === "/reading" && path.startsWith("/read/"));
 const Icon = ({ href }: { href: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[href]} /></svg>;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -90,7 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className="nav" aria-label="Main">
           {NAV_GROUPS.map((group) => <div className="nav-group" key={group.label}>
             <span className="nav-title">{group.label}</span>
-            {group.items.map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+            {group.items.map((n) => <Link key={n.href} href={n.href} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
           </div>)}
         </nav>
         <div className="side-foot">
@@ -112,7 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
       {more && <Modal title="More" onClose={() => setMore(false)}>
         <div className="sheet-links">
-          {NAV.filter((n) => !TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+          {NAV.filter((n) => !TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
         </div>
         <Button onClick={() => switchMode(true)}>Compact mode</Button>
         <Button onClick={signOut}>Sign out</Button>
