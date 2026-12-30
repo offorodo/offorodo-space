@@ -26,7 +26,7 @@ export function Highlights({ id, body, ready }: { id: string; body: RefObject<HT
   const [problem, setProblem] = useState("");
 
   const load = useCallback(async () => {
-    const all = (await apiFetch<{ data: Mark[] }>("/api/v1/reading/marks")).data;
+    const all = (await apiFetch<{ data: Mark[] }>(`/api/v1/reading/marks?bookmark=${encodeURIComponent(id)}`)).data;
     setMarks(all.filter((m) => m.bookmark_id === id));
   }, [id]);
   useEffect(() => { void load().catch(() => setProblem("Highlights could not be loaded.")); }, [load]);

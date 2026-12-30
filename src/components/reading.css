@@ -11,3 +11,14 @@
 .shelf img { width:84px; height:64px; object-fit:cover; }
 .shelf .quote { display:block; border-left:3px solid #f6dd6b; padding-left:14px; }
 .shelf .quote.green { border-left-color:#8fd19a; } .shelf .quote.blue { border-left-color:#8ec3f0; } .shelf .quote.pink { border-left-color:#f2a0bd; }
+.shelf :is(a,button,input,select,summary):focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.shelf button:hover:not(:disabled), .shelf nav a:hover { opacity:1; }
+.shelf button:disabled { opacity:.35; cursor:default; }
+.shelf .totals { display:flex; flex-wrap:wrap; gap:16px 32px; }
+.shelf .totals dt { font-size:13px; opacity:.65; } .shelf .totals dd { margin:0; font:400 28px "EB Garamond",Garamond,Georgia,serif; }
+.shelf .heat { display:grid; grid-template-rows:repeat(7,11px); grid-auto-flow:column; grid-auto-columns:11px; gap:3px; overflow-x:auto; padding-bottom:8px; direction:ltr; }
+.shelf .heat span { border-radius:2px; background:currentColor; opacity:.09; }
+.shelf .heat .l1 { opacity:.3; } .shelf .heat .l2 { opacity:.5; } .shelf .heat .l3 { opacity:.72; } .shelf .heat .l4 { opacity:1; }
+.shelf table { border-collapse:collapse; } .shelf td, .shelf th { text-align:left; padding:4px 24px 4px 0; font-weight:400; } .shelf th { opacity:.65; }
+.shelf meter { display:block; width:100%; max-width:320px; }
+.shelf .warn { border-left:3px solid #d9a21b; padding-left:10px; }

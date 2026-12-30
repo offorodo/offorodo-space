@@ -20,7 +20,7 @@ export async function POST(request: Request) {
 
 /** Real usage of the whole store. */
 export async function GET(request: Request) {
-  if (!(await session(request))) return new Response(null, { status: 401 });
+  if ((await session(request))?.user?.role !== "owner") return new Response(null, { status: 401 });
   try {
     let used = 0, cursor: string | undefined;
     do { const page = await list({ cursor, limit: 1000 }); used += page.blobs.reduce((n, b) => n + b.size, 0); cursor = page.cursor; } while (cursor);

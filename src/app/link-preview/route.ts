@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 
 export const runtime = "nodejs";
 
-const PRIVATE = /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|22[4-9]\.|2[345]\d\.|::|f[cd]|fe[89ab]|ff)/i;
+const PRIVATE = /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|192\.0\.0\.|198\.1[89]\.|22[4-9]\.|2[345]\d\.|::|64:ff9b:|2002:|f[cd]|fe[89ab]|ff)/i;
 
 async function safe(url: URL) {
   if (!/^https?:$/.test(url.protocol) || url.port || url.username || url.password || isIP(url.hostname) || url.hostname.startsWith("[")) return false;

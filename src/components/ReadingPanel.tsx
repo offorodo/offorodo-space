@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
 import { domain, download, status, tagsOf, urlKey, type Item, type Mark } from "@/lib/reading";
+import { storageLevel, type Usage } from "@/lib/stats";
 import "./reading.css";
 
 const VIEWS = ["all", "unread", "reading", "finished", "liked", "archived", "highlights"] as const;
@@ -25,11 +26,24 @@ export function ReadingPanel() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [shown, setShown] = useState(40);
   const [message, setMessage] = useState("Loading your library…");
+  const [loaded, setLoaded] = useState(false);
+  const [storage, setStorage] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    get<Usage>("reading/usage").then((u) => { if (storageLevel(u.used, u.limit) !== "ok" || (u.database_used != null && storageLevel(u.database_used, u.database_limit) !== "ok")) setStorage("Storage is nearly full."); }, () => {});
+    // "/" jumps to search, unless something is already being typed.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || (e.target as Element).closest("input,textarea,select")) return;
+      e.preventDefault(); search.current?.focus();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
 
   const load = useCallback(async () => {
     try {
       const [a, b, c] = await Promise.all([get<Item[]>("reading/library"), get<Mark[]>("reading/marks"), get<Folder[]>("reading/folders")]);
-      setItems(a); setMarks(b); setFolders(c); setMessage("");
+      setItems(a); setMarks(b); setFolders(c); setMessage(""); setLoaded(true);
     } catch (e) { setMessage((e as Error).message); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -88,9 +102,11 @@ export function ReadingPanel() {
 
   return <section className="shelf">
     <h1>Reading</h1>
+    <p><Link href="/reading/stats">Activity and storage</Link></p>
+    {storage && <p role="alert" className="warn">{storage} <Link href="/reading/stats">See details</Link></p>}
     <nav>{VIEWS.map((v) => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}</nav>
     <div className="bar">
-      <input className="input" type="search" placeholder="Search" aria-label="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <input ref={search} className="input" type="search" placeholder="Search ( / )" aria-label="Search" value={query} onChange={(e) => setQuery(e.target.value)} />
       <select aria-label="Folder" value={folder} onChange={(e) => setFolder(e.target.value)}><option value="">All folders</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
       <button onClick={() => void editFolder("new")}>New folder</button>
       {folder && <><button onClick={() => void editFolder("rename")}>Rename</button><button onClick={() => void editFolder("delete")}>Delete folder</button></>}
@@ -107,7 +123,7 @@ export function ReadingPanel() {
       </select>}
       <span>Export</span>{(["md", "csv", "json"] as const).map((f) => <button key={f} disabled={!exporting.length} onClick={() => download(f, exporting, marks)}>{f}</button>)}
     </div>
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status">{message}{!loaded && message !== "Loading your library…" && <> <button onClick={() => { setMessage("Loading your library…"); void load(); }}>Try again</button></>}</p>}
     {view === "highlights"
       ? quotes.slice(0, shown).map((m) => <article key={m.id} className={`quote ${m.color}`}>
           <blockquote><Link href={`/read/${m.bookmark_id}?h=${m.id}`}>{m.quote}</Link></blockquote>
@@ -130,7 +146,8 @@ export function ReadingPanel() {
           </div>
           {i.cover_url?.startsWith("https:") && <img src={i.cover_url} alt="" loading="lazy" referrerPolicy="no-referrer" />}
         </article>)}
-    {!message && !(view === "highlights" ? quotes : list).length && <p>Nothing here yet.</p>}
+    {loaded && !(view === "highlights" ? quotes : list).length && <p>{!items.length ? "Your library is empty. Save a page with the extension or from Bookmarks."
+      : q || folder || tag || dupes ? "Nothing matches these filters." : view === "highlights" ? "Select text in an article to highlight it." : "Nothing here yet."}</p>}
     {(view === "highlights" ? quotes : list).length > shown && <button onClick={() => setShown(shown + 40)}>Show more</button>}
   </section>;
 }

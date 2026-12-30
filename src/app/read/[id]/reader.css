@@ -30,3 +30,4 @@
 .reading button.dot { width:20px; height:20px; padding:0; margin-right:12px; border-radius:50%; vertical-align:middle; }
 .reading button.yellow { background:#f6dd6b; } .reading button.green { background:#8fd19a; } .reading button.blue { background:#8ec3f0; } .reading button.pink { background:#f2a0bd; }
 .marks { margin-top:3em; } .marks blockquote { margin:1.4em 0 .3em; font-style:italic; cursor:pointer; }
+.reading :is(a,button,input,summary):focus-visible { outline:2px solid var(--ink); outline-offset:3px; }

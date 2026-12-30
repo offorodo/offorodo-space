@@ -82,12 +82,15 @@ export function ArticleReader({ id }: { id: string }) {
   useEffect(() => {
     const el = body.current;
     if (!html || !el) return;
-    let timer = 0, pending: { progress: number; position: number } | null = null, ready = false;
+    let timer = 0, frame = 0, pending: { progress: number; position: number } | null = null, ready = false;
     const flush = (keepalive = false) => {
       clearTimeout(timer);
       if (pending) { void send("PATCH", `${base}/progress`, pending, keepalive).catch(() => {}); pending = null; }
     };
-    const scroll = () => {
+    // Measuring the text forces layout, so do it at most once per frame.
+    const scroll = () => { frame ||= requestAnimationFrame(measure); };
+    const measure = () => {
+      frame = 0;
       if (!ready) return;
       const box = el.getBoundingClientRect();
       const progress = Math.min(1, Math.max(0, (window.innerHeight - box.top) / box.height));
@@ -105,21 +108,27 @@ export function ArticleReader({ id }: { id: string }) {
     const hide = () => flush(true);
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("pagehide", hide);
-    return () => { clearTimeout(restore); window.removeEventListener("scroll", scroll); window.removeEventListener("pagehide", hide); flush(true); };
+    return () => { cancelAnimationFrame(frame); clearTimeout(restore); window.removeEventListener("scroll", scroll); window.removeEventListener("pagehide", hide); flush(true); };
   }, [html, base]);
 
   // One session per visit, counting only visible time with recent activity.
   useEffect(() => {
     if (!html) return;
-    let session = "", seconds = 0, active = Date.now(), gone = false;
-    void send<{ id: string }>("POST", `${base}/sessions`, {}).then((s) => { session = s.id; if (gone) end(); }).catch(() => {});
+    let session = "", seconds = 0, active = Date.now(), gone = false, opening = false;
+    // A session is recorded only after 10 s of reading, so a glance adds no row.
+    const open = () => {
+      if (opening) return;
+      opening = true;
+      void send<{ id: string }>("POST", `${base}/sessions`, {}).then((s) => { session = s.id; beat(gone); }).catch(() => { opening = false; });
+    };
     const beat = (ended = false) => { if (session) void send("PATCH", `sessions/${session}`, { active_seconds: seconds, ended }, true).catch(() => {}); };
     const end = () => beat(true);
     const touch = () => { active = Date.now(); };
     const tick = window.setInterval(() => {
       if (document.visibilityState !== "visible" || Date.now() - active > 120_000) return;
       seconds += 5;
-      if (seconds % 30 === 0) beat();
+      if (seconds === 10 || (!session && seconds > 10)) open();
+      else if (seconds % 30 === 0) beat();
     }, 5000);
     const events = ["scroll", "pointermove", "keydown", "touchstart"];
     events.forEach((n) => window.addEventListener(n, touch, { passive: true }));
