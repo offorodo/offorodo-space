@@ -5,11 +5,13 @@ import { Reader } from "./Reader";
 import { CopyButton } from "./library";
 import { IconButton } from "./icons";
 import { toDom, toMarkdown } from "@/lib/noteHtml";
+import { TINTS } from "@/lib/noteTints";
 import "./note-popup.css";
 
 type Note = { id: string; name: string; content: string; updated_at: string };
 type Props = {
   note: Note; pinned: boolean; published: boolean;
+  tint: string; onTint: (tint: string) => void;
   onPin: () => void; onPublish: (note: Note) => void; onDownload: (note: Note) => void; onDelete: (note: Note) => void;
   save: (id: string, content: string, title?: string) => Promise<void>;
   onSaved: (note: Note, oldName: string) => void; onClose: (note: Note, oldName: string | null) => void;
@@ -21,7 +23,7 @@ export function NotePopup(props: Props) {
   const [title, setTitle] = useState(base(props.note.name));
   const [status, setStatus] = useState("");
   const [full, setFull] = useState(false);
-  const [tools, setTools] = useState(false);
+  const [palette, setPalette] = useState(false);
   const [marking, setMarking] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const stored = useRef(props.note);
@@ -86,12 +88,15 @@ export function NotePopup(props: Props) {
   ];
 
   return createPortal(<div className="scrim npop-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) void close(); }}>
-    <section className={full ? "npop full" : "npop"} role="dialog" aria-modal="true" aria-label={title || "Note"}>
+    <section className={full ? "npop full" : "npop"} data-tint={props.tint} role="dialog" aria-modal="true" aria-label={title || "Note"}>
       <header className="npop-head">
         <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => void save(true)} />
         <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />
         <button type="button" title={full ? "Smaller" : "Full screen"} aria-label={full ? "Smaller" : "Full screen"} onClick={() => setFull(!full)}>⤢</button>
       </header>
+      {!marking && <div className="npop-format" role="toolbar" aria-label="Formatting">
+        {format.map(([face, label, act]) => <button type="button" key={label} title={label} aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={act}>{face}</button>)}
+      </div>}
       <div className="npop-scroll">
         {marking ? <Reader noteId={note.id} source={note.content} />
           : <div ref={body} className="npop-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Note text"
@@ -99,11 +104,11 @@ export function NotePopup(props: Props) {
             onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }}
             onDrop={(e) => e.preventDefault()} />}
       </div>
-      {tools && !marking && <div className="npop-format" role="toolbar" aria-label="Formatting">
-        {format.map(([face, label, act]) => <button type="button" key={label} title={label} aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={act}>{face}</button>)}
-      </div>}
       <footer className="npop-foot">
-        <button type="button" title="Formatting" aria-label="Formatting" aria-pressed={tools} onClick={() => setTools(!tools)}>T</button>
+        <button type="button" title="Colour" aria-label="Colour" aria-expanded={palette} onClick={() => setPalette(!palette)}><i className="npop-dot" data-tint={props.tint} /></button>
+        {palette && <span className="npop-swatches" role="group" aria-label="Note colour">
+          {TINTS.map((t) => <button type="button" key={t} title={t || "Default"} aria-label={t || "Default"} aria-pressed={props.tint === t} onClick={() => { props.onTint(t); setPalette(false); }}><i className="npop-dot" data-tint={t} /></button>)}
+        </span>}
         <button type="button" aria-pressed={marking} onClick={async () => { if (marking || await save()) setMarking(!marking); }}>{marking ? "Write" : "Highlights"}</button>
         <IconButton icon={props.published ? "homeOff" : "home"} label={props.published ? "Remove from homepage" : "Publish to homepage"} onClick={async () => { if (await save(true)) props.onPublish(stored.current); }} />
         <CopyButton text={note.content} label="Copy text" icon="copy" />

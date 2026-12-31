@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { NotePopup } from "./NotePopup";
+import "./note-tints.css";
 import { IconButton } from "./icons";
 import { excerpt } from "@/lib/format";
 import { getApi } from "@/lib/api";
@@ -28,6 +29,16 @@ export function NotesPanel() {
   const home = useHomepageNotes(setError);
   // Pins and the unsaved new note stay in this browser; the API has no field for them.
   const [pins, setPins] = useState<string[]>([]);
+  // Colours stay in this browser, like pins; the API has no field for them.
+  const [tints, setTints] = useState<Record<string, string>>({});
+  useEffect(() => {
+    try { setTints(JSON.parse(localStorage.getItem("notes:tints") ?? "{}") as Record<string, string>); } catch { /* storage blocked */ }
+  }, []);
+  function setTint(id: string, tint: string) {
+    const next = { ...tints, [id]: tint };
+    setTints(next);
+    try { localStorage.setItem("notes:tints", JSON.stringify(next)); } catch { /* storage blocked */ }
+  }
   const [restored, setRestored] = useState(false);
   useEffect(() => {
     try {
@@ -139,13 +150,13 @@ export function NotesPanel() {
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>
       <ul className="notes">
-        {notes.filter(x => matches(query, x.name, x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li className="note-card" key={note.id}>
+        {notes.filter(x => matches(query, x.name, x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li className="note-card" data-tint={tints[note.id] ?? ""} key={note.id}>
           <button type="button" className="note-main" onClick={() => setOpenId(note.id)}>
             <strong>{note.name.replace(/\.md$/i, "")}</strong>
             <span className="note-text">{excerpt(note.content) || "Empty note"}</span>
+            <small className="note-date">{new Date(note.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}{home.has(note.id) && " · On homepage"}</small>
           </button>
           <div className="note-foot">
-            <small className="muted">{new Date(note.updated_at).toLocaleDateString()}{home.has(note.id) && " · On homepage"}</small>
             <span className="note-actions">
               <IconButton icon="pin" label={pins.includes(note.id) ? "Unpin" : "Pin to top"} aria-pressed={pins.includes(note.id)} onClick={() => togglePin(note.id)} />
               <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />
@@ -158,7 +169,7 @@ export function NotesPanel() {
         </li>)}
       </ul>
       {notes.length > 0 && !notes.some(x => matches(query, x.name, x.content)) && <p className="muted">Nothing matches your search.</p>}
-      {open && <NotePopup key={open.id} note={open} pinned={pins.includes(open.id)} published={home.has(open.id)}
+      {open && <NotePopup key={open.id} note={open} pinned={pins.includes(open.id)} tint={tints[open.id] ?? ""} onTint={(t) => setTint(open.id, t)} published={home.has(open.id)}
         onPin={() => togglePin(open.id)} onPublish={(n) => void togglePublish(n)} onDownload={download} onDelete={(n) => void remove(n)}
         save={(id, content, title) => getApi().updateNote(id, content, title)}
         onSaved={(saved) => setNotes((old) => old.map((n) => n.id === saved.id ? saved : n))}

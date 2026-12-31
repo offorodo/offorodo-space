@@ -1,0 +1,13 @@
+/* Each shade is mixed into the theme surface, so it is pale in light mode and deep in dark mode. */
+[data-tint]{--tint:var(--surface)}
+[data-tint=sage]{--tint:color-mix(in srgb,#7d9b76 34%,var(--surface))}
+[data-tint=clay]{--tint:color-mix(in srgb,#c07a5c 30%,var(--surface))}
+[data-tint=sand]{--tint:color-mix(in srgb,#c9a45c 30%,var(--surface))}
+[data-tint=mist]{--tint:color-mix(in srgb,#6f93ad 30%,var(--surface))}
+[data-tint=lilac]{--tint:color-mix(in srgb,#9a85b8 30%,var(--surface))}
+[data-tint=rose]{--tint:color-mix(in srgb,#c27d8e 28%,var(--surface))}
+.shell .notes .note-card[data-tint]{background:var(--tint)}
+.shell .notes .note-main{min-height:120px;padding-bottom:12px}
+.shell .notes .note-date{margin-top:auto;color:var(--muted);font-size:12px}
+.shell .notes .note-foot{justify-content:flex-end;padding:4px 8px}
+.shell .notes .note-actions{margin:0 auto}
