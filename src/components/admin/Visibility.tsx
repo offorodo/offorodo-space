@@ -10,10 +10,10 @@ import { CopyButton, Search, matches } from "../library";
 import { Button, Notice, Skeleton } from "../ui";
 import { toast } from "../toast";
 
-const GROUPS = ["All", "Notes", "Links", "Projects", "Collections", "Photos", "Audio", "Videos", "Files"] as const;
+const GROUPS = ["All", "Notes", "Links", "Reading", "Projects", "Collections", "Photos", "Audio", "Videos", "Files"] as const;
 type Group = (typeof GROUPS)[number];
 type Item = { key: string; group: Exclude<Group, "All">; title: string; state: string; live: boolean; link: string } &
-  ({ kind: ListKind; id: string } | { kind: "note"; note: { id: string; name: string; content: string } } | { kind: "file"; file: LibraryFile });
+  ({ kind: ListKind; id: string } | { kind: "reading"; id: string } | { kind: "note"; note: { id: string; name: string; content: string } } | { kind: "file"; file: LibraryFile });
 type Data = { items: Item[]; config: HomepageConfig };
 
 const csrf = async () => (await getApi().getSession()).csrf_token;
@@ -25,6 +25,9 @@ async function load(): Promise<Data> {
   ]);
   const notes = (await Promise.all(vaults.map((v) => api.getNotes(v.id)))).flat();
   const files: LibraryFile[] = res.ok ? (await res.json()).data : [];
+  const saved = await fetch("/api/v1/reading/library", { cache: "no-store" });
+  // An API that has not been updated sends no visibility, so Reading is left out until it is.
+  const reading: { id: string; title: string; url: string; visibility?: string }[] = saved.ok ? (await saved.json()).data : [];
   const listed = ([["project", "Projects", projects], ["bookmark", "Links", bookmarks], ["collection", "Collections", collections]] as const)
     .flatMap(([kind, group, list]) => list.map((x): Item => ({ key: x.id, kind, id: x.id, group, title: x.title, live: x.visibility === "public", state: x.visibility,
       link: "url" in x && x.url ? x.url : `/shared#${x.id}` })));
@@ -34,6 +37,7 @@ async function load(): Promise<Data> {
       return { key: note.id, kind: "note", note, group: "Notes", title: note.name.replace(/\.md$/i, ""), live, state: live ? "public" : "private", link: `/writing#${noteSectionId(note.id)}` };
     }),
     ...listed,
+    ...reading.filter((r) => r.visibility).map((r): Item => ({ key: r.id, kind: "reading", id: r.id, group: "Reading", title: r.title, live: r.visibility === "public", state: r.visibility!, link: r.url })),
     ...files.filter((f) => !f.deleted_at).map((file): Item => {
       const kind = category(file.mime);
       const group = kind === "Photos" || kind === "Audio" || kind === "Videos" ? kind : "Files";
@@ -56,6 +60,11 @@ async function setPublic(item: Item, on: boolean, data: Data): Promise<HomepageC
     const res = await fetch(`/api/v1/library/${item.file.id}`, { method: "PATCH", headers: { "X-CSRF-Token": await csrf() }, body: JSON.stringify(on ? { published: true, show_from: null } : { published: false }) });
     if (!res.ok) throw new Error();
     return on ? editHomepage(api, (c) => ({ hidden_blocks: (c.hidden_blocks ?? []).filter((x) => x !== placeOf(item.file)) })) : data.config;
+  }
+  if (item.kind === "reading") {
+    const res = await fetch(`/api/v1/reading/bookmarks/${item.id}`, { method: "PATCH", headers: { "X-CSRF-Token": await csrf(), "Content-Type": "application/json" }, body: JSON.stringify({ visibility: on ? "public" : "private" }) });
+    if (!res.ok) throw new Error();
+    return data.config;
   }
   const change = { visibility: on ? "public" as const : "private" as const };
   if (item.kind === "project") await api.updateProject(item.id, change);
