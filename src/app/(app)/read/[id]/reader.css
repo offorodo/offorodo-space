@@ -26,8 +26,8 @@
 .shell .reading details p { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:5px; margin:0; }
 .shell .reading details p button { padding:6px 9px; border-radius:99px; background:color-mix(in srgb,var(--ink) 6%,transparent); }
 .shell .reading details p button[aria-pressed=true] { background:var(--ink); color:var(--paper); text-decoration:none; }
-.shell .reading .reader-text-menu > summary { font:600 16px/1 var(--sans); letter-spacing:-.06em; }
-.shell .reading .reader-text-menu > summary span { font-size:.72em; vertical-align:baseline; }
+.shell .reading .reader-text-menu > summary { display:flex; flex-direction:row; align-items:center; justify-content:center; gap:1px; white-space:nowrap; font:600 16px/1 var(--sans); letter-spacing:-.06em; writing-mode:horizontal-tb; }
+.shell .reading .reader-text-menu > summary span { display:inline-block; flex:none; font-size:.72em; line-height:1; vertical-align:baseline; writing-mode:horizontal-tb; }
 .shell .reading .reader-text-menu[open] > summary { background:color-mix(in srgb,var(--ink) 9%,transparent); color:var(--ink); }
 .shell .reading label { display:block; margin-bottom:10px; }
 .shell .reading input[type=range] { display:block; width:100%; min-height:24px; padding:0; border:0; background:none; accent-color:var(--accent); }
