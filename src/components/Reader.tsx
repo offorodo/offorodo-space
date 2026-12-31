@@ -34,7 +34,7 @@ const find = (root: HTMLElement, mark: Pick<Mark, "quote" | "start">) => {
 const show = (range: Range | null) => range?.startContainer.parentElement?.scrollIntoView({ block: "center" });
 
 /** A note to read: select text to highlight it, write beside highlights, and save your place. */
-export function Reader({ noteId, source, readOnly }: { noteId: string; source: string; readOnly?: boolean }) {
+export function Reader({ noteId, source }: { noteId: string; source: string }) {
   const body = useRef<HTMLDivElement>(null);
   const [marks, setMarks] = useState<Mark[] | null>(null);
   const [picked, setPicked] = useState<{ start: number; quote: string } | null>(null);
@@ -105,10 +105,8 @@ export function Reader({ noteId, source, readOnly }: { noteId: string; source: s
     <div className="reader-bar">
       {marks && <>
         {/* preventDefault keeps the text selected while the button is pressed. */}
-        {!readOnly && <>
-          <button type="button" className="btn" disabled={!picked} onPointerDown={(e) => e.preventDefault()} onClick={() => void highlight()}>Highlight</button>
-          <Button onClick={savePlace}>Save place</Button>
-        </>}
+        <button type="button" className="btn" disabled={!picked} onPointerDown={(e) => e.preventDefault()} onClick={() => void highlight()}>Highlight</button>
+        <Button onClick={savePlace}>Save place</Button>
         {place && <Button onClick={() => body.current && show(find(body.current, place))}>Go to place</Button>}
       </>}
       <span className="muted" role="status">{status}</span>
@@ -118,8 +116,8 @@ export function Reader({ noteId, source, readOnly }: { noteId: string; source: s
       <summary>Highlights ({highlights.length})</summary>
       <ul>{highlights.map((m) => <li key={m.id}>
         <button type="button" className="reader-quote" onClick={() => body.current && show(find(body.current, m))}>{m.quote}</button>
-        {!readOnly && <IconButton icon="trash" label="Remove highlight" className="danger" onClick={() => void remove(m)} />}
-        {readOnly ? m.note && <p className="muted">{m.note}</p> : <textarea className="input" rows={2} maxLength={2000} aria-label={`Your note on: ${m.quote.slice(0, 60)}`} placeholder="Add a note" defaultValue={m.note} onBlur={(e) => void write(m, e.target.value)} />}
+        <IconButton icon="trash" label="Remove highlight" className="danger" onClick={() => void remove(m)} />
+        <textarea className="input" rows={2} maxLength={2000} aria-label={`Your note on: ${m.quote.slice(0, 60)}`} placeholder="Add a note" defaultValue={m.note} onBlur={(e) => void write(m, e.target.value)} />
         {!source.includes(m.quote) && body.current && !find(body.current, m) && <small className="muted">This text is no longer in the note.</small>}
       </li>)}</ul>
     </details>}

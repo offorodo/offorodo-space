@@ -9,7 +9,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // "email" asks for a link, "code" uses a recovery code, "link" sets the password after opening the email.
-  const [view, setView] = useState<"signin" | "email" | "code" | "link" | "guest">("signin");
+  const [view, setView] = useState<"signin" | "email" | "code" | "link">("signin");
   const [token, setToken] = useState("");
   const [done, setDone] = useState("");
 
@@ -18,11 +18,6 @@ export default function Login() {
   // The token is read once and removed from the address bar and history.
   useEffect(() => {
     const open = () => {
-      if (window.location.hash === "#ended") {
-        window.history.replaceState(null, "", window.location.pathname);
-        setView("signin"); setDone("Your temporary access has ended.");
-        return;
-      }
       const found = /^#reset=([\w-]+)$/.exec(window.location.hash)?.[1];
       if (!found) return;
       window.history.replaceState(null, "", window.location.pathname);
@@ -61,18 +56,6 @@ export default function Login() {
     } finally { setBusy(false); }
   }
 
-  async function useTemporary(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const password = String(new FormData(e.currentTarget).get("temporary"));
-    setBusy(true); setError(null);
-    try {
-      const session = await getApi().guestLogin(password);
-      router.replace(`/${session.guest?.sections[0] ?? "notes"}`);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
-    } finally { setBusy(false); }
-  }
-
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -84,16 +67,6 @@ export default function Login() {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
     } finally { setBusy(false); }
   }
-
-  if (view === "guest") return (
-    <main className="center"><form key="guest" className="card" method="post" onSubmit={useTemporary}>
-      <h1>Temporary password</h1><p className="muted" style={{ marginBottom: 24 }}>Enter the password you were given.</p>
-      <Field id="temporary" name="temporary" label="Temporary password" type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} required />
-      {error && <div role="alert"><Notice>{error}</Notice></div>}
-      <Button primary type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
-      <Button type="button" onClick={() => swap("signin")}>Back to sign in</Button>
-    </form></main>
-  );
 
   if (view === "email") return (
     <main className="center"><form key="email" className="card" method="post" onSubmit={sendLink}>
@@ -131,7 +104,6 @@ export default function Login() {
       {done && <p role="status">{done}</p>}
       {error && <div role="alert"><Notice>{error}</Notice></div>}
       <Button primary type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
-      <Button type="button" onClick={() => swap("guest")}>Use a temporary password</Button>
       <Button type="button" onClick={() => swap("email")}>Forgot password?</Button>
     </form></main>
   );

@@ -13,13 +13,9 @@ export interface ApiStatus { ok: boolean; api: string; database: "connected" | "
 /** Contract 1.0.0 `SessionResponse.data`. Not implemented by the API yet. */
 export interface Session {
   session: { id: string; expires_at: string; created_at: string };
-  user: { id: string; username: string; role: "owner" | "guest" };
+  user: { id: string; username: string; role: "owner" };
   csrf_token: string;
-  /** Present when signed in with a temporary password. */
-  guest?: { label: string; sections: string[] };
 }
-export interface GuestPass { id: string; label: string; sections: string[]; created_at: string; expires_at: string; }
-export interface GuestPassInput { label: string; sections: string[]; duration_minutes: number; current_password: string; password?: string; }
 export type ItemType = "project" | "bookmark" | "collection" | "note";
 export interface Overview {
   counts: { projects: number; public_projects: number; bookmarks: number; collections: number; notes: number; note_bytes: number };
@@ -55,11 +51,6 @@ export interface SpaceApi {
   getSession(signal?: AbortSignal): Promise<Session>;
   login(username: string, password: string, signal?: AbortSignal): Promise<Session>;
   logout(signal?: AbortSignal): Promise<void>;
-  guestLogin(password: string): Promise<Session>;
-  getGuestPasses(): Promise<GuestPass[]>;
-  /** `password` comes back only when it was generated. */
-  createGuestPass(input: GuestPassInput): Promise<GuestPass & { password?: string }>;
-  cancelGuestPass(id: string): Promise<void>;
   getOverview(signal?: AbortSignal): Promise<Overview>;
   search(query: string, signal?: AbortSignal): Promise<SearchHit[]>;
   getActivity(signal?: AbortSignal): Promise<Activity[]>;

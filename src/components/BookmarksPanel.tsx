@@ -9,14 +9,12 @@ import { Button, Field, Notice, Skeleton, Empty } from "./ui";
 import { IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { useCreate } from "./Shortcuts";
-import { useAccess } from "./Access";
 import { LinkPreview } from "./LinkPreview";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
 
 export function BookmarksPanel() {
   const router = useRouter();
-  const { guest, can } = useAccess();
   const [items, setItems] = useState<Bookmark[]>([]);
   const [draft, setDraft] = useState<BookmarkInput>(blank);
   const [editing, setEditing] = useState<string | null>(null);
@@ -84,13 +82,13 @@ export function BookmarksPanel() {
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`tiles ${look.view}`}>
       {look.shown.map(item => <Card key={item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
-        {!guest && <IconButton icon="edit" label="Edit" onClick={() => edit(item)} />}
+        <IconButton icon="edit" label="Edit" onClick={() => edit(item)} />
         <CopyButton text={item.url} label="Copy link" icon="link" />
-        {!guest && <IconButton icon={home.has(item.id) ? "homeOff" : "home"} label={home.has(item.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(item.id)} onClick={() => void publish(item)} />}
-        {(!guest || can("reading")) && <More>
-          {can("reading") && <button type="button" onClick={() => void toReading(item)}>Save to Reading</button>}
-          {!guest && <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>}
-        </More>}
+        <IconButton icon={home.has(item.id) ? "homeOff" : "home"} label={home.has(item.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(item.id)} onClick={() => void publish(item)} />
+        <More>
+          <button type="button" onClick={() => void toReading(item)}>Save to Reading</button>
+          <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>
+        </More>
       </Card>)}
     </ul>
     {!ordered.length && !error && <Empty title="No bookmarks yet" hint="Keep the links you want to come back to." action="Add a bookmark" onAction={() => { reset(); setAdding(true); }} />}
@@ -107,7 +105,7 @@ export function BookmarksPanel() {
       <Field id="bookmark-category" label="Category" value={draft.category ?? ""} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
       <Field id="bookmark-tags" label="Tags (comma separated)" value={tags} onChange={(e) => setTags(e.target.value)} />
       <label className="field"><span>Description</span><textarea className="input" rows={3} maxLength={2000} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
-      {!guest && <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as BookmarkInput["visibility"] })}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>}
+      <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as BookmarkInput["visibility"] })}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
       </details>
       <div className="dialog-actions"><Button primary type="submit" disabled={busy || !draft.title?.trim() || !draft.url?.trim()}>{busy ? "Saving…" : editing ? "Save changes" : "Save bookmark"}</Button></div>
     </form>

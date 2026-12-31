@@ -6,7 +6,6 @@ import { describeActivity, fmtWhen } from "@/lib/format";
 import { toggleTheme } from "@/lib/theme";
 import { Button, Field, Notice, Skeleton } from "./ui";
 import { toast } from "./toast";
-import { GuestPasses } from "./GuestPasses";
 
 function RecoveryCodes({ onChange }: { onChange: () => void }) {
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -63,8 +62,6 @@ export function SettingsPanel() {
   const [again, setAgain] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // A new password cancels every temporary one, so the list is loaded again.
-  const [passwordChanges, setPasswordChanges] = useState(0);
 
   const why = (e: unknown, what: string) => {
     if (e instanceof ApiError && e.kind === "unauthorized") return "Your session has expired. Sign in again.";
@@ -94,8 +91,7 @@ export function SettingsPanel() {
     try {
       await getApi().changePassword(current, next);
       setCurrent(""); setNext(""); setAgain("");
-      toast("Password changed. Other sessions and temporary passwords were cancelled.");
-      setPasswordChanges((n) => n + 1);
+      toast("Password changed. Other sessions were signed out.");
       await loadSecurity();
     } catch (e) { setError(e instanceof ApiError ? e.message : "Could not change the password."); }
     finally { setBusy(false); }
@@ -140,7 +136,6 @@ export function SettingsPanel() {
         <Button primary type="submit" disabled={busy}>{busy ? "Saving…" : "Change password"}</Button>
       </form>
     </section>
-    <GuestPasses key={passwordChanges} onChange={() => void loadActivity()} />
     <RecoveryCodes onChange={() => void loadActivity()} />
     </div><div className="set-col">
     <section className="sec">

@@ -3,7 +3,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DIRECT, SEQUENCES, SEQUENCE_MS, SPACE_MS, CREATE_HOME, press, timeout, type Action, type CreateId, type Prefix } from "@/lib/shortcuts";
 import { Modal } from "./library";
-import { useAccess } from "./Access";
 import "./shortcuts.css";
 
 // A create request waits here until the page that owns the form is ready for it.
@@ -35,7 +34,6 @@ const PRESSABLE = "a[href], button, summary, audio, video, [role=button], [tabin
 
 export function Shortcuts({ path }: { path: string }) {
   const router = useRouter();
-  const { can } = useAccess();
   const [pending, setPending] = useState<Prefix | null>(null);
   const [help, setHelp] = useState(false);
   const [hints, setHints] = useState(true);
@@ -65,8 +63,6 @@ export function Shortcuts({ path }: { path: string }) {
     }
     if (action.create === "capture") return void window.dispatchEvent(new Event("quick-capture"));
     const home = CREATE_HOME[action.create]!;
-    // A locked section shows its notice instead of a form.
-    if (!can(home.slice(1))) { if (path !== home) router.push(home); return; }
     // Open the form right here instead of loading that page first. On its own page, the full form is used.
     // Library is a file picker, which the Library page owns. Reading always uses the dialog, not a browser prompt.
     if (action.create !== "library" && (path !== home || action.create === "reading")) {
@@ -75,7 +71,7 @@ export function Shortcuts({ path }: { path: string }) {
     waiting = { id: action.create, until: Date.now() + 10_000 };
     if (path !== home || window.location.search) router.push(home);
     window.dispatchEvent(new Event(CREATE));
-  }, [path, router, can]);
+  }, [path, router]);
 
   // A half-typed sequence never carries over to another page.
   useLayoutEffect(() => hold(null), [path, hold]);

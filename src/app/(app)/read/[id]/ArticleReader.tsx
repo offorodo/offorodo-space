@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
 import { IconButton } from "@/components/icons";
-import { useAccess } from "@/components/Access";
 import { Highlights } from "./Highlights";
 import "./reader.css";
 
@@ -49,7 +48,6 @@ export function ArticleReader({ id }: { id: string }) {
   const [look, setLook] = useState<Look>({ size: 21, width: 34, theme: "auto" });
   const body = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const { guest } = useAccess();
   const base = `bookmarks/${encodeURIComponent(id)}`;
   const get = useCallback(async <T,>(path: string) => (await apiFetch<{ data: T }>(`${root}/${path}`)).data, []);
 
@@ -69,7 +67,7 @@ export function ArticleReader({ id }: { id: string }) {
       // A link from before Reading and Bookmarks were split.
       if (now.bookmark_id !== id) return router.replace(`/read/${now.bookmark_id}${location.search}`);
       // A first open fetches the article; a failed one waits for "Try again".
-      if (!guest && (extract || !now.article || now.article.status === "pending")) {
+      if (extract || !now.article || now.article.status === "pending") {
         try { await send("POST", `${base}/extract`, {}); }
         catch (e) { setProblem((e as Error).message); }
         now = await get<State>(base);
@@ -79,7 +77,7 @@ export function ArticleReader({ id }: { id: string }) {
       if (now.article?.status === "ready") { setHtml((await get<{ content: string }>(`${base}/content`)).content); setProblem(""); }
     } catch (e) { setProblem((e as Error).message); }
     finally { setBusy(false); }
-  }, [base, get, guest, id, router]);
+  }, [base, get, id, router]);
   useEffect(() => { void load(false); }, [load]);
 
   const content = useMemo(() => html ? Array.from(new DOMParser().parseFromString(html, "text/html").body.childNodes, render) : null, [html]);
@@ -89,8 +87,7 @@ export function ArticleReader({ id }: { id: string }) {
   // Restore the position, then save it (debounced) as the reader scrolls.
   useEffect(() => {
     const el = body.current;
-    // A guest's reading is neither tracked nor saved.
-    if (guest || !html || !el) return;
+    if (!html || !el) return;
     let timer = 0, frame = 0, pending: { progress: number; position: number } | null = null, ready = false;
     const flush = (keepalive = false) => {
       clearTimeout(timer);
@@ -118,11 +115,11 @@ export function ArticleReader({ id }: { id: string }) {
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("pagehide", hide);
     return () => { cancelAnimationFrame(frame); clearTimeout(restore); window.removeEventListener("scroll", scroll); window.removeEventListener("pagehide", hide); flush(true); };
-  }, [html, base, guest]);
+  }, [html, base]);
 
   // One session per visit, counting only visible time with recent activity.
   useEffect(() => {
-    if (guest || !html) return;
+    if (!html) return;
     let session = "", seconds = 0, active = Date.now(), gone = false, opening = false;
     // A session is recorded only after 10 s of reading, so a glance adds no row.
     const open = () => {
@@ -143,7 +140,7 @@ export function ArticleReader({ id }: { id: string }) {
     events.forEach((n) => window.addEventListener(n, touch, { passive: true }));
     window.addEventListener("pagehide", end);
     return () => { gone = true; clearInterval(tick); events.forEach((n) => window.removeEventListener(n, touch)); window.removeEventListener("pagehide", end); end(); };
-  }, [html, base, guest]);
+  }, [html, base]);
 
   async function act(path: string, value: object) {
     try { await send("PATCH", path, value); const now = await get<State>(base); setState(now); if ("progress" in value) setPercent(1); }
@@ -157,7 +154,7 @@ export function ArticleReader({ id }: { id: string }) {
     <header>
       <Link href="/reading">← Reading</Link>
       <span className="tools">
-      {state && !guest && <>
+      {state && <>
         <IconButton icon="heart" label={mark?.liked_at ? "Unlike" : "Like"} aria-pressed={!!mark?.liked_at} onClick={() => void act(base, { liked: !mark?.liked_at })} />
         <IconButton icon="archive" label={mark?.archived_at ? "Unarchive" : "Archive"} aria-pressed={!!mark?.archived_at} onClick={() => void act(base, { archived: !mark?.archived_at })} />
       </>}
@@ -187,10 +184,9 @@ export function ArticleReader({ id }: { id: string }) {
         <button onClick={() => void load(true)}>Try again</button>
         {!state && <Link href="/login">Sign in</Link>}
       </div>}
-      {guest && !busy && state && state.article?.status !== "ready" && <p role="status">This article has not been fetched.</p>}
       <div className="prose" ref={body}>{content}</div>
-      {state && <Highlights id={id} body={body} ready={content} readOnly={guest} />}
-      {state && !guest && <footer>
+      {state && <Highlights id={id} body={body} ready={content} />}
+      {state && <footer>
         {content && <button disabled={!!state.progress?.finished_at} onClick={() => void act(`${base}/progress`, { progress: 1, position: 0 })}>{state.progress?.finished_at ? "Finished" : "Mark as finished"}</button>}
       </footer>}
     </main>

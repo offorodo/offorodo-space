@@ -9,7 +9,6 @@ import { saveOfflineNote } from "@/lib/offline/sync";
 import { toast } from "./toast";
 import { LinkPreview } from "./LinkPreview";
 import { Modal } from "./library";
-import { useAccess } from "./Access";
 import type { BookmarkInput, ProjectInput } from "@/lib/api/types";
 
 type Kind = "note" | "bookmark" | "project" | "collection" | "reading";
@@ -17,8 +16,6 @@ type Vault = { id: string; name: string };
 
 export function QuickCapture() {
   const router=useRouter();
-  const {guest,can}=useAccess();
-  const kinds=(["note","bookmark","project","collection","reading"] as Kind[]).filter(k=>can(k==="reading"?"reading":`${k}s`));
   const [open,setOpen]=useState(false);
   // A shortcut that names a type gets just that form, without the type switcher.
   const [fixed,setFixed]=useState(false);
@@ -32,16 +29,15 @@ export function QuickCapture() {
   const [message,setMessage]=useState("");
 
   useEffect(()=>{
-    const show=(e:Event)=>{const wanted=(e as CustomEvent<Kind|null>).detail;if(!kinds.length||(wanted&&!kinds.includes(wanted)))return;if(wanted)setKind(wanted);else setKind(k=>kinds.includes(k)?k:kinds[0]);setFixed(!!wanted);setMessage("");setOpen(true);};
+    const show=(e:Event)=>{const wanted=(e as CustomEvent<Kind|null>).detail;if(wanted)setKind(wanted);setFixed(!!wanted);setMessage("");setOpen(true);};
     window.addEventListener("quick-capture",show);
     return ()=>{window.removeEventListener("quick-capture",show);};
-  },[can]);
+  },[]);
 
   useEffect(()=>{
     if(!open || kind!=="note") return;
     const controller=new AbortController();
     getApi().getVaults(controller.signal).catch(async error=>{
-      if(guest) throw error;
       const cached=await offlineStore.getVaults();
       if(!cached.length) throw error;
       return cached;
@@ -50,7 +46,7 @@ export function QuickCapture() {
       if(items.length) setVaultId(current=>current || items[0].id);
     }).catch(()=>setMessage("Could not load your vaults."));
     return ()=>controller.abort();
-  },[open,kind,guest]);
+  },[open,kind]);
 
   function reset(){setTitle("");setUrl("");setContent("");setMessage("");setOpen(false);}
   async function save(event:React.FormEvent<HTMLFormElement>){
@@ -60,7 +56,7 @@ export function QuickCapture() {
         if(!vaultId) throw new Error("Create a vault in Notes before capturing a note.");
         try{await getApi().createNote(vaultId,title.trim(),content);}
         catch(error){
-          if(guest || !(error instanceof ApiError && error.kind==="network")) throw error;
+          if(!(error instanceof ApiError && error.kind==="network")) throw error;
           // Offline: keep it on the device and send it on reconnecting.
           await saveOfflineNote({id:crypto.randomUUID(),vault_id:vaultId,name:`${title.trim()}.md`,content,updated_at:new Date().toISOString()});
           reset();toast("Saved on this device. It will sync when you are online.");return;
@@ -86,10 +82,10 @@ export function QuickCapture() {
   }
 
   return <>
-    {kinds.length>0 && <button type="button" className="button" onClick={()=>window.dispatchEvent(new Event("quick-capture"))} aria-haspopup="dialog">＋ Quick capture</button>}
+    <button type="button" className="button" onClick={()=>{setFixed(false);setOpen(true);setMessage("");}} aria-haspopup="dialog">＋ Quick capture</button>
     {open && <Modal title={`New ${kind}`} onClose={reset}>
         {!fixed && <div role="group" aria-label="Item type" className="inline-actions">
-          {kinds.map(value=><button type="button" key={value} onClick={()=>{setKind(value);setMessage("");}} className="button" aria-pressed={kind===value}>{value[0].toUpperCase()+value.slice(1)}</button>)}
+          {(["note","bookmark","project","collection","reading"] as Kind[]).map(value=><button type="button" key={value} onClick={()=>{setKind(value);setMessage("");}} className="button" aria-pressed={kind===value}>{value[0].toUpperCase()+value.slice(1)}</button>)}
         </div>}
         <form onSubmit={save}>
           {(kind==="bookmark"||kind==="project"||kind==="reading") && <label className="field"><span>{kind==="project"?"Project URL":kind==="reading"?"Article link":"Website URL"}</span><input className="input" type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://" required autoFocus/></label>}
