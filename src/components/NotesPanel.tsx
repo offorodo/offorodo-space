@@ -117,7 +117,7 @@ export function NotesPanel() {
     } catch {
       if (!cached.length) setError("Connect to the internet once to load your vaults.");
     } finally { setLoading(false); }
-  }, [syncNow]);
+  }, []);
   useEffect(() => { void refreshVaults(); }, [refreshVaults]);
   const refreshNotes = useCallback(async (id: string, signal?: AbortSignal) => {
     const cached = await offlineStore.getNotes(id).catch(() => []);
@@ -136,7 +136,7 @@ export function NotesPanel() {
     } catch {
       if (!signal?.aborted && !cached.length) setError("Notes are not cached yet. Connect once to sync them.");
     }
-  }, []);
+  }, [syncNow]);
   useEffect(() => {
     setOpenId(""); setError("");
     if (!vaultId) { setNotes([]); return; }
