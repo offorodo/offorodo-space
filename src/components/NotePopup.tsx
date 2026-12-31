@@ -6,12 +6,14 @@ import { CopyButton } from "./library";
 import { Icon, IconButton } from "./icons";
 import { toDom, toMarkdown } from "@/lib/noteHtml";
 import { TINTS } from "@/lib/noteTints";
+import { useNoteEditing } from "./useNoteEditing";
 import "@fontsource/marcellus/400.css";
 import "./note-popup.css";
 
 type Note = { id: string; name: string; content: string; updated_at: string };
 type Props = {
   note: Note; pinned: boolean; published: boolean;
+  locked: boolean; onLock: () => void;
   tint: string; onTint: (tint: string) => void;
   onPin: () => void; onPublish: (note: Note) => void; onDownload: (note: Note) => void; onDelete: (note: Note) => void;
   save: (id: string, content: string, title?: string) => Promise<void>;
@@ -81,16 +83,22 @@ export function NotePopup(props: Props) {
   }
   async function close() {
     if (!(await save(true)) && !window.confirm("Your latest changes are not saved. Close anyway?")) return;
+    aim();
     props.onClose(stored.current, changed.current ? first.current : null);
   }
 
-  // Aim the opening and closing animation at this note's card. A new note has none, so it rises.
-  useLayoutEffect(() => {
-    const card = props.note.id && document.querySelector(`[data-note="${CSS.escape(props.note.id)}"]`)?.getBoundingClientRect();
-    if (!card) return;
-    dialog.current?.style.setProperty("--dx", `${(card.left + card.width / 2 - window.innerWidth / 2) * .4}px`);
-    dialog.current?.style.setProperty("--dy", `${(card.top + card.height / 2 - window.innerHeight / 2) * .4}px`);
-  }, []);
+  // The dialog grows out of this note's card and returns to it. A new note has no card yet, so it rises.
+  function aim() {
+    const id = stored.current.id, box = dialog.current;
+    const card = id && document.querySelector(`[data-note="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+    if (!card || !box) return;
+    const vars = {
+      "--dx": `${card.left + card.width / 2 - window.innerWidth / 2}px`, "--dy": `${card.top + card.height / 2 - window.innerHeight / 2}px`,
+      "--sx": `${card.width / box.offsetWidth}`, "--sy": `${card.height / box.offsetHeight}`,
+    };
+    for (const [key, value] of Object.entries(vars)) box.style.setProperty(key, value);
+  }
+  useLayoutEffect(aim, []);
   useEffect(() => {
     if (!marking && body.current) toDom(body.current, draft.current);
   }, [marking]);
@@ -103,7 +111,8 @@ export function NotePopup(props: Props) {
   });
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const run = (command: string, value?: string) => { body.current?.focus(); document.execCommand(command, false, value); edited(); };
+  const editing = useNoteEditing(dialog, body, edited);
+  const run = (command: string, value?: string) => { body.current?.focus(); document.execCommand(command, false, value); edited(); editing.read(); };
   const link = () => {
     const url = window.prompt("Link address", "https://");
     if (url && /^(https?:\/\/|mailto:)\S+$/.test(url)) run("createLink", url);
@@ -112,7 +121,7 @@ export function NotePopup(props: Props) {
   const format: [React.ReactNode, string, () => void][][] = [
     [["H1", "Heading", () => run("formatBlock", "h1")], ["H2", "Subheading", () => run("formatBlock", "h2")], ["¶", "Normal text", () => run("formatBlock", "p")]],
     [[<Icon key="b" name="bold" />, "Bold", () => run("bold")], [<Icon key="i" name="italic" />, "Italic", () => run("italic")], [<Icon key="l" name="link" />, "Link", link]],
-    [[<Icon key="u" name="bullets" />, "Bulleted list", () => run("insertUnorderedList")], [<Icon key="o" name="numbers" />, "Numbered list", () => run("insertOrderedList")], [<Icon key="q" name="quote" />, "Quote", () => run("formatBlock", "blockquote")]],
+    [[<Icon key="u" name="bullets" />, "Bulleted list", () => run("insertUnorderedList")], [<Icon key="o" name="numbers" />, "Numbered list", () => run("insertOrderedList")], [<Icon key="c" name="checklist" />, "Checklist", editing.checklist], [<Icon key="q" name="quote" />, "Quote", () => run("formatBlock", "blockquote")]],
   ];
 
   return createPortal(<div className="scrim npop-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) void close(); }}>
@@ -127,18 +136,52 @@ export function NotePopup(props: Props) {
       {!marking && <div className="npop-format" role="toolbar" aria-label="Formatting">
         {format.map((group, n) => <Fragment key={n}>
           {n > 0 && <i className="npop-sep" aria-hidden="true" />}
-          {group.map(([face, label, act]) => <button type="button" key={label} title={label} aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={act}>{face}</button>)}
+          {group.map(([face, label, act]) => <button type="button" key={label} title={label} aria-label={label} aria-pressed={editing.active.includes(label)} onPointerDown={(e) => e.preventDefault()} onClick={act}>{face}</button>)}
         </Fragment>)}
       </div>}
-      <div className="npop-scroll" onScroll={(e) => { e.currentTarget.dataset.scroll = String(e.currentTarget.scrollTop); }}>
+      <div className="npop-scroll" onScroll={(e) => { editing.setBar(null); editing.setLink(null); e.currentTarget.dataset.scroll = String(e.currentTarget.scrollTop); }}>
         {marking ? <Reader noteId={note.id} source={note.content} />
           : <div ref={body} className="npop-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Note text" data-placeholder="Write something…"
             // Enter makes a <p>, as in a saved note, not the browser's default <div>.
             onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
-            onInput={edited}
-            onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }}
+            onInput={(e) => {
+              // A new checklist line starts unticked.
+              if ((e.nativeEvent as InputEvent).inputType === "insertParagraph") {
+                const at = window.getSelection()?.anchorNode;
+                (at instanceof Element ? at : at?.parentElement)?.closest("li[data-checked]")?.setAttribute("data-checked", "false");
+              }
+              editing.setLink(null);
+              edited();
+            }}
+            onMouseDown={(e) => {
+              // The box is drawn to the left of its line.
+              const li = (e.target as Element).closest("li[data-checked]");
+              if (li && e.clientX < li.getBoundingClientRect().left) { e.preventDefault(); editing.tick(li); }
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+              const at = window.getSelection()?.anchorNode;
+              const li = (at instanceof Element ? at : at?.parentElement)?.closest("li[data-checked]");
+              if (li) { e.preventDefault(); editing.tick(li); }
+            }}
+            onMouseOver={(e) => editing.showLink(e.target)}
+            onMouseOut={(e) => { if ((e.target as Element).closest("a")) editing.leaveLink(); }}
+            onClick={(e) => editing.showLink(e.target)}
+            onDoubleClick={(e) => { const href = (e.target as Element).closest("a")?.getAttribute("href"); if (href) { e.preventDefault(); editing.open(href); } }}
+            onPaste={(e) => { e.preventDefault(); editing.paste(e.clipboardData.getData("text/plain")); }}
             onDrop={(e) => e.preventDefault()} />}
       </div>
+      {!marking && editing.bar && <div className={editing.bar.below ? "npop-pop npop-select below" : "npop-pop npop-select"} role="toolbar" aria-label="Selected text" style={{ left: editing.bar.x, top: editing.bar.y }} onPointerDown={(e) => e.preventDefault()}>
+        <button type="button" onClick={() => void editing.copy(window.getSelection()?.toString() ?? "")}>{editing.copied ? "Copied" : "Copy"}</button>
+        <button type="button" aria-label="Bold" aria-pressed={editing.active.includes("Bold")} onClick={() => run("bold")}><Icon name="bold" /></button>
+        <button type="button" aria-label="Italic" aria-pressed={editing.active.includes("Italic")} onClick={() => run("italic")}><Icon name="italic" /></button>
+        <button type="button" aria-label="Link" onClick={link}><Icon name="link" /></button>
+      </div>}
+      {!marking && !editing.bar && editing.link && <div className="npop-pop npop-link" style={{ left: editing.link.x, top: editing.link.y }} onMouseEnter={editing.keepLink} onMouseLeave={editing.leaveLink} onPointerDown={(e) => e.preventDefault()}>
+        <span title={editing.link.href}>{editing.link.href.replace(/^https?:\/\/(www\.)?/, "")}</span>
+        <CopyButton text={editing.link.href} label="Copy link" icon="copy" />
+        <IconButton icon="external" label="Open website" onClick={() => editing.open(editing.link!.href)} />
+      </div>}
       <footer className="npop-foot">
         {note.id ? <>
         <button type="button" title="Colour" aria-label="Colour" aria-expanded={palette} onClick={() => setPalette(!palette)}><i className="npop-dot" data-tint={props.tint} /></button>
@@ -146,7 +189,8 @@ export function NotePopup(props: Props) {
           {TINTS.map((t) => <button type="button" key={t} title={t || "Default"} aria-label={t || "Default"} aria-pressed={props.tint === t} onClick={() => { props.onTint(t); setPalette(false); }}><i className="npop-dot" data-tint={t} /></button>)}
         </span>}
         <button type="button" aria-pressed={marking} onClick={async () => { if (marking || await save()) setMarking(!marking); }}>{marking ? "Write" : "Highlights"}</button>
-        <IconButton icon={props.published ? "homeOff" : "home"} label={props.published ? "Remove from homepage" : "Publish to homepage"} onClick={async () => { if (await save(true)) props.onPublish(stored.current); }} />
+        <IconButton icon="lock" label={props.locked ? "Remove lock" : "Lock with a PIN"} aria-pressed={props.locked} onClick={async () => { if (props.locked || await save(true)) props.onLock(); }} />
+        {!props.locked && <IconButton icon={props.published ? "homeOff" : "home"} label={props.published ? "Remove from homepage" : "Publish to homepage"} onClick={async () => { if (await save(true)) props.onPublish(stored.current); }} />}
         <CopyButton text={note.content} label="Copy text" icon="copy" />
         <IconButton icon="download" label="Export .md" onClick={() => props.onDownload({ ...stored.current, content: draft.current })} />
         <IconButton icon="trash" label="Delete" onClick={async () => { clearTimeout(timer.current); await queue.current; props.onDelete(stored.current); }} />

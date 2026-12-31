@@ -42,7 +42,7 @@ export function Connections({ onClose, onSaved }: { onClose: () => void; onSaved
         <input className="input" type="password" autoComplete="new-password" spellCheck={false} placeholder={f.source ? "Enter a new value to replace" : "Paste here"} value={values[f.name] ?? ""} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} />
       </label>
       <Button type="submit" disabled={!status.ready || busy === f.name || !values[f.name]?.trim()}>Save</Button>
-      {f.source === "dashboard" && <Button onClick={() => { if (window.confirm(`Remove the ${LABELS[f.name]}?`)) void save(f.name, ""); }}>Remove</Button>}
+      {f.source === "dashboard" && <Button onClick={() => void save(f.name, "")}>Remove</Button>}
     </form>)}
   </Modal>;
 }

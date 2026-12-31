@@ -62,7 +62,7 @@ export function ThemesPanel() {
   }
   const edit = (id: string, patch: Partial<Theme>) => setState({ ...state, themes: state.themes.map((t) => t.id === id ? { ...t, ...patch } : t) });
   const add = () => state.themes.length >= 10 ? setError("You can keep 10 custom themes. Delete one first.") : setState({ ...state, themes: [...state.themes, { id: `custom-${Date.now()}`, name: "New theme", base: "painted", css: "" }] });
-  const remove = (id: string) => { if (window.confirm("Delete this theme?")) save({ active: state.active === id ? "classic" : state.active, themes: state.themes.filter((t) => t.id !== id) }); };
+  const remove = (id: string) => save({ active: state.active === id ? "classic" : state.active, themes: state.themes.filter((t) => t.id !== id) });
 
   return <section>
     <Head title="Themes" onAdd={add} />

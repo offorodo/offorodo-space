@@ -32,6 +32,7 @@ const PATHS = {
   italic: "M11 5h6M7 19h6M14 5l-4 14",
   bullets: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
   numbers: "M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M4 15h2.5L4 19h2.5",
+  checklist: "M4 4h16v16H4zM8 12l3 3 5-6",
   quote: "M5 5v14M10 8h10M10 12h10M10 16h7",
   expand: "M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6",
   shrink: "M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6",

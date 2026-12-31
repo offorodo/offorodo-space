@@ -10,6 +10,8 @@ export const noteSectionId = (noteId: string) => `note_${noteId}`.slice(0, 64);
 /** The homepage shows plain text, so Markdown marks are removed but line breaks kept. */
 export const plainText = (markdown: string) => markdown
   .replace(/^```.*$\n?/gm, "")
+  .replace(/^- \[ \](?: |$)/gm, "☐ ")
+  .replace(/^- \[[xX]\](?: |$)/gm, "☑ ")
   .replace(/^[ \t]{0,3}(#{1,6}|>)[ \t]+/gm, "")
   .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
   .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")

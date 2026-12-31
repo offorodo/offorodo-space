@@ -42,7 +42,10 @@ function blocksOf(source: string) {
       for (i++; i < lines.length && !lines[i].startsWith("```"); i++) code.push(lines[i]);
       i++; out.push(<pre key={key}><code>{code.join("\n")}</code></pre>);
     } else if (h) { const H = (["h2", "h3", "h4"] as const)[h[1].length - 1]; out.push(<H key={key}>{fine(h[2])}</H>); i++; }
-    else if (/^[-*] /.test(line)) out.push(<ul key={key}>{take(/^[-*] /).map((t, j) => <li key={j}>{fine(t)}</li>)}</ul>);
+    else if (/^[-*] /.test(line)) out.push(<ul key={key}>{take(/^[-*] /).map((t, j) => {
+      const task = t.match(/^\[([ xX])\](?: |$)/);
+      return <li key={j} data-checked={task ? task[1] !== " " : undefined}>{fine(task ? t.slice(task[0].length) : t)}</li>;
+    })}</ul>);
     else if (/^\d+\. /.test(line)) out.push(<ol key={key} start={parseInt(line, 10)}>{take(/^\d+\. /).map((t, j) => <li key={j}>{fine(t)}</li>)}</ol>);
     else if (line.startsWith(">")) out.push(<blockquote key={key}>{fine(take(/^> ?/).join("\n"))}</blockquote>);
     else {

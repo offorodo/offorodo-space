@@ -1,4 +1,6 @@
 "use client";
+import { LockedPreview } from "./LockedPreview";
+import { readLocks } from "@/lib/noteLock";
 import { uploadPresigned } from "@vercel/blob/client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -113,7 +115,6 @@ export function LibraryPanel() {
   if (sort === "size") visible.sort((a, b) => b.size - a.size);
   const live = files.filter((f) => !f.deleted_at);
   const remove = async (f: LibraryFile) => {
-    if (!window.confirm(`Move “${f.name}” to the trash?`)) return;
     if (await send(`/api/v1/library/${f.id}`, "DELETE")) toast("Moved to trash", async () => { await send(`/api/v1/library/${f.id}`, "PATCH", { restore: true }); });
   };
   const save = async (e: React.FormEvent) => {
@@ -158,7 +159,7 @@ export function LibraryPanel() {
     <p className="muted lib-status" role="status">{status}</p>
     {tab === "Notes" ? (!notes ? <Skeleton /> : !notes.length ? <Empty title="No notes yet" hint="Text and Markdown files you add here are saved as notes." /> :
       <ul className="notes">{notes.map((n) => <li className="note-card" key={n.id}><Link className="note-main" href="/notes">
-        <strong>{n.name.replace(/\.md$/i, "")}</strong><span className="note-text">{excerpt(n.content) || "Empty note"}</span>
+        <strong>{n.name.replace(/\.md$/i, "")}</strong>{readLocks()[n.id] ? <LockedPreview /> : <span className="note-text">{excerpt(n.content) || "Empty note"}</span>}
       </Link></li>)}</ul>) : <>
       {files.length > 0 && <>
         <div className="toolbar">
@@ -179,7 +180,7 @@ export function LibraryPanel() {
             <Button onClick={() => void bulk("PATCH", { favorite: true })}>Favorite</Button>
             <Button onClick={() => void bulk("PATCH", { published: true, show_from: null })}>Add to homepage</Button>
             <Button onClick={() => void bulk("PATCH", { published: false })}>Remove from homepage</Button>
-            <Button className="trash-clear" onClick={() => { if (window.confirm(`Move ${picked.length} files to the trash?`)) void bulk("DELETE"); }}>Move to trash</Button>
+            <Button className="trash-clear" onClick={() => void bulk("DELETE")}>Move to trash</Button>
           </div>}
         </div>
       </>}
@@ -191,7 +192,7 @@ export function LibraryPanel() {
           onOpen={() => { if (f.deleted_at) return; if (picked) setPicked(picked.includes(f.id) ? picked.filter((i) => i !== f.id) : [...picked, f.id]); else setOpen(f); }}>
           {f.deleted_at ? <>
             <IconButton icon="refresh" label="Restore" onClick={() => void send(path, "PATCH", { restore: true })} />
-            <IconButton icon="trash" label="Delete forever" className="danger" onClick={() => { if (window.confirm(`Delete “${f.name}” forever? This cannot be undone.`)) void send(`/blob/upload?id=${f.id}`, "DELETE"); }} />
+            <IconButton icon="trash" label="Delete forever" className="danger" onClick={() => void send(`/blob/upload?id=${f.id}`, "DELETE")} />
           </> : <>
             <IconButton icon="edit" label="Edit" onClick={() => setEditing({ id: f.id, name: f.name, description: f.description })} />
             <IconButton icon="download" label="Download" onClick={() => window.location.assign(`${url}?download`)} />

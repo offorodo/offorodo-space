@@ -141,7 +141,6 @@ export function ProjectsPanel() {
   }
 
   async function remove(project: Project) {
-    if (!window.confirm(`Move “${project.title}” to the trash?`)) return;
     setBusy(true); setError("");
     try {
       await getApi().deleteProject(project.id);

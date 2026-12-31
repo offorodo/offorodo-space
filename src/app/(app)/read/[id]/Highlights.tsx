@@ -97,7 +97,7 @@ export function Highlights({ id, body, ready }: { id: string; body: RefObject<HT
         <button onClick={() => { dismiss(); jump(m); }}>Show in article</button>
         <button onClick={() => note(m)}>{m.note ? "Edit note" : "Add note"}</button>
         {COLORS.filter((c) => c !== m.color).map((c) => <button key={c} className={`dot ${c}`} aria-label={`Change to ${c}`} onClick={() => void send("PATCH", `highlights/${m.id}`, { color: c })} />)}
-        <button onClick={() => { if (window.confirm("Delete this highlight and its note?")) void send("DELETE", `highlights/${m.id}`); }}>Delete</button>
+        <button onClick={() => void send("DELETE", `highlights/${m.id}`)}>Delete</button>
       </article>)}
     </>}</ReadingDrawer>
   </>;

@@ -164,7 +164,7 @@ export function HomepagePanel() {
               <button type="button" className="mini" disabled={at===0} onClick={()=>shift(index,mine[at-1].i)} aria-label="Move up">↑</button>
               <button type="button" className="mini" disabled={at===mine.length-1} onClick={()=>shift(index,mine[at+1].i)} aria-label="Move down">↓</button>
               <button type="button" className="mini" onClick={()=>edit(index,{hidden:!section.hidden})}>{section.hidden?"Show":"Hide"}</button>
-              <button type="button" className="mini" onClick={()=>{ if(window.confirm(`Delete “${section.heading||"this entry"}”? It leaves the site when you publish.`)) setSections(sections.filter((_,i)=>i!==index)); }}>Delete</button>
+              <button type="button" className="mini" onClick={()=>{ setSections(sections.filter((_,i)=>i!==index)); }}>Delete</button>
             </span>
           </details>;})}
           <button type="button" className="btn" disabled={sections.length>=MAX_SECTIONS} onClick={()=>setSections([...sections,{id:`${entry}_${crypto.randomUUID()}`,heading:`New ${entry}`,body:""}])}>Add {entry}</button>

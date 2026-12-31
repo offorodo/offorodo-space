@@ -79,7 +79,6 @@ export function CollectionsPanel(){
     catch{setError("Could not remove this item.");}finally{setBusy(false);}
   }
   async function removeCollection(id:string){
-    if(!window.confirm("Move this collection to the trash?"))return;
     setBusy(true);setError("");
     try{await getApi().deleteCollection(id);const rest=collections.filter(x=>x.id!==id);setCollections(rest);if(selected===id)setSelected(rest[0]?.id??"");}
     catch{setError("Could not delete this collection.");}finally{setBusy(false);}

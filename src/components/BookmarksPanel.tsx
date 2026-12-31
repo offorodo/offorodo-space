@@ -58,7 +58,6 @@ export function BookmarksPanel() {
     catch { setError("Could not save this to Reading."); }
   }
   async function remove(item: Bookmark) {
-    if (!window.confirm(`Move “${item.title}” to the trash?`)) return;
     setBusy(true); setError("");
     try { await getApi().deleteBookmark(item.id); setItems(current=>current.filter(x=>x.id!==item.id)); if(editing===item.id) reset(); }
     catch { setError("Could not remove this bookmark."); }

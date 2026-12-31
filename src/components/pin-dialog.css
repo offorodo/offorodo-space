@@ -1,0 +1,21 @@
+.shell .pin-scrim{z-index:1100;padding:20px;place-items:center;background:rgba(25,21,16,.45);backdrop-filter:blur(10px)}
+.pin-box{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(100%,300px);padding:28px 24px 18px;border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--fg);box-shadow:0 30px 80px rgba(0,0,0,.3);text-align:center;animation:pin-in .3s cubic-bezier(.22,1,.36,1)}
+.pin-badge{display:grid;place-items:center;width:44px;height:44px;margin-bottom:4px;border-radius:50%;background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.pin-badge .icon{width:20px;height:20px}
+.pin-box strong{font:400 20px/1.3 "Marcellus",Georgia,serif}
+.pin-box p{max-width:100%;overflow:hidden;color:var(--muted);font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.pin-cells{position:relative;display:flex;gap:10px;margin-top:10px}
+.pin-cells i{display:grid;place-items:center;width:46px;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);transition:border-color .2s}
+.pin-cells i[data-filled=true]::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--fg);animation:pin-in .18s ease}
+.pin-cells:focus-within i[data-next=true]{border-color:color-mix(in srgb,var(--fg) 55%,transparent)}
+.shell .pin-cells input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font-size:16px;cursor:pointer}
+.pin-cells.wrong{animation:pin-shake .35s ease}
+.pin-box small{min-height:18px;color:var(--warn);font-size:12px}
+.shell .pin-box button{min-height:34px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;cursor:pointer}
+.shell .pin-box button:hover{background:color-mix(in srgb,var(--fg) 8%,transparent)}
+@keyframes pin-in{from{opacity:0;scale:.9}}
+@keyframes pin-shake{20%,60%{translate:-8px 0}40%,80%{translate:8px 0}}
+
+/* A locked note's card: filler text only, so nothing real is in the page. */
+.shell .note-veil{display:block;overflow:hidden;filter:blur(5px);opacity:.6;user-select:none}
+.shell .note-locked{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}

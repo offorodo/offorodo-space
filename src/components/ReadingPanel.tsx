@@ -94,13 +94,12 @@ export function ReadingPanel() {
       const name = window.prompt(kind === "tag" ? "Add which tag?" : "Remove which tag?")?.trim();
       if (name) await bulk((i) => send("PATCH", `reading/bookmarks/${i.id}`, { tags: kind === "tag" ? [...new Set([...tagsOf(i), name])] : tagsOf(i).filter((t) => t !== name) }));
     }
-    if (kind === "trash" && window.confirm(`Move ${chosen.length} to the trash?`)) await bulk((i) => send("DELETE", `reading/bookmarks/${i.id}`));
+    if (kind === "trash") await bulk((i) => send("DELETE", `reading/bookmarks/${i.id}`));
   }
   async function editFolder(how: "new" | "rename" | "delete") {
     const current = folders.find((f) => f.id === folder);
     try {
       if (how === "delete") {
-        if (!window.confirm(`Delete the folder “${current!.name}”? Bookmarks are kept.`)) return;
         await send("DELETE", `reading/folders/${folder}`); setFolder("");
       } else {
         const name = window.prompt("Folder name", how === "rename" ? current!.name : "")?.trim();
@@ -177,7 +176,7 @@ export function ReadingPanel() {
             {i.article_status !== "ready" && <button type="button" onClick={() => { setMessage("Fetching the article…"); void send("POST", `reading/bookmarks/${i.id}/extract`, {}).then(() => setMessage(""), (e: Error) => setMessage(e.message)).then(load); }}>Retry fetching</button>}
             <button type="button" onClick={() => void change(() => send("PATCH", `reading/bookmarks/${i.id}/progress`, { progress: 1 }))}>Mark finished</button>
             <button type="button" onClick={() => window.open(/^https?:/.test(i.url) ? i.url : "about:blank", "_blank", "noopener")}>Original page</button>
-            <button type="button" className="danger" onClick={() => { if (window.confirm(`Move “${i.title}” to the trash?`)) void change(() => send("DELETE", `reading/bookmarks/${i.id}`)); }}>Delete</button>
+            <button type="button" className="danger" onClick={() => { void change(() => send("DELETE", `reading/bookmarks/${i.id}`)); }}>Delete</button>
           </More>
         </Card>)}</ul>}
     {loaded && !(view === "highlights" ? quotes : list).length && <Empty {...empty} />}

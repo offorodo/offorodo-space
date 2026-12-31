@@ -81,7 +81,6 @@ function Overview({ accountsView }: { accountsView: boolean }) {
   const nameOf = (id: string) => listing.providers.find((p) => p.id === id)?.name ?? id;
 
   async function disconnect(a: Account) {
-    if (!window.confirm(`Disconnect ${a.label}? Its saved keys are deleted. Nothing changes at ${nameOf(a.provider)}.`)) return;
     try { await remove(a.id); go(""); toast("Account disconnected"); }
     catch (e) { toast((e as Error).message); }
   }

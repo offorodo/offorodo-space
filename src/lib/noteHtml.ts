@@ -28,7 +28,14 @@ export function toDom(root: HTMLElement, markdown: string) {
       el.textContent = lines.slice(from + 1, i).join("\n"); i++;
     } else if (el.tagName === "UL" || el.tagName === "OL") {
       const re = el.tagName === "UL" ? /^- / : /^\d+\. /;
-      while (i < lines.length && re.test(lines[i])) inline(el.appendChild(document.createElement("li")), lines[i++].replace(re, ""));
+      while (i < lines.length && re.test(lines[i])) {
+        const li = el.appendChild(document.createElement("li"));
+        let item = lines[i++].replace(re, "");
+        const task = el.tagName === "UL" && item.match(/^\[([ xX])\](?: |$)/);
+        if (task) { li.setAttribute("data-checked", String(task[1] !== " ")); item = item.slice(task[0].length); }
+        inline(li, item);
+        if (!item) li.append(document.createElement("br"));
+      }
     } else {
       const text = [line.replace(/^> /, "")];
       for (i++; i < lines.length && lines[i].trim() && (el.tagName === "P" ? !special.test(lines[i]) : lines[i].startsWith("> ")); i++) text.push(lines[i].replace(/^> /, ""));
@@ -61,7 +68,7 @@ function block(el: HTMLElement): string {
   if (kept?.html === el.outerHTML) return kept.source;
   if (Array.from(el.childNodes).some(isBlock)) return toMarkdown(el);
   if (/^H\d$/.test(el.tagName)) return `${"#".repeat(Math.min(Number(el.tagName[1]), 3))} ${text(el)}`;
-  if (el.tagName === "UL" || el.tagName === "OL") return Array.from(el.children).map((li, i) => `${el.tagName === "OL" ? `${i + 1}.` : "-"} ${text(li)}`).join("\n");
+  if (el.tagName === "UL" || el.tagName === "OL") return Array.from(el.children).map((li, i) => `${el.tagName === "OL" ? `${i + 1}.` : "-"} ${li.hasAttribute("data-checked") ? `[${li.getAttribute("data-checked") === "true" ? "x" : " "}] ` : ""}${text(li)}`).join("\n");
   if (el.tagName === "BLOCKQUOTE") return text(el).split("\n").map((l) => `> ${l}`).join("\n");
   if (el.tagName === "PRE") return "```\n" + el.innerText.replace(/\n$/, "") + "\n```";
   return text(el);

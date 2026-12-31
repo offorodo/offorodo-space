@@ -1,4 +1,5 @@
 "use client";
+import { readLocks } from "@/lib/noteLock";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getApi, type HomepageConfig } from "@/lib/api";
@@ -32,7 +33,8 @@ async function load(): Promise<Data> {
     .flatMap(([kind, group, list]) => list.map((x): Item => ({ key: x.id, kind, id: x.id, group, title: x.title, live: x.visibility === "public", state: x.visibility,
       link: "url" in x && x.url ? x.url : `/shared#${x.id}` })));
   return { config, items: [
-    ...notes.map((note): Item => {
+    // A locked note cannot be published, so it is not offered here.
+    ...notes.filter((note) => !readLocks()[note.id]).map((note): Item => {
       const live = config.sections?.some((s) => s.id === noteSectionId(note.id) && !s.hidden) ?? false;
       return { key: note.id, kind: "note", note, group: "Notes", title: note.name.replace(/\.md$/i, ""), live, state: live ? "public" : "private", link: `/writing#${noteSectionId(note.id)}` };
     }),

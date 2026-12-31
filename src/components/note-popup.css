@@ -18,6 +18,8 @@
 .shell .npop-format button{font-size:13px;font-weight:600}
 .npop-sep{width:1px;height:18px;margin:0 7px;background:var(--hair)}
 
+.shell .npop .npop-format button[aria-pressed=true],.shell .npop .npop-foot button[aria-pressed=true]{background:color-mix(in srgb,var(--fg) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 12%,transparent);color:var(--ink)}
+
 /* Text: the same rules while writing and while highlighting */
 .npop-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px var(--col) 24px}
 .shell .npop :is(.npop-body,.note-body){margin:0;font-size:16px;line-height:1.55;overflow-wrap:anywhere;caret-color:var(--ink)}
@@ -42,6 +44,24 @@
 .npop a{color:var(--accent)}
 .shell .npop .reader-bar{position:static;padding-top:0;background:none}
 
+/* Checklists */
+.shell .npop li[data-checked]{position:relative;list-style:none}
+.shell .npop li[data-checked]::before{content:"";position:absolute;left:-1.3em;top:.24em;width:1em;height:1em;border:1.5px solid color-mix(in srgb,var(--fg) 55%,transparent);border-radius:4px;cursor:pointer}
+.shell .npop li[data-checked=true]{color:color-mix(in srgb,var(--fg) 55%,transparent);text-decoration:line-through}
+.shell .npop li[data-checked=true]::before{content:"✓";display:grid;place-items:center;border-color:transparent;background:color-mix(in srgb,var(--fg) 40%,var(--tint));color:var(--tint);font-size:1em;line-height:1}
+
+/* Floating bars: over a selection, and under a link */
+.npop-pop{position:absolute;z-index:3;display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--hair);border-radius:12px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:13px;white-space:nowrap;animation:npop-soft .16s ease}
+.npop-select{transform:translate(-50%,calc(-100% - 8px))}
+.npop-link,.npop-select.below{transform:translate(-50%,6px)}
+.npop-link span{max-width:150px;overflow:hidden;padding:0 8px;text-overflow:ellipsis}
+.shell .npop .npop-pop button[aria-pressed=true]{background:color-mix(in srgb,var(--fg) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 12%,transparent);color:var(--ink)}
+.npop .npop-body a{cursor:pointer}
+
+/* A pinned note: a filled pin in the text colour */
+.shell .npop .npop-window button[aria-pressed=true],.shell .notes .note-actions button[aria-pressed=true]{background:color-mix(in srgb,var(--fg) 10%,transparent);color:var(--fg)}
+.shell :is(.npop-window,.notes .note-actions) button[aria-label=Unpin] .icon{fill:currentColor}
+
 /* Footer */
 .npop-foot{padding-block:8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--hair)}
 .npop-foot small{margin-left:auto;padding:0 10px;color:color-mix(in srgb,var(--fg) 75%,transparent);font-size:12px}
@@ -52,8 +72,10 @@
 
 /* Motion: the dialog opens from its card and closes back towards it (--dx and --dy are set on open). */
 .shell .npop{animation:npop-in .42s var(--out);transition:width .35s var(--out),height .35s var(--out),border-radius .35s var(--out),background-color .3s}
-.shell [data-ghost] .npop.npop{animation:npop-in .22s ease-in reverse forwards}
-@keyframes npop-in{from{opacity:0;transform:translate(var(--dx,0px),var(--dy,18px)) scale(.9)}}
+.shell [data-ghost] .npop.npop{animation:npop-out .26s cubic-bezier(.4,0,.2,1) forwards}
+.shell .npop-scrim[data-ghost]{animation:m-fade .26s cubic-bezier(.6,0,1,1) reverse forwards}
+@keyframes npop-in{from{opacity:.2;transform:translate(var(--dx,0px),var(--dy,18px)) scale(var(--sx,.94),var(--sy,.94))}}
+@keyframes npop-out{to{opacity:.2;transform:translate(var(--dx,0px),var(--dy,18px)) scale(var(--sx,.94),var(--sy,.94))}}
 .shell .npop-swatches,.shell .npop .reader,.shell .npop-body{animation:npop-soft .25s var(--out)}
 .shell .npop-foot small{animation:npop-soft .2s ease}
 @keyframes npop-soft{from{opacity:0;translate:0 4px}}

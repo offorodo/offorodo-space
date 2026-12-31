@@ -2,6 +2,9 @@
 import { useEffect, useState, useCallback } from "react";
 import { NotePopup } from "./NotePopup";
 import { glide, leave } from "./noteMotion";
+import { PinDialog } from "./PinDialog";
+import { LockedPreview } from "./LockedPreview";
+import { addLock, matchesPin, readLocks, removeLock, type Locks } from "@/lib/noteLock";
 import "./note-tints.css";
 import { IconButton } from "./icons";
 import { getApi } from "@/lib/api";
@@ -28,6 +31,26 @@ export function NotesPanel() {
   const [adding, setAdding] = useState(false);
   const [createdId, setCreatedId] = useState("");
   const home = useHomepageNotes(setError);
+  const [locks, setLocks] = useState<Locks>(readLocks);
+  const [asking, setAsking] = useState<{ mode: "set" | "unlock"; note: Note } | null>(null);
+  // A note locked in another tab locks here too.
+  useEffect(() => {
+    const sync = () => setLocks(readLocks());
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  function unlockForGood(id: string) {
+    try { setLocks(removeLock(id)); } catch { setError("This browser would not remove the lock."); }
+  }
+  async function pinEntered(pin: string) {
+    const { mode, note } = asking!;
+    setAsking(null);
+    if (mode === "unlock") return setOpenId(note.id);
+    try {
+      setLocks(await addLock(note.id, pin));
+      if (home.has(note.id)) await home.unpublish(note.id);
+    } catch { setError("This browser would not save the lock."); }
+  }
   // Masonry: each card spans as many 2px rows as it is tall, so order stays left to right.
   const masonry = useCallback((list: HTMLUListElement | null) => {
     if (!list) return;
@@ -92,7 +115,6 @@ export function NotesPanel() {
 
   const open = notes.find((n) => n.id === openId);
   async function remove(note: Note) {
-    if (!window.confirm(`Delete “${note.name.replace(/\.md$/i, "")}”?`)) return;
     setError("");
     try {
       await getApi().deleteNote(note.id);
@@ -100,9 +122,10 @@ export function NotesPanel() {
       const open = openId === note.id || createdId === note.id;
       if (openId === note.id) setOpenId("");
       if (createdId === note.id) setAdding(false);
-      await leave(note.id, open ? 180 : 0);
+      await leave(note.id, open ? 260 : 0);
       glide(() => setNotes((old) => old.filter((n) => n.id !== note.id)));
       void home.unpublish(note.id);
+      if (locks[note.id]) unlockForGood(note.id);
     } catch { setError("Could not delete this note."); }
   }
   async function togglePublish(note: Note) {
@@ -162,26 +185,29 @@ export function NotesPanel() {
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>
       <ul className="notes" ref={masonry}>
-        {notes.filter(x => matches(query, x.name, x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li data-note={note.id} className="note-card" data-size={note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
-          <button type="button" className="note-main" onClick={() => setOpenId(note.id)}>
+        {notes.filter(x => matches(query, x.name, locks[x.id] ? "" : x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li data-note={note.id} className="note-card" data-size={locks[note.id] ? "m" : note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
+          <button type="button" className="note-main" onClick={() => locks[note.id] ? setAsking({ mode: "unlock", note }) : setOpenId(note.id)}>
             <strong>{note.name.replace(/\.md$/i, "")}</strong>
-            <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>
+            {locks[note.id] ? <LockedPreview /> : <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>}
             <small className="note-date">{new Date(note.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}{home.has(note.id) && " · On homepage"}</small>
           </button>
           <div className="note-foot">
             <span className="note-actions">
               <IconButton icon="pin" label={pins.includes(note.id) ? "Unpin" : "Pin to top"} aria-pressed={pins.includes(note.id)} onClick={() => togglePin(note.id)} />
-              <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />
-              <CopyButton text={note.content} label="Copy text" icon="copy" />
-              <IconButton icon="edit" label="Edit" onClick={() => setOpenId(note.id)} />
-              <IconButton icon="download" label="Export .md" onClick={() => download(note)} />
-              <IconButton icon="trash" label="Delete" className="danger" onClick={() => void remove(note)} />
+              {!locks[note.id] && <>
+                <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />
+                <CopyButton text={note.content} label="Copy text" icon="copy" />
+                <IconButton icon="edit" label="Edit" onClick={() => setOpenId(note.id)} />
+                <IconButton icon="download" label="Export .md" onClick={() => download(note)} />
+                <IconButton icon="trash" label="Delete" className="danger" onClick={() => void remove(note)} />
+              </>}
             </span>
           </div>
         </li>)}
       </ul>
-      {notes.length > 0 && !notes.some(x => matches(query, x.name, x.content)) && <p className="muted">Nothing matches your search.</p>}
+      {notes.length > 0 && !notes.some(x => matches(query, x.name, locks[x.id] ? "" : x.content)) && <p className="muted">Nothing matches your search.</p>}
       {current && <NotePopup key={adding ? "new" : current.id} note={current} pinned={pins.includes(current.id)} tint={tints[current.id] ?? ""} onTint={(t) => setTint(current.id, t)} published={home.has(current.id)}
+        locked={!!locks[current.id]} onLock={() => locks[current.id] ? unlockForGood(current.id) : setAsking({ mode: "set", note: current })}
         onPin={() => togglePin(current.id)} onPublish={(n) => void togglePublish(n)} onDownload={download} onDelete={(n) => void remove(n)}
         save={(id, content, title) => getApi().updateNote(id, content, title)}
         create={async (name, text) => (await getApi().createNote(vaultId, name, text)).id}
@@ -193,6 +219,7 @@ export function NotesPanel() {
           setNotes((old) => old.some((n) => n.id === saved.id) ? old.map((n) => n.id === saved.id ? saved : n) : [saved, ...old]);
         }}
         onClose={(saved, oldName) => { setOpenId(""); setAdding(false); if (oldName) void home.sync(saved, oldName); }} />}
+      {asking && <PinDialog mode={asking.mode} name={asking.note.name.replace(/\.md$/i, "")} check={(pin) => matchesPin(asking.note.id, pin)} onDone={(pin) => void pinEntered(pin)} onClose={() => setAsking(null)} />}
       {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={startNote} />}
     </>}
   </div>;
