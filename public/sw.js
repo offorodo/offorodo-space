@@ -46,7 +46,7 @@ async function cacheResponse(request, cache, response) {
   const finalUrl = new URL(response.url);
   if (finalUrl.origin !== self.location.origin || finalUrl.pathname === "/login") return response;
   const key = request.mode === "navigate" ? cacheKey(request) : request;
-  await cache.put(key, response.clone());
+  try { await cache.put(key, response.clone()); } catch { /* A cache quota/storage issue must not break online navigation. */ }
   return response;
 }
 
