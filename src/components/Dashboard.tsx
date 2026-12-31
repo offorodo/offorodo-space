@@ -5,27 +5,30 @@ import { ApiError, getApi, type Activity, type ApiStatus, type Overview } from "
 import { describeActivity, fmtBytes, fmtWhen } from "@/lib/format";
 import { Button, Notice, Skeleton } from "./ui";
 import { Icon } from "./icons";
+import { OverviewSections } from "./OverviewSections";
+import { UsagePanel } from "./UsagePanel";
+import "./overview.css";
 
-/** Counts up to the value when it first appears. */
-function Count({ to }: { to: number }) {
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    let frame = 0;
-    const start = performance.now();
-    const step = (now: number) => {
-      const done = Math.min((now - start) / 900, 1);
-      setShown(Math.round(to * (1 - (1 - done) ** 3)));
-      if (done < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [to]);
-  return <>{shown}</>;
+/** Events per day over the last week. The API returns the newest 200 events. */
+function Week({ activity }: { activity: Activity[] }) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - 6 + i);
+    return { d, n: activity.filter((a) => new Date(a.created_at).toDateString() === d.toDateString()).length };
+  });
+  const max = Math.max(1, ...days.map((x) => x.n));
+  const avg = days.reduce((t, x) => t + x.n, 0) / 7;
+  return <section className="ov-card ov-wide"><h2>Activity</h2>
+    <p className="ov-big">{Math.round(avg)}<small> events a day, on average</small></p>
+    <div className="ov-chart">
+      <hr style={{ bottom: `calc(22px + ${avg / max} * (100% - 22px))` }} />
+      {days.map(({ d, n }) => <div key={d.toISOString()} title={`${n} events`}><p><i style={{ height: `${(n / max) * 100}%` }} /></p><span>{d.toLocaleDateString(undefined, { weekday: "short" })}</span></div>)}
+    </div>
+  </section>;
 }
 
 export function Dashboard() {
   const [data, setData] = useState<Overview | null>(null);
-  const [activity, setActivity] = useState<Activity[]>([]);
+  const [activity, setActivity] = useState<Activity[] | null>(null);
   const [status, setStatus] = useState<ApiStatus | null | "down">(null);
   const [failed, setFailed] = useState("");
   const [hello, setHello] = useState("Welcome back");
@@ -41,32 +44,49 @@ export function Dashboard() {
   }, []);
 
   const healthy = status && status !== "down" && status.database === "connected";
-  const stats = data && [
-    { label: "Projects", icon: "code" as const, value: data.counts.projects, note: `${data.counts.public_projects} public`, href: "/projects" },
-    { label: "Notes", icon: "edit" as const, value: data.counts.notes, note: `${fmtBytes(data.counts.note_bytes)} stored`, href: "/notes" },
-    { label: "Bookmarks", icon: "link" as const, value: data.counts.bookmarks, note: "Saved links", href: "/bookmarks" },
-    { label: "Collections", icon: "dashboard" as const, value: data.counts.collections, note: "Grouped items", href: "/collections" },
-  ];
+  const n = data?.counts;
+  const kinds = n && ([
+    { key: "project", label: "Projects", value: n.projects, note: `${n.public_projects} public` },
+    { key: "note", label: "Notes", value: n.notes, note: `${fmtBytes(n.note_bytes)} stored` },
+    { key: "bookmark", label: "Bookmarks", value: n.bookmarks, note: "saved links" },
+    { key: "collection", label: "Collections", value: n.collections, note: "grouped items" },
+  ] as const);
+  const total = (kinds ?? []).reduce((t, k) => t + k.value, 0);
+  const share = n?.projects ? Math.round((n.public_projects / n.projects) * 100) : 0;
 
-  return <div className="dash">
-    <h1>{hello}</h1>
-    <p className="muted"><span className={`dot ${status === null ? "" : healthy ? "ok" : "bad"}`} />{status === null ? "Checking services…" : healthy ? "API and database are healthy" : "The API or database is not responding"}</p>
-    <div className="quick">
-      <Button primary onClick={() => window.dispatchEvent(new Event("quick-capture"))}><Icon name="plus" />Quick capture</Button>
-      <Link className="btn" href="/projects"><Icon name="code" />Manage projects</Link>
-      <Link className="btn" href="/admin?tab=homepage"><Icon name="home" />Edit homepage</Link>
-      <a className="btn" href="/" target="_blank" rel="noopener"><Icon name="globe" />View site</a>
-    </div>
+  return <div className="ov">
+    <header>
+      <div><p className="muted">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p><h1>{hello}</h1>
+        <p className="muted"><span className={`dot ${status === null ? "" : healthy ? "ok" : "bad"}`} />{status === null ? "Checking services…" : healthy ? "API and database are healthy" : "The API or database is not responding"}</p></div>
+      <nav>
+        <Button primary onClick={() => window.dispatchEvent(new Event("quick-capture"))}><Icon name="plus" />Quick capture</Button>
+        <Link className="btn" href="/projects"><Icon name="code" />Manage projects</Link>
+        <Link className="btn" href="/admin?tab=homepage"><Icon name="home" />Edit homepage</Link>
+        <a className="btn" href="/" target="_blank" rel="noopener"><Icon name="globe" />View site</a>
+      </nav>
+    </header>
     {failed && <Notice>The overview could not load ({failed}).</Notice>}
     {!!data?.failed_logins_7d && <Notice>{data.failed_logins_7d} failed sign-in attempt{data.failed_logins_7d === 1 ? "" : "s"} in the last 7 days. <Link href="/settings">Review security</Link></Notice>}
     {!data && !failed && <Skeleton lines={5} />}
-    {stats && <div className="stats">{stats.map((s) => <Link key={s.label} className="stat" href={s.href}><i><Icon name={s.icon} /></i><span>{s.label}</span><strong><Count to={s.value} /></strong><small>{s.note}</small></Link>)}</div>}
-    {data && <div className="grid">
-      <section className="sec"><h2>Recently edited</h2>
-        {data.recent.length ? data.recent.map((r) => <Link className="row" key={`${r.type}:${r.id}`} href={r.type === "project" ? `/projects?open=${encodeURIComponent(r.id)}` : `/${r.type}s`}><span>{r.title}</span><span className="muted">{r.type} · {fmtWhen(r.updated_at)}</span></Link>) : <p className="muted">Nothing yet. Press Space to capture something.</p>}
+    {data && kinds && <div className="ov-grid">
+      <section className="ov-card ov-full"><h2>Library</h2>
+        <p className="ov-big">{total}<small> items</small></p>
+        <div className="ov-meter" aria-hidden="true">{kinds.map((k) => k.value > 0 && <i key={k.key} className={`k-${k.key}`} style={{ flexGrow: k.value }} />)}</div>
+        <div className="ov-kinds">{kinds.map((k) => <Link key={k.key} className={`k-${k.key}`} href={`/${k.key}s`}><span>{k.label}</span><strong>{k.value}</strong><small>{k.note}</small></Link>)}</div>
       </section>
-      <section className="sec"><h2>Recent activity</h2>
-        {activity.length ? activity.slice(0, 8).map((a) => <div className="row" key={a.id}><span>{describeActivity(a.action)}</span><span className="muted">{fmtWhen(a.created_at)}</span></div>) : <p className="muted">No activity recorded yet.</p>}
+      <OverviewSections />
+      {activity && <Week activity={activity} />}
+      <section className="ov-card"><h2>Visibility</h2>
+        <svg className="ov-ring" viewBox="0 0 120 120" role="img" aria-label={`${share}% of projects are public`}>
+          <circle cx="60" cy="60" r="48" />
+          {share > 0 && <circle className="on" cx="60" cy="60" r="48" pathLength="100" strokeDasharray={`${share} 100`} />}
+          <text x="60" y="69">{share}%</text>
+        </svg>
+        <p className="muted">{data.counts.public_projects} of {data.counts.projects} projects are public</p>
+      </section>
+      <UsagePanel />
+      <section className="ov-card ov-full"><h2>Recent activity</h2>
+        {activity?.length ? activity.slice(0, 5).map((a) => <div className="ov-row" key={a.id}><span>{describeActivity(a.action)}</span><small>{fmtWhen(a.created_at)}</small></div>) : <p className="muted">No activity recorded yet.</p>}
       </section>
     </div>}
   </div>;
