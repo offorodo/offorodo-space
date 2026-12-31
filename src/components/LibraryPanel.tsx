@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Head, Modal, Search, ErrorNote, CopyButton } from "./library";
 import { useCreate } from "./Shortcuts";
 import { Button, Empty, Field, Skeleton } from "./ui";
-import { IconButton, More } from "./icons";
+import { IconButton, LayoutToggle, More } from "./icons";
 import { toast } from "./toast";
 import { excerpt } from "@/lib/format";
 import { getApi } from "@/lib/api";
@@ -165,9 +165,7 @@ export function LibraryPanel() {
         <div className="toolbar">
           <Search value={query} onChange={setQuery} />
           <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="new">Newest</option><option value="name">Name</option><option value="size">Largest</option></select>
-          <div className="segments" role="group" aria-label="Layout">
-            {[["tiles", "Grid"], ["rows", "List"]].map(([value, label]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => choose(value)}>{label}</button>)}
-          </div>
+          <LayoutToggle view={view} onChange={choose} />
         </div>
         <div className="bar">
           <div className="inline-actions">

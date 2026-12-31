@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "./library";
 import { useCreate } from "./Shortcuts";
 import { saveToReading } from "@/lib/saveToReading";
-import { IconButton, More } from "./icons";
+import { IconButton, LayoutToggle, More } from "./icons";
 import { Empty, Skeleton } from "./ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
@@ -23,6 +23,7 @@ export function ReadingPanel() {
   const router = useRouter();
   const [layout, setLayout] = useState<"tiles" | "rows">("tiles");
   const [selecting, setSelecting] = useState(false);
+  const [organise, setOrganise] = useState(false);
   useEffect(() => { try { if (localStorage.getItem("view:reading") === "rows") setLayout("rows"); } catch { /* storage blocked */ } }, []);
   const choose = (next: "tiles" | "rows") => { setLayout(next); try { localStorage.setItem("view:reading", next); } catch { /* storage blocked */ } };
   const [items, setItems] = useState<Item[]>([]);
@@ -133,22 +134,21 @@ export function ReadingPanel() {
     <div className="toolbar">
       <input ref={search} className="input find" type="search" placeholder="Search" aria-label="Search" aria-keyshortcuts="/" value={query} onChange={(e) => setQuery(e.target.value)} />
       <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}><option value="saved">Newest</option><option value="oldest">Oldest</option><option value="read">Last read</option><option value="title">Title</option></select>
-      <div className="segments" role="group" aria-label="Layout">{(["tiles", "rows"] as const).map((v) => <button type="button" key={v} aria-pressed={layout === v} onClick={() => choose(v)}>{v === "tiles" ? "Grid" : "List"}</button>)}</div>
+      <LayoutToggle view={layout} onChange={choose} />
+      <IconButton className="tool-icon" icon="filter" label={filtered ? `Filter and organise (${filtered} on)` : "Filter and organise"} aria-expanded={organise} aria-controls="organise" data-on={filtered > 0} onClick={() => setOrganise(!organise)} />
     </div>
-    <details className="filters">
-      <summary>Organise and export{filtered ? ` (${filtered} filter${filtered > 1 ? "s" : ""} on)` : ""}</summary>
-      <div className="toolbar">
-        <select aria-label="Folder" value={folder} onChange={(e) => setFolder(e.target.value)}><option value="">All folders</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
-        <select aria-label="Tag" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">All tags</option>{tags.map((t) => <option key={t}>{t}</option>)}</select>
-        <button type="button" className="btn" aria-pressed={dupes} onClick={() => setDupes(!dupes)}>Duplicates</button>
-        <button type="button" className="btn" onClick={() => void editFolder("new")}>New folder</button>
-        {folder && <><button type="button" className="btn" onClick={() => void editFolder("rename")}>Rename</button><button type="button" className="btn" onClick={() => void editFolder("delete")}>Delete folder</button></>}
-        {(["md", "csv", "json"] as const).map((f) => <button type="button" className="btn" key={f} disabled={!exporting.length} onClick={() => download(f, exporting, marks)}>Export {f.toUpperCase()}</button>)}
-      </div>
-    </details>
-    {view !== "highlights" && list.length > 0 && <div className="toolbar">
-      <button type="button" className="btn" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setPicked(new Set()); }}>{selecting ? "Done" : "Select"}</button>
-      {selecting && <button type="button" className="btn" onClick={() => setPicked(new Set(chosen.length === list.length ? [] : list.map((i) => i.id)))}>{chosen.length === list.length ? "Clear all" : "Select all"}</button>}
+    {organise && <div className="toolbar organise" id="organise">
+      <select aria-label="Folder" value={folder} onChange={(e) => setFolder(e.target.value)}><option value="">All folders</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
+      <select aria-label="Tag" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">All tags</option>{tags.map((t) => <option key={t}>{t}</option>)}</select>
+      <button type="button" className="btn" aria-pressed={dupes} onClick={() => setDupes(!dupes)}>Duplicates</button>
+      {view !== "highlights" && list.length > 0 && !selecting && <button type="button" className="btn" onClick={() => { setSelecting(true); setOrganise(false); }}>Select</button>}
+      <button type="button" className="btn" onClick={() => void editFolder("new")}>New folder</button>
+      {folder && <><button type="button" className="btn" onClick={() => void editFolder("rename")}>Rename</button><button type="button" className="btn" onClick={() => void editFolder("delete")}>Delete folder</button></>}
+      {(["md", "csv", "json"] as const).map((f) => <button type="button" className="btn" key={f} disabled={!exporting.length} onClick={() => download(f, exporting, marks)}>Export {f.toUpperCase()}</button>)}
+    </div>}
+    {selecting && view !== "highlights" && <div className="toolbar">
+      <button type="button" className="btn" onClick={() => { setSelecting(false); setPicked(new Set()); }}>Done</button>
+      <button type="button" className="btn" onClick={() => setPicked(new Set(chosen.length === list.length ? [] : list.map((i) => i.id)))}>{chosen.length === list.length ? "Clear all" : "Select all"}</button>
       {chosen.length > 0 && <select aria-label="Actions" value="" onChange={(e) => void act(e.target.value)}>
         <option value="">{chosen.length} selected…</option><option value="flag:liked">Like or unlike</option><option value="flag:archived">Archive or unarchive</option><option value="finish:">Mark finished</option>
         <option value="tag:">Add tag</option><option value="untag:">Remove tag</option><option value="move:">Remove from folder</option>

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { getApi, type HomepageConfig } from "@/lib/api";
 import { Shot } from "./Shot";
-import { IconButton, type IconName } from "./icons";
+import { IconButton, LayoutToggle, type IconName } from "./icons";
 import { toast } from "./toast";
 import { DEFAULT_SECTIONS } from "@/lib/sections";
 import { editHomepage, listedChange } from "@/lib/publish";
@@ -198,9 +198,7 @@ export function useView<T extends Sortable>(name: string, items: T[], text: (ite
   const toolbar = items.length > 0 && <div className="toolbar">
     <Search value={query} onChange={setQuery} />
     <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="default">Default order</option><option value="recent">Recently updated</option><option value="name">Name</option></select>
-    <div className="segments" role="group" aria-label="Layout">
-      {[["tiles", "Grid"], ["rows", "List"]].map(([value, label]) => <button type="button" key={value} aria-pressed={view === value} onClick={() => choose(value)}>{label}</button>)}
-    </div>
+    <LayoutToggle view={view} onChange={choose} />
   </div>;
   return { shown, view, sort, toolbar, none: items.length > 0 && !shown.length };
 }
