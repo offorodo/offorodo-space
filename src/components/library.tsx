@@ -5,6 +5,7 @@ import { getApi, type HomepageConfig } from "@/lib/api";
 import { Shot } from "./Shot";
 import { IconButton, type IconName } from "./icons";
 import { toast } from "./toast";
+import { useAccess } from "./Access";
 import { DEFAULT_SECTIONS } from "@/lib/sections";
 import { editHomepage, listedChange } from "@/lib/publish";
 import { addNote, removeNote, syncNote, noteSectionId, MAX_SECTIONS } from "@/lib/homeNotes";
@@ -56,7 +57,8 @@ type Kind = "project" | "bookmark" | "collection";
 
 export function useHomepage(kind: Kind, onError: (message: string) => void) {
   const [config, setConfig] = useState<HomepageConfig | null>(null);
-  useEffect(() => { getApi().getHomepageConfig().then(setConfig).catch(() => {}); }, []);
+  const { guest } = useAccess();
+  useEffect(() => { if (!guest) getApi().getHomepageConfig().then(setConfig).catch(() => {}); }, [guest]);
   const key = `selected_${kind}_ids` as const;
   const has = (id: string) => config?.[key]?.includes(id) ?? false;
   /** `publicIds` are all the public items of this kind, needed if the homepage has no list yet. */
@@ -79,7 +81,8 @@ export function useHomepageNotes(onError: (message: string) => void) {
   const [config, setConfig] = useState<HomepageConfig | null>(null);
   const [busy, setBusy] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  useEffect(() => { getApi().getHomepageConfig().then(setConfig).catch(() => {}); }, []);
+  const { guest } = useAccess();
+  useEffect(() => { if (!guest) getApi().getHomepageConfig().then(setConfig).catch(() => {}); }, [guest]);
   const has = (noteId: string) => config?.sections?.some((s) => s.id === noteSectionId(noteId) && !s.hidden) ?? false;
 
   // One change at a time, so a quick second click cannot overwrite the first.

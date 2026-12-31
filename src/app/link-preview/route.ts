@@ -60,13 +60,16 @@ async function check(target: string): Promise<{ state: "ok" | "broken" | "unknow
 }
 
 export async function GET(request: Request) {
-  // Signed-in owner only, so this cannot be used as an open proxy.
+  // Signed-in only, so this cannot be used as an open proxy.
   const api = process.env.API_ORIGIN?.replace(/\/$/, "");
   if (!api) return new Response(null, { status: 503 });
   const session = await fetch(`${api}/api/v1/auth/session`, { headers: { cookie: request.headers.get("cookie") ?? "" }, cache: "no-store" });
   if (!session.ok) return new Response(null, { status: 401 });
 
   const params = new URL(request.url).searchParams;
+  // A guest gets previews only for sections that show links, and never the owner's link check.
+  const who = (await session.json()).data;
+  if (who?.user?.role !== "owner" && (params.has("check") || !who?.guest?.sections?.some((s: string) => ["bookmarks", "projects", "reading"].includes(s)))) return new Response(null, { status: 403 });
   if (params.has("check")) return Response.json(await check(params.get("url") ?? ""));
 
   try {

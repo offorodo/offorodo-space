@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card } from "./library";
 import { useCreate } from "./Shortcuts";
+import { useAccess } from "./Access";
 import { saveToReading } from "@/lib/saveToReading";
 import { IconButton, More } from "./icons";
 import { Empty, Skeleton } from "./ui";
@@ -21,6 +22,7 @@ const send = async (method: string, path: string, body?: object) => apiFetch(`/a
 
 export function ReadingPanel() {
   const router = useRouter();
+  const { guest } = useAccess();
   const [layout, setLayout] = useState<"tiles" | "rows">("tiles");
   const [selecting, setSelecting] = useState(false);
   useEffect(() => { try { if (localStorage.getItem("view:reading") === "rows") setLayout("rows"); } catch { /* storage blocked */ } }, []);
@@ -41,7 +43,7 @@ export function ReadingPanel() {
   const [storage, setStorage] = useState("");
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    get<Usage>("reading/usage").then((u) => { if (storageLevel(u.used, u.limit) !== "ok" || (u.database_used != null && storageLevel(u.database_used, u.database_limit) !== "ok")) setStorage("Storage is nearly full."); }, () => {});
+    if (!guest) get<Usage>("reading/usage").then((u) => { if (storageLevel(u.used, u.limit) !== "ok" || (u.database_used != null && storageLevel(u.database_used, u.database_limit) !== "ok")) setStorage("Storage is nearly full."); }, () => {});
     // "/" jumps to search, unless something is already being typed.
     const key = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.ctrlKey || e.metaKey || (e.target as Element).closest("input,textarea,select")) return;
@@ -49,7 +51,7 @@ export function ReadingPanel() {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, []);
+  }, [guest]);
 
   const load = useCallback(async () => {
     try {
@@ -127,7 +129,7 @@ export function ReadingPanel() {
     : { title: "Nothing here", hint: "Articles show up here as you read and sort them." };
 
   return <section className="shelf">
-    <div className="head"><h1>Reading</h1><span><button type="button" className="btn" title="Save a link (Space)" onClick={() => void add()}>Save a link</button> <Link className="btn" href="/reading/stats">Activity</Link></span></div>
+    <div className="head"><h1>Reading</h1><span><button type="button" className="btn" title="Save a link (Space)" onClick={() => void add()}>Save a link</button>{!guest && <> <Link className="btn" href="/reading/stats">Activity</Link></>}</span></div>
     {storage && <p role="alert" className="notice">{storage} <Link href="/reading/stats">See details</Link></p>}
     <nav className="segments views" aria-label="Show">{VIEWS.map((v) => <button type="button" key={v} aria-pressed={view === v} onClick={() => setView(v)}>{v}</button>)}</nav>
     <div className="toolbar">
@@ -141,12 +143,12 @@ export function ReadingPanel() {
         <select aria-label="Folder" value={folder} onChange={(e) => setFolder(e.target.value)}><option value="">All folders</option>{folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
         <select aria-label="Tag" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">All tags</option>{tags.map((t) => <option key={t}>{t}</option>)}</select>
         <button type="button" className="btn" aria-pressed={dupes} onClick={() => setDupes(!dupes)}>Duplicates</button>
-        <button type="button" className="btn" onClick={() => void editFolder("new")}>New folder</button>
-        {folder && <><button type="button" className="btn" onClick={() => void editFolder("rename")}>Rename</button><button type="button" className="btn" onClick={() => void editFolder("delete")}>Delete folder</button></>}
+        {!guest && <button type="button" className="btn" onClick={() => void editFolder("new")}>New folder</button>}
+        {!guest && folder && <><button type="button" className="btn" onClick={() => void editFolder("rename")}>Rename</button><button type="button" className="btn" onClick={() => void editFolder("delete")}>Delete folder</button></>}
         {(["md", "csv", "json"] as const).map((f) => <button type="button" className="btn" key={f} disabled={!exporting.length} onClick={() => download(f, exporting, marks)}>Export {f.toUpperCase()}</button>)}
       </div>
     </details>
-    {view !== "highlights" && list.length > 0 && <div className="toolbar">
+    {!guest && view !== "highlights" && list.length > 0 && <div className="toolbar">
       <button type="button" className="btn" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setPicked(new Set()); }}>{selecting ? "Done" : "Select"}</button>
       {selecting && <button type="button" className="btn" onClick={() => setPicked(new Set(chosen.length === list.length ? [] : list.map((i) => i.id)))}>{chosen.length === list.length ? "Clear all" : "Select all"}</button>}
       {chosen.length > 0 && <select aria-label="Actions" value="" onChange={(e) => void act(e.target.value)}>
@@ -170,13 +172,13 @@ export function ReadingPanel() {
             <span>{[domain(i.url), i.word_count ? `${Math.max(1, Math.round(i.word_count / 230))} min` : "", i.article_status === "failed" ? "fetch failed" : status(i) === "reading" ? `${Math.round(i.progress! * 100)}%` : status(i), counts.get(urlKey(i.url))! > 1 ? "duplicate" : ""].filter(Boolean).join(" · ")}</span>
             <span className="track" aria-hidden="true"><i style={{ width: `${(i.finished_at ? 1 : i.progress ?? 0) * 100}%` }} /></span>
           </>}>
-          <IconButton icon="heart" label={i.liked_at ? "Unlike" : "Like"} aria-pressed={!!i.liked_at} onClick={() => void flag(i, "liked")} />
-          <IconButton icon="archive" label={i.archived_at ? "Unarchive" : "Archive"} aria-pressed={!!i.archived_at} onClick={() => void flag(i, "archived")} />
+          {!guest && <><IconButton icon="heart" label={i.liked_at ? "Unlike" : "Like"} aria-pressed={!!i.liked_at} onClick={() => void flag(i, "liked")} />
+          <IconButton icon="archive" label={i.archived_at ? "Unarchive" : "Archive"} aria-pressed={!!i.archived_at} onClick={() => void flag(i, "archived")} /></>}
           <More>
-            {i.article_status !== "ready" && <button type="button" onClick={() => { setMessage("Fetching the article…"); void send("POST", `reading/bookmarks/${i.id}/extract`, {}).then(() => setMessage(""), (e: Error) => setMessage(e.message)).then(load); }}>Retry fetching</button>}
-            <button type="button" onClick={() => void change(() => send("PATCH", `reading/bookmarks/${i.id}/progress`, { progress: 1 }))}>Mark finished</button>
+            {!guest && i.article_status !== "ready" && <button type="button" onClick={() => { setMessage("Fetching the article…"); void send("POST", `reading/bookmarks/${i.id}/extract`, {}).then(() => setMessage(""), (e: Error) => setMessage(e.message)).then(load); }}>Retry fetching</button>}
+            {!guest && <button type="button" onClick={() => void change(() => send("PATCH", `reading/bookmarks/${i.id}/progress`, { progress: 1 }))}>Mark finished</button>}
             <button type="button" onClick={() => window.open(/^https?:/.test(i.url) ? i.url : "about:blank", "_blank", "noopener")}>Original page</button>
-            <button type="button" className="danger" onClick={() => { void change(() => send("DELETE", `reading/bookmarks/${i.id}`)); }}>Delete</button>
+            {!guest && <button type="button" className="danger" onClick={() => { void change(() => send("DELETE", `reading/bookmarks/${i.id}`)); }}>Delete</button>}
           </More>
         </Card>)}</ul>}
     {loaded && !(view === "highlights" ? quotes : list).length && <Empty {...empty} />}

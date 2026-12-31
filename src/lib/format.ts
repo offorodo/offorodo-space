@@ -18,6 +18,10 @@ const SPECIAL: Record<string, string> = { "password.recovered": "Password reset 
   "password.changed": "Password changed",
   "session.revoked": "Session signed out",
   "item.restored": "Item restored",
+  "guest.added": "Added with a temporary password",
+  "guest.signed_in": "Signed in with a temporary password",
+  "guest.pass_created": "Temporary password created",
+  "guest.pass_cancelled": "Temporary password cancelled",
 };
 
 export function describeActivity(action: string) {

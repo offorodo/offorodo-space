@@ -14,12 +14,14 @@ import { deleteOfflineNote, refreshVaultCache, saveOfflineNote, syncOfflineNotes
 import { Button, Field, Skeleton, Empty } from "./ui";
 import { Head, Search, matches, ErrorNote, CopyButton, useHomepageNotes } from "./library";
 import { useCreate } from "./Shortcuts";
+import { useAccess } from "./Access";
 import { MAX_BODY, plainText } from "@/lib/homeNotes";
 
 type Vault = { id: string; name: string };
 type Note = { id: string; name: string; content: string; updated_at: string };
 
 export function NotesPanel() {
+  const { guest } = useAccess();
   const [vaults, setVaults] = useState<Vault[]>([]);
   const [vaultId, setVaultId] = useState("");
   const [notes, setNotes] = useState<Note[]>([]);
@@ -36,20 +38,26 @@ export function NotesPanel() {
   const [adding, setAdding] = useState(false);
   const [createdId, setCreatedId] = useState("");
   const home = useHomepageNotes(setError);
-  const [locks, setLocks] = useState<Locks>(readLocks);
+  const [locks, setLocks] = useState<Locks>({});
+  const [guestLocks, setGuestLocks] = useState<Record<string, boolean>>({});
   const [asking, setAsking] = useState<Note | null>(null);
   // The locked note whose PIN was entered, until it is closed.
   const [unlocked, setUnlocked] = useState("");
+  const isLocked = (id: string) => guest ? !!guestLocks[id] : !!locks[id];
   // A note locked in another tab locks here too.
   useEffect(() => {
+    if (guest) return;
+    setLocks(readLocks());
     const sync = () => setLocks(readLocks());
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
-  }, []);
+  }, [guest]);
   function unlockForGood(id: string) {
+    if (guest) return;
     try { setLocks(removeLock(id)); markMeta(id, "lock"); void flushNoteMeta(); } catch { setError("This browser would not remove the lock."); }
   }
   async function pinEntered(pin: string) {
+    if (guest) return;
     const note = asking!;
     setAsking(null);
     setUnlocked(note.id);
@@ -76,9 +84,10 @@ export function NotesPanel() {
   // Colours and locks sync through the server; this browser keeps a copy for offline use.
   const [tints, setTints] = useState<Record<string, string>>({});
   useEffect(() => {
-    setTints(readTints());
-  }, []);
+    if (!guest) setTints(readTints());
+  }, [guest]);
   function setTint(id: string, tint: string) {
+    if (guest) return;
     setTints({ ...tints, [id]: tint });
     saveTint(id, tint);
     markMeta(id, "color");
@@ -86,21 +95,24 @@ export function NotesPanel() {
   }
   const [restored, setRestored] = useState(false);
   useEffect(() => {
+    // Pins and drafts in this browser belong to the owner.
+    if (guest) return;
     try {
       setPins(JSON.parse(localStorage.getItem("notes:pins") ?? "[]") as string[]);
       const draft = JSON.parse(localStorage.getItem("notes:draft") ?? "null") as { title: string; content: string } | null;
       if (draft) { setTitle(draft.title); setContent(draft.content); }
     } catch { /* storage blocked */ }
     setRestored(true);
-  }, []);
+  }, [guest]);
   useEffect(() => {
-    if (!restored) return;
+    if (!restored || guest) return;
     try {
       if (title || content) localStorage.setItem("notes:draft", JSON.stringify({ title, content }));
       else localStorage.removeItem("notes:draft");
     } catch { /* storage blocked */ }
-  }, [restored, title, content]);
+  }, [restored, guest, title, content]);
   function togglePin(id: string) {
+    if (guest) return;
     const next = pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id];
     glide(() => setPins(next));
     try { localStorage.setItem("notes:pins", JSON.stringify(next)); } catch { /* storage blocked */ }
@@ -108,28 +120,29 @@ export function NotesPanel() {
 
   const asNote = (row: OfflineNote): Note => ({ id: row.id, name: row.name, content: row.content, updated_at: row.updated_at });
   const syncNow = useCallback(async () => {
+    if (guest) return { synced: 0, pending: 0 };
     const result = await syncOfflineNotes();
     setPendingCount(result.pending);
     return result;
-  }, []);
+  }, [guest]);
   const refreshVaults = useCallback(async () => {
-    const cached = await offlineStore.getVaults().catch(() => []);
+    const cached = guest ? [] : await offlineStore.getVaults().catch(() => []);
     if (cached.length) { setVaults(cached); setVaultId(current => current || cached[0]!.id); }
     try {
       const fresh = await getApi().getVaults();
-      await offlineStore.putVaults(fresh);
+      if (!guest) await offlineStore.putVaults(fresh);
       setVaults(fresh); setVaultId(current => current || fresh[0]?.id || "");
     } catch {
-      if (!cached.length) setError("Connect to the internet once to load your vaults.");
+      if (!cached.length) setError(guest ? "Could not load vaults." : "Connect to the internet once to load your vaults.");
     } finally { setLoading(false); }
-  }, []);
+  }, [guest]);
   useEffect(() => { void refreshVaults(); }, [refreshVaults]);
   // The editor keeps the id it opened with, so a refresh must not re-key that note.
   const editing = useRef<string[]>([]);
   editing.current = [openId, createdId].filter(Boolean);
   // Pins are stored by note id, so they follow a note that gets its server id (colours and locks move in the sync).
   const follow = useCallback((renamed: [string, string][]) => {
-    if (!renamed.length) return;
+    if (guest || !renamed.length) return;
     try {
       const swap = new Map(renamed);
       const pinned = (JSON.parse(localStorage.getItem("notes:pins") ?? "[]") as string[]).map((x) => swap.get(x) ?? x);
@@ -137,8 +150,26 @@ export function NotesPanel() {
       setPins(pinned);
       setUnlocked((open) => swap.get(open) ?? open);
     } catch { /* storage blocked */ }
-  }, []);
+  }, [guest]);
   const refreshNotes = useCallback(async (id: string, signal?: AbortSignal) => {
+    if (guest) {
+      try {
+        const fresh = await getApi().getNotes(id, signal);
+        if (signal?.aborted) return;
+        const nextTints: Record<string, string> = {};
+        const nextLocks: Record<string, boolean> = {};
+        for (const n of fresh) {
+          if (n.color) nextTints[n.id] = n.color;
+          if (n.lock_hash) nextLocks[n.id] = true;
+        }
+        setTints(nextTints); setGuestLocks(nextLocks);
+        setNotes(fresh.map((n) => ({ id: n.id, name: n.name, content: n.content, updated_at: n.updated_at })));
+        setError("");
+      } catch {
+        if (!signal?.aborted) setError("Could not load notes.");
+      }
+      return;
+    }
     const cached = await offlineStore.getNotes(id).catch(() => []);
     if (!signal?.aborted) setNotes(cached.map(asNote));
     try {
@@ -153,7 +184,7 @@ export function NotesPanel() {
     } catch {
       if (!signal?.aborted && !cached.length) setError("Notes are not cached yet. Connect once to sync them.");
     }
-  }, [syncNow, follow]);
+  }, [guest, syncNow, follow]);
   useEffect(() => {
     setOpenId(""); setError("");
     if (!vaultId) { setNotes([]); return; }
@@ -163,11 +194,11 @@ export function NotesPanel() {
   }, [vaultId, refreshNotes]);
   useEffect(() => {
     setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
-    void offlineStore.getOutbox().then(items => setPendingCount(items.length)).catch(() => {});
+    if (!guest) void offlineStore.getOutbox().then(items => setPendingCount(items.length)).catch(() => {});
     const online = () => { setOnline(true); if (vaultId) void refreshNotes(vaultId); };
     const offline = () => setOnline(false);
     // The shell syncs in the background; keep the waiting count in step.
-    const synced = () => void offlineStore.getOutbox().then(items => setPendingCount(items.length)).catch(() => {});
+    const synced = () => { if (!guest) void offlineStore.getOutbox().then(items => setPendingCount(items.length)).catch(() => {}); };
     // Pick up colours and locks changed on another device when this one comes back into view.
     const visible = () => { if (document.visibilityState === "visible" && vaultId) void refreshNotes(vaultId); };
     document.addEventListener("visibilitychange", visible);
@@ -180,10 +211,11 @@ export function NotesPanel() {
       window.removeEventListener("offline", offline);
       window.removeEventListener("notes-synced", synced);
     };
-  }, [vaultId, refreshNotes]);
+  }, [guest, vaultId, refreshNotes]);
 
   const open = notes.find((n) => n.id === openId);
   async function remove(note: Note) {
+    if (guest) return;
     setError("");
     try {
       const cached = await offlineStore.getNote(note.id);
@@ -201,6 +233,7 @@ export function NotesPanel() {
     } catch { setError("Could not delete this note."); }
   }
   async function togglePublish(note: Note) {
+    if (guest) return;
     setError("");
     if (home.has(note.id)) return home.unpublish(note.id);
     const name = note.name.replace(/\.md$/i, "");
@@ -226,7 +259,7 @@ export function NotesPanel() {
     setBusy(true); setError("");
     try {
       const vault = await getApi().createVault(vaultName.trim());
-      await offlineStore.putVaults([...vaults, vault]);
+      if (!guest) await offlineStore.putVaults([...vaults, vault]);
       setVaults((old) => [...old, vault]); setVaultId(vault.id);
     } catch { setError("Could not create the vault. Check the name and try again."); }
     finally { setBusy(false); }
@@ -240,7 +273,7 @@ export function NotesPanel() {
   if (loading) return <><h1>Notes</h1><Skeleton lines={5} /></>;
   return <div>
     <Head title="Notes" onAdd={startNote} />
-    {(!online || pendingCount > 0) && <p className="muted" role="status" style={{ marginTop: 8 }}>{!online ? "Offline — changes are saved on this device and will sync when connected." : `${pendingCount} note change${pendingCount === 1 ? "" : "s"} waiting to sync.`}</p>}
+    {!guest && (!online || pendingCount > 0) && <p className="muted" role="status" style={{ marginTop: 8 }}>{!online ? "Offline — changes are saved on this device and will sync when connected." : `${pendingCount} note change${pendingCount === 1 ? "" : "s"} waiting to sync.`}</p>}
     {error && <ErrorNote text={error} />}
     {notes.length > 5 && <Search value={query} onChange={setQuery} />}
     {!vaults.length ? <section className="card" style={{ maxWidth: 520, marginTop: 20 }}>
@@ -259,32 +292,33 @@ export function NotesPanel() {
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>
       <ul className="notes" ref={masonry}>
-        {notes.filter(x => matches(query, x.name, locks[x.id] ? "" : x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li data-note={note.id} className="note-card" data-size={locks[note.id] ? "m" : note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
+        {notes.filter(x => matches(query, x.name, isLocked(x.id) ? "" : x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li data-note={note.id} className="note-card" data-size={isLocked(note.id) ? "m" : note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
           <button type="button" className="note-main" onClick={() => { setUnlocked(""); setOpenId(note.id); }}>
             <strong>{note.name.replace(/\.md$/i, "")}</strong>
-            {locks[note.id] ? <LockedPreview /> : <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>}
+            {isLocked(note.id) ? <LockedPreview /> : <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>}
             <small className="note-date">{new Date(note.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}{home.has(note.id) && " · On homepage"}</small>
           </button>
           <div className="note-foot">
             <span className="note-actions">
-              <IconButton icon="pin" label={pins.includes(note.id) ? "Unpin" : "Pin to top"} aria-pressed={pins.includes(note.id)} onClick={() => togglePin(note.id)} />
-              {!locks[note.id] && <>
-                <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />
+              {!guest && <IconButton icon="pin" label={pins.includes(note.id) ? "Unpin" : "Pin to top"} aria-pressed={pins.includes(note.id)} onClick={() => togglePin(note.id)} />}
+              {!isLocked(note.id) && <>
+                {!guest && <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />}
                 <CopyButton text={note.content} label="Copy text" icon="copy" />
-                <IconButton icon="edit" label="Edit" onClick={() => setOpenId(note.id)} />
+                {!guest && <IconButton icon="edit" label="Edit" onClick={() => setOpenId(note.id)} />}
                 <IconButton icon="download" label="Export .md" onClick={() => download(note)} />
-                <IconButton icon="trash" label="Delete" className="danger" onClick={() => void remove(note)} />
+                {!guest && <IconButton icon="trash" label="Delete" className="danger" onClick={() => void remove(note)} />}
               </>}
             </span>
           </div>
         </li>)}
       </ul>
-      {notes.length > 0 && !notes.some(x => matches(query, x.name, locks[x.id] ? "" : x.content)) && <p className="muted">Nothing matches your search.</p>}
-      {current && <NotePopup key={adding ? "new" : current.id} note={current} pinned={pins.includes(current.id)} tint={tints[current.id] ?? ""} onTint={(t) => setTint(current.id, t)} published={home.has(current.id)}
-        locked={!!locks[current.id]} onLock={() => locks[current.id] ? unlockForGood(current.id) : setAsking(current)}
-        sealed={!!locks[current.id] && unlocked !== current.id} onUnlock={() => setUnlocked(current.id)}
+      {notes.length > 0 && !notes.some(x => matches(query, x.name, isLocked(x.id) ? "" : x.content)) && <p className="muted">Nothing matches your search.</p>}
+      {current && <NotePopup key={adding ? "new" : current.id} note={current} readOnly={guest} pinned={pins.includes(current.id)} tint={tints[current.id] ?? ""} onTint={(t) => setTint(current.id, t)} published={home.has(current.id)}
+        locked={isLocked(current.id)} onLock={() => isLocked(current.id) ? unlockForGood(current.id) : setAsking(current)}
+        sealed={isLocked(current.id) && unlocked !== current.id} onUnlock={() => setUnlocked(current.id)}
         onPin={() => togglePin(current.id)} onPublish={(n) => void togglePublish(n)} onDownload={download} onDelete={(n) => void remove(n)}
         save={async (id, content, nextTitle) => {
+          if (guest) return;
           const cached = await offlineStore.getNote(id);
           if (!cached) throw new Error("Note is not available in offline storage");
           await saveOfflineNote({ ...cached, name: nextTitle ? `${nextTitle}.md` : cached.name, content, updated_at:new Date().toISOString() });
@@ -292,21 +326,22 @@ export function NotesPanel() {
           void syncNow();
         }}
         create={async (name, text) => {
+          if (guest) return (await getApi().createNote(vaultId, name, text)).id;
           const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `local-${Date.now()}`;
           const local = { id, vault_id:vaultId, name:`${name}.md`, content:text, updated_at:new Date().toISOString() };
           await saveOfflineNote(local);
           void syncNow();
           return id;
         }}
-        onDraft={(name, text) => { setTitle(name); setContent(text); }}
+        onDraft={(name, text) => { if (!guest) { setTitle(name); setContent(text); } }}
         onImport={importFile}
         onDiscard={() => { setTitle(""); setContent(""); setAdding(false); }}
         onSaved={(saved) => {
           if (adding && !createdId) { setCreatedId(saved.id); setTitle(""); setContent(""); }
           setNotes((old) => old.some((n) => n.id === saved.id) ? old.map((n) => n.id === saved.id ? saved : n) : [saved, ...old]);
         }}
-        onClose={(saved, oldName) => { setUnlocked(""); setOpenId(""); setAdding(false); if (oldName) void home.sync(saved, oldName); }} />}
-      {asking && <PinDialog name={asking.name.replace(/\.md$/i, "")} onDone={(pin) => void pinEntered(pin)} onClose={() => setAsking(null)} />}
+        onClose={(saved, oldName) => { setUnlocked(""); setOpenId(""); setAdding(false); if (!guest && oldName) void home.sync(saved, oldName); }} />}
+      {!guest && asking && <PinDialog name={asking.name.replace(/\.md$/i, "")} onDone={(pin) => void pinEntered(pin)} onClose={() => setAsking(null)} />}
       {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={startNote} />}
     </>}
   </div>;

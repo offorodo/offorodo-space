@@ -20,7 +20,7 @@ function rangeAt(el: Node, start: number, length: number) {
   return null;
 }
 
-export function Highlights({ id, body, ready }: { id: string; body: RefObject<HTMLDivElement | null>; ready: unknown }) {
+export function Highlights({ id, body, ready, readOnly }: { id: string; body: RefObject<HTMLDivElement | null>; ready: unknown; readOnly?: boolean }) {
   const [marks, setMarks] = useState<Mark[]>([]);
   const [problem, setProblem] = useState("");
 
@@ -85,7 +85,7 @@ export function Highlights({ id, body, ready }: { id: string; body: RefObject<HT
   }
 
   return <>
-    <Toolbar body={body} marks={marks} find={find} onHighlight={highlight} onRemove={remove} onNote={annotate} />
+    {!readOnly && <Toolbar body={body} marks={marks} find={find} onHighlight={highlight} onRemove={remove} onNote={annotate} />}
     {problem && <p role="alert">{problem}</p>}
     <ReadingDrawer>{(dismiss) => <>
       {problem && <p role="alert">{problem}</p>}
@@ -95,9 +95,9 @@ export function Highlights({ id, body, ready }: { id: string; body: RefObject<HT
         {m.note && <p>{m.note}</p>}
         {!!ready && !find(m) && <p><em>This passage is no longer in the article.</em></p>}
         <button onClick={() => { dismiss(); jump(m); }}>Show in article</button>
-        <button onClick={() => note(m)}>{m.note ? "Edit note" : "Add note"}</button>
+        {!readOnly && <><button onClick={() => note(m)}>{m.note ? "Edit note" : "Add note"}</button>
         {COLORS.filter((c) => c !== m.color).map((c) => <button key={c} className={`dot ${c}`} aria-label={`Change to ${c}`} onClick={() => void send("PATCH", `highlights/${m.id}`, { color: c })} />)}
-        <button onClick={() => void send("DELETE", `highlights/${m.id}`)}>Delete</button>
+        <button onClick={() => void send("DELETE", `highlights/${m.id}`)}>Delete</button></>}
       </article>)}
     </>}</ReadingDrawer>
   </>;

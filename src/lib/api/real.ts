@@ -1,11 +1,12 @@
 import { apiFetch } from "./client";
-import type { ActiveSession, Activity, Bookmark, BookmarkInput, Overview, Project, ProjectInput, SearchHit, Session, SpaceApi, TrashItem, Mark } from "./types";
+import type { ActiveSession, Activity, Bookmark, BookmarkInput, Overview, Project, ProjectInput, SearchHit, Session, SpaceApi, GuestPass, TrashItem, Mark } from "./types";
 
 type Envelope<T> = { data: T };
 import { applyServerMeta, type ServerMeta } from "../noteMeta";
 type NoteSummary = { id: string; path: string; updated_at: string; content?: string } & ServerMeta;
 type NoteDetail = { id: string; path: string; content: string; updated_at: string };
 let csrfToken = "";
+let isGuest = false;
 // A sign-in that expired or was replaced in another tab makes the cached token useless.
 if (typeof window !== "undefined") window.addEventListener("auth-lost", () => { csrfToken = ""; });
 
@@ -14,7 +15,7 @@ async function fetchNotes(vaultId: string, signal?: AbortSignal) {
     `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes?include=content`, { signal },
   );
   return Promise.all(list.data.map(async (item) => {
-    applyServerMeta(item.id, item); // So a lock set on another device hides the note everywhere.
+    if (!isGuest) applyServerMeta(item.id, item); // So a lock set on another device hides the note everywhere.
     if (typeof item.content === "string") return { ...item, content: item.content, name: item.path.slice(1) };
     const detail = await apiFetch<Envelope<NoteDetail>>(`/api/v1/notes/${encodeURIComponent(item.id)}`, { signal });
     return { ...detail.data, name: detail.data.path.slice(1) };
@@ -33,6 +34,7 @@ export const realApi: SpaceApi = {
   async getSession(signal) {
     const result = await apiFetch<Envelope<Session>>("/api/v1/auth/session", { signal });
     csrfToken = result.data.csrf_token;
+    isGuest = result.data.user?.role === "guest";
     return result.data;
   },
   async login(username, password, signal) {
@@ -40,12 +42,29 @@ export const realApi: SpaceApi = {
       method: "POST", body: { username, password }, signal,
     });
     csrfToken = result.data.csrf_token;
+    isGuest = false;
     return result.data;
   },
   async logout(signal) {
     if (!csrfToken) await this.getSession(signal);
     await apiFetch("/api/v1/auth/logout", { method: "POST", headers: { "X-CSRF-Token": csrfToken }, signal });
     csrfToken = "";
+    isGuest = false;
+  },
+  async guestLogin(password) {
+    const result = await apiFetch<Envelope<Session>>("/api/v1/auth/guest", { method: "POST", body: { password } });
+    csrfToken = result.data.csrf_token;
+    isGuest = true;
+    return result.data;
+  },
+  async getGuestPasses() {
+    return (await apiFetch<Envelope<GuestPass[]>>("/api/v1/auth/guest-passes")).data;
+  },
+  async createGuestPass(input) {
+    return (await apiFetch<Envelope<GuestPass & { password?: string }>>("/api/v1/auth/guest-passes", { method: "POST", headers: await csrf(), body: input })).data;
+  },
+  async cancelGuestPass(id) {
+    await apiFetch<void>(`/api/v1/auth/guest-passes/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf() });
   },
   async getOverview(signal) {
     return (await apiFetch<Envelope<Overview>>("/api/v1/overview", { signal })).data;

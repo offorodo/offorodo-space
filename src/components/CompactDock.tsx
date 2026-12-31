@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NAV_GROUPS } from "@/lib/nav";
 import { toggleTheme } from "@/lib/theme";
 import { hintFor } from "@/lib/shortcuts";
+import { Lock, useAccess } from "./Access";
 
 const PATHS = {
   add: "M12 5v14M5 12h14",
@@ -23,6 +24,7 @@ type Pos = { x: number; y: number };
 
 export function CompactDock({ path, onExpand, onSignOut }: { path: string; onExpand: () => void; onSignOut: () => void }) {
   const router = useRouter();
+  const { guest, can } = useAccess();
   const box = useRef<HTMLDivElement>(null);
   const grab = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
@@ -110,15 +112,15 @@ export function CompactDock({ path, onExpand, onSignOut }: { path: string; onExp
       {thumb && <i className="dock-thumb" style={{ translate: `${thumb.x}px ${thumb.y}px` }} />}
       <span className="dock-grip" title="Drag to move" />
       <button type="button" title="Add" aria-label="Add" onClick={() => { setOpen(false); window.dispatchEvent(new Event("quick-capture")); }}><Glyph d={PATHS.add} /></button>
-      {PINNED.map(([key, label]) => <button type="button" key={key} title={`${label} (${hintFor(`/${key}`)})`} aria-label={label} data-on={!open && path.startsWith(`/${key}`) || undefined} onClick={() => { setOpen(false); router.push(`/${key}`); }}><Glyph d={PATHS[key]} /></button>)}
+      {PINNED.map(([key, label]) => <button type="button" key={key} title={`${label} (${hintFor(`/${key}`)})`} aria-label={label} data-on={!open && path.startsWith(`/${key}`) || undefined} onClick={() => { setOpen(false); router.push(`/${key}`); }}><Glyph d={PATHS[key]} />{!can(key) && <Lock />}</button>)}
       <span className="dock-rule" />
       <button type="button" title="More" aria-label="More features" aria-expanded={open} data-on={open || undefined} onClick={() => setOpen(!open)}><Glyph d={PATHS.more} /></button>
       <button type="button" title="Exit compact mode" aria-label="Exit compact mode" onClick={onExpand}><Glyph d={PATHS.exit} /></button>
     </nav>
     {open && <div className={`dock-panel ${side}`} onPointerDown={(e) => e.stopPropagation()}>
-      {NAV_GROUPS.flatMap((g) => [...g.items]).filter((n) => !PINNED.some(([key]) => n.href === `/${key}`)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined} onClick={() => setOpen(false)}>{n.label}{hintFor(n.href) && <kbd aria-hidden="true">{hintFor(n.href)}</kbd>}</Link>)}
+      {NAV_GROUPS.flatMap((g) => [...g.items]).filter((n) => !PINNED.some(([key]) => n.href === `/${key}`)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined} onClick={() => setOpen(false)}>{n.label}{!can(n.href.slice(1)) ? <Lock /> : hintFor(n.href) && <kbd aria-hidden="true">{hintFor(n.href)}</kbd>}</Link>)}
       <hr />
-      <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new Event("command-palette")); }}>Search</button>
+      {!guest && <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new Event("command-palette")); }}>Search</button>}
       <button type="button" onClick={toggleTheme}>Light or dark</button>
       <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new Event("shortcut-help")); }}>Shortcuts <kbd>?</kbd></button>
       <button type="button" onClick={onSignOut}>Sign out</button>

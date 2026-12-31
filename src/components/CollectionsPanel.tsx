@@ -7,9 +7,11 @@ import { Button,Field,Notice,Skeleton,Empty } from "./ui";
 import { IconButton } from "./icons";
 import { Head, Modal, Row, useHomepage, Search, matches, ErrorNote } from "./library";
 import { useCreate } from "./Shortcuts";
+import { useAccess } from "./Access";
 
 type Choice={type:LibraryItemType;id:string;title:string};
 export function CollectionsPanel(){
+  const {guest,can}=useAccess();
   const [collections,setCollections]=useState<Collection[]>([]);
   const [selected,setSelected]=useState("");
   const [detail,setDetail]=useState<CollectionDetail|null>(null);
@@ -29,9 +31,9 @@ export function CollectionsPanel(){
     const controller=new AbortController();
     Promise.all([
       getApi().getCollections(controller.signal),
-      getApi().getProjects(controller.signal),
-      getApi().getBookmarks(controller.signal),
-      getApi().getVaults(controller.signal)
+      can("projects")?getApi().getProjects(controller.signal):[],
+      can("bookmarks")?getApi().getBookmarks(controller.signal):[],
+      can("notes")?getApi().getVaults(controller.signal):[]
     ]).then(async([groups,projects,bookmarks,vaults])=>{
       setCollections(groups);if(groups.length)setSelected(groups[0].id);
       const notes=await Promise.all(vaults.map(v=>getApi().getNotes(v.id,controller.signal)));
@@ -43,7 +45,7 @@ export function CollectionsPanel(){
     }).catch(()=>{if(!controller.signal.aborted)setError("Could not load your library items.");})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return()=>controller.abort();
-  },[]);
+  },[can]);
 
   useEffect(()=>{
     if(!selected){setDetail(null);return;}
@@ -99,9 +101,9 @@ export function CollectionsPanel(){
     {collections.length > 5 && <Search value={query} onChange={setQuery} />}
     <ul className="list">
       {collections.filter(x => matches(query, x.title, x.description)).map(item=><Row key={item.id} title={item.title} sub={item.description} onOpen={()=>setSelected(item.id)}>
-        <IconButton icon="edit" label="Edit" onClick={()=>{setEditId(item.id);setNewTitle(item.title);setNewDescription(item.description);}} />
+        {!guest&&<><IconButton icon="edit" label="Edit" onClick={()=>{setEditId(item.id);setNewTitle(item.title);setNewDescription(item.description);}} />
         <IconButton icon={home.has(item.id)?"homeOff":"home"} label={home.has(item.id)?"Remove from homepage":"Add to homepage"} aria-pressed={home.has(item.id)} onClick={()=>void publish(item)} />
-        <IconButton icon="trash" label="Delete" className="danger" disabled={busy} onClick={()=>void removeCollection(item.id)} />
+        <IconButton icon="trash" label="Delete" className="danger" disabled={busy} onClick={()=>void removeCollection(item.id)} /></>}
       </Row>)}
     </ul>
     {!collections.length&&!error&&<Empty title="No collections yet" hint="Group projects, bookmarks and notes that belong together." action="New collection" onAction={()=>{close();setAdding(true);}} />}
@@ -110,7 +112,7 @@ export function CollectionsPanel(){
           <label className="field"><span>Add an existing item</span><select className="input" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Choose an item</option>{available.map(x=><option key={x.type+":"+x.id} value={x.type+":"+x.id}>{x.title} · {x.type}</option>)}</select></label>
           <Button primary disabled={busy||!choice} onClick={()=>void addItem()}>Add to collection</Button>
         </div>
-        {detail.items.length?detail.items.map(item=><div key={item.item_type+":"+item.item_id} className="item"><div><strong>{item.item_title}</strong><p className="muted">{item.item_type}</p></div><Button disabled={busy} onClick={()=>void removeItem(item.item_type,item.item_id)}>Remove</Button></div>):<p className="muted">This collection is empty. Add projects, notes or bookmarks above.</p>}
+        {detail.items.length?detail.items.map(item=><div key={item.item_type+":"+item.item_id} className="item"><div><strong>{item.item_title}</strong><p className="muted">{item.item_type}</p></div>{!guest&&<Button disabled={busy} onClick={()=>void removeItem(item.item_type,item.item_id)}>Remove</Button>}</div>):<p className="muted">This collection is empty. Add projects, notes or bookmarks above.</p>}
       </section>}
     {(adding||editId)&&<Modal title={editId?"Edit collection":"New collection"} onClose={close}>
       <form onSubmit={create}>
