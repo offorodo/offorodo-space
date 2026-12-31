@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "Offorodo Space",
+  "short_name": "Offorodo",
+  "description": "Your personal digital space",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f5f0",
+  "theme_color": "#f7f5f0",
+  "orientation": "any"
+}
