@@ -35,22 +35,23 @@ export async function syncOfflineNotes(): Promise<{ synced:number; pending:numbe
   for (const change of queue) {
     const note = await offlineStore.getNote(change.note_id);
     if (!note) { await offlineStore.removeChange(change.id); continue; }
+    let syncedNote = note;
     try {
       if (change.kind === "create") {
-        if (!note.server_id) {
+        if (!syncedNote.server_id) {
           const made = await getApi().createNote(change.vault_id, change.name.replace(/\.md$/i,""), change.content);
-          await offlineStore.putNote({ ...note, server_id:made.id, sync_state:"synced" });
+          syncedNote = { ...syncedNote, server_id:made.id };
         }
       } else if (change.kind === "update") {
-        if (note.server_id) await getApi().updateNote(note.server_id, change.content, change.name?.replace(/\\.md$/i,""));
-      } else if (change.kind === "delete" && note.server_id) {
-        await getApi().deleteNote(note.server_id);
+        if (syncedNote.server_id) await getApi().updateNote(syncedNote.server_id, change.content, change.name?.replace(/\.md$/i,""));
+      } else if (change.kind === "delete" && syncedNote.server_id) {
+        await getApi().deleteNote(syncedNote.server_id);
       }
       if (change.kind === "delete") {
         // Keep a tombstone until the next successful vault refresh.
-        await offlineStore.putNote({ ...note, deleted:true, sync_state:"synced" });
+        await offlineStore.putNote({ ...syncedNote, deleted:true, sync_state:"synced" });
       } else {
-        await offlineStore.putNote({ ...note, sync_state:"synced" });
+        await offlineStore.putNote({ ...syncedNote, sync_state:"synced" });
       }
       await offlineStore.removeChange(change.id);
       synced++;
