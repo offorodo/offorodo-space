@@ -2,7 +2,8 @@ import { apiFetch } from "./client";
 import type { ActiveSession, Activity, Bookmark, BookmarkInput, Overview, Project, ProjectInput, SearchHit, Session, SpaceApi, TrashItem, Mark } from "./types";
 
 type Envelope<T> = { data: T };
-type NoteSummary = { id: string; path: string; updated_at: string; content?: string };
+import { applyServerMeta, type ServerMeta } from "../noteMeta";
+type NoteSummary = { id: string; path: string; updated_at: string; content?: string } & ServerMeta;
 type NoteDetail = { id: string; path: string; content: string; updated_at: string };
 let csrfToken = "";
 // A sign-in that expired or was replaced in another tab makes the cached token useless.
@@ -13,6 +14,7 @@ async function fetchNotes(vaultId: string, signal?: AbortSignal) {
     `/api/v1/vaults/${encodeURIComponent(vaultId)}/notes?include=content`, { signal },
   );
   return Promise.all(list.data.map(async (item) => {
+    applyServerMeta(item.id, item); // So a lock set on another device hides the note everywhere.
     if (typeof item.content === "string") return { ...item, content: item.content, name: item.path.slice(1) };
     const detail = await apiFetch<Envelope<NoteDetail>>(`/api/v1/notes/${encodeURIComponent(item.id)}`, { signal });
     return { ...detail.data, name: detail.data.path.slice(1) };

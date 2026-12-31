@@ -1,4 +1,4 @@
-/** Note locks, kept in this browser like pins and colours: the API has no field for them.
+/** Note locks, kept in this browser and synced to other devices by noteMeta.ts.
  *  A lock hides a note on screen. It does not encrypt the note. */
 const KEY = "notes:locks";
 export type Locks = Record<string, { salt: string; hash: string }>;

@@ -4,8 +4,9 @@ import { NotePopup } from "./NotePopup";
 import { glide, leave } from "./noteMotion";
 import { PinDialog } from "./PinDialog";
 import { LockedPreview } from "./LockedPreview";
-import { addLock, moveLock, readLocks, removeLock, type Locks } from "@/lib/noteLock";
+import { addLock, readLocks, removeLock, type Locks } from "@/lib/noteLock";
 import "./note-tints.css";
+import { flushNoteMeta, markMeta, readTints, saveTint } from "@/lib/noteMeta";
 import { IconButton } from "./icons";
 import { getApi } from "@/lib/api";
 import { offlineStore, type OfflineNote } from "@/lib/offline/store";
@@ -46,7 +47,7 @@ export function NotesPanel() {
     return () => window.removeEventListener("storage", sync);
   }, []);
   function unlockForGood(id: string) {
-    try { setLocks(removeLock(id)); } catch { setError("This browser would not remove the lock."); }
+    try { setLocks(removeLock(id)); markMeta(id, "lock"); void flushNoteMeta(); } catch { setError("This browser would not remove the lock."); }
   }
   async function pinEntered(pin: string) {
     const note = asking!;
@@ -54,6 +55,7 @@ export function NotesPanel() {
     setUnlocked(note.id);
     try {
       setLocks(await addLock(note.id, pin));
+      markMeta(note.id, "lock"); void flushNoteMeta();
       if (home.has(note.id)) await home.unpublish(note.id);
     } catch { setError("This browser would not save the lock."); }
   }
@@ -71,15 +73,16 @@ export function NotesPanel() {
   }, []);
   // Pins and the unsaved new note stay in this browser; the API has no field for them.
   const [pins, setPins] = useState<string[]>([]);
-  // Colours stay in this browser, like pins; the API has no field for them.
+  // Colours and locks sync through the server; this browser keeps a copy for offline use.
   const [tints, setTints] = useState<Record<string, string>>({});
   useEffect(() => {
-    try { setTints(JSON.parse(localStorage.getItem("notes:tints") ?? "{}") as Record<string, string>); } catch { /* storage blocked */ }
+    setTints(readTints());
   }, []);
   function setTint(id: string, tint: string) {
-    const next = { ...tints, [id]: tint };
-    setTints(next);
-    try { localStorage.setItem("notes:tints", JSON.stringify(next)); } catch { /* storage blocked */ }
+    setTints({ ...tints, [id]: tint });
+    saveTint(id, tint);
+    markMeta(id, "color");
+    void flushNoteMeta();
   }
   const [restored, setRestored] = useState(false);
   useEffect(() => {
@@ -124,17 +127,14 @@ export function NotesPanel() {
   // The editor keeps the id it opened with, so a refresh must not re-key that note.
   const editing = useRef<string[]>([]);
   editing.current = [openId, createdId].filter(Boolean);
-  // Pins, colours and locks are stored by note id, so they follow a note that gets its server id.
+  // Pins are stored by note id, so they follow a note that gets its server id (colours and locks move in the sync).
   const follow = useCallback((renamed: [string, string][]) => {
     if (!renamed.length) return;
     try {
       const swap = new Map(renamed);
       const pinned = (JSON.parse(localStorage.getItem("notes:pins") ?? "[]") as string[]).map((x) => swap.get(x) ?? x);
-      const colours = JSON.parse(localStorage.getItem("notes:tints") ?? "{}") as Record<string, string>;
-      for (const [from, to] of renamed) { if (from in colours) { colours[to] = colours[from]!; delete colours[from]; } setLocks(moveLock(from, to)); }
       localStorage.setItem("notes:pins", JSON.stringify(pinned));
-      localStorage.setItem("notes:tints", JSON.stringify(colours));
-      setPins(pinned); setTints(colours);
+      setPins(pinned);
       setUnlocked((open) => swap.get(open) ?? open);
     } catch { /* storage blocked */ }
   }, []);
@@ -146,6 +146,8 @@ export function NotesPanel() {
       const fresh = await refreshVaultCache(id, editing.current, signal);
       if (signal?.aborted) return;
       follow(fresh.renamed);
+      setTints(readTints()); setLocks(readLocks());
+      void flushNoteMeta();
       setNotes(fresh.notes.map(asNote));
       setError("");
     } catch {
@@ -166,10 +168,14 @@ export function NotesPanel() {
     const offline = () => setOnline(false);
     // The shell syncs in the background; keep the waiting count in step.
     const synced = () => void offlineStore.getOutbox().then(items => setPendingCount(items.length)).catch(() => {});
+    // Pick up colours and locks changed on another device when this one comes back into view.
+    const visible = () => { if (document.visibilityState === "visible" && vaultId) void refreshNotes(vaultId); };
+    document.addEventListener("visibilitychange", visible);
     window.addEventListener("online", online);
     window.addEventListener("offline", offline);
     window.addEventListener("notes-synced", synced);
     return () => {
+      document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("online", online);
       window.removeEventListener("offline", offline);
       window.removeEventListener("notes-synced", synced);
@@ -190,7 +196,8 @@ export function NotesPanel() {
       await leave(note.id, open ? 260 : 0);
       glide(() => setNotes((old) => old.filter((n) => n.id !== note.id)));
       void home.unpublish(note.id);
-      if (locks[note.id]) unlockForGood(note.id);
+      // Only this device forgets the lock: a note restored from Trash stays locked.
+      if (locks[note.id]) setLocks(removeLock(note.id));
     } catch { setError("Could not delete this note."); }
   }
   async function togglePublish(note: Note) {

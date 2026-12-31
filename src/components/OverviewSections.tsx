@@ -1,4 +1,5 @@
 "use client";
+import { readLocks } from "@/lib/noteLock";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getApi, type Bookmark, type Project } from "@/lib/api";
@@ -42,7 +43,7 @@ export function OverviewSections() {
       {newest(open, (i) => i.read_at ?? i.created_at).map((i) => <Link className="ov-item" key={i.id} href={`/read/${i.id}`}><span>{i.title}</span><small>{domain(i.url)}, {Math.round(i.progress ?? 0)}% read</small><progress max={100} value={i.progress ?? 0} /></Link>)}
     </Card>
     <Card title="Notes" href="/notes" list={notes} empty="Press C to write your first note.">
-      {newest(notes ?? [], (n) => n.updated_at).map((n) => <Link className="ov-item" key={n.id} href="/notes"><span>{n.name.replace(/\.md$/i, "")}</span><small className="ov-clip">{excerpt(n.content)}</small><small>{fmtWhen(n.updated_at)}</small></Link>)}
+      {newest(notes ?? [], (n) => n.updated_at).map((n) => <Link className="ov-item" key={n.id} href="/notes"><span>{n.name.replace(/\.md$/i, "")}</span><small className="ov-clip">{readLocks()[n.id] ? "Locked" : excerpt(n.content)}</small><small>{fmtWhen(n.updated_at)}</small></Link>)}
     </Card>
     <Card title="Bookmarks" href="/bookmarks" list={links} empty="No links saved yet.">
       {newest(links ?? [], (b) => b.created_at, 4).map((b) => <a className="ov-item" key={b.id} href={b.url} target="_blank" rel="noopener"><span>{b.title}</span><small>{domain(b.url)}</small></a>)}

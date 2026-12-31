@@ -1,11 +1,15 @@
-/* Each shade is mixed into the theme surface, so it is pale in light mode and deep in dark mode. */
-[data-tint]{--tint:var(--surface)}
-[data-tint=sage]{--tint:color-mix(in srgb,#7d9b76 34%,var(--surface))}
-[data-tint=clay]{--tint:color-mix(in srgb,#c07a5c 30%,var(--surface))}
-[data-tint=sand]{--tint:color-mix(in srgb,#c9a45c 30%,var(--surface))}
-[data-tint=mist]{--tint:color-mix(in srgb,#6f93ad 30%,var(--surface))}
-[data-tint=lilac]{--tint:color-mix(in srgb,#9a85b8 30%,var(--surface))}
-[data-tint=rose]{--tint:color-mix(in srgb,#c27d8e 28%,var(--surface))}
+/* Light mode mixes a soft shade into the surface. Dark mode uses its own deep shades, so text stays easy to read. */
+[data-tint]{--tint:var(--surface);--tint-hue:var(--muted);--tint-deep:var(--surface)}
+[data-tint=sage]{--tint-hue:#7d9b76;--tint:color-mix(in srgb,#7d9b76 34%,var(--surface));--tint-deep:#1d2a21}
+[data-tint=clay]{--tint-hue:#c07a5c;--tint:color-mix(in srgb,#c07a5c 30%,var(--surface));--tint-deep:#33211b}
+[data-tint=sand]{--tint-hue:#c9a45c;--tint:color-mix(in srgb,#c9a45c 30%,var(--surface));--tint-deep:#2e2616}
+[data-tint=mist]{--tint-hue:#6f93ad;--tint:color-mix(in srgb,#6f93ad 30%,var(--surface));--tint-deep:#182835}
+[data-tint=lilac]{--tint-hue:#9a85b8;--tint:color-mix(in srgb,#9a85b8 30%,var(--surface));--tint-deep:#272036}
+[data-tint=rose]{--tint-hue:#c27d8e;--tint:color-mix(in srgb,#c27d8e 28%,var(--surface));--tint-deep:#341f27}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) [data-tint]{--tint:var(--tint-deep)}}
+:root[data-theme=dark] [data-tint]{--tint:var(--tint-deep)}
+/* A rim in the full hue keeps the deep swatches apart. */
+.shell .npop-swatches .npop-dot:not([data-tint=""]),.shell .npop-foot .npop-dot:not([data-tint=""]){border:2px solid var(--tint-hue)}
 .shell .notes .note-card[data-tint]{background:var(--tint)}
 .shell .notes .note-main{min-height:120px;padding-bottom:12px}
 .shell .notes .note-date{margin-top:auto;color:var(--muted);font-size:12px}

@@ -1,5 +1,6 @@
 import { getApi } from "@/lib/api";
 import { ApiError } from "@/lib/api/types";
+import { applyServerMeta, flushNoteMeta, moveMeta } from "@/lib/noteMeta";
 import { offlineStore, type OfflineNote, type PendingChange } from "./store";
 
 const id = () => typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -186,7 +187,9 @@ export function refreshVaultCache(vaultId: string, keep: string[] = [], signal?:
           await offlineStore.removeNote(copy.id);
           used.add(copy.id);
           renamed.push([copy.id, rowId]);
+          moveMeta(copy.id, rowId);
         }
+        applyServerMeta(rowId, note);
         if (!row.deleted) show.push(row);
       }
       for (const note of cached) {
@@ -202,7 +205,7 @@ export function refreshVaultCache(vaultId: string, keep: string[] = [], signal?:
 
 /** Syncs now, on reconnecting and on returning to the app. `onDone` runs after each pass. */
 export function watchSync(onDone?: () => void) {
-  const run = () => void syncOfflineNotes().then(onDone, () => {});
+  const run = () => void syncOfflineNotes().then(async (result) => { await flushNoteMeta(); onDone?.(); return result; }, () => {});
   const visible = () => { if (document.visibilityState === "visible") run(); };
   run();
   window.addEventListener("online", run);
