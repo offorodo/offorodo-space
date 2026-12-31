@@ -20,7 +20,7 @@ function rangeAt(el: Node, start: number, length: number) {
   return null;
 }
 
-export function Highlights({ id, body, ready }: { id: string; body: RefObject<HTMLDivElement | null>; ready: unknown }) {
+export function Highlights({ id, body, ready, slot }: { id: string; body: RefObject<HTMLDivElement | null>; ready: unknown; slot: Element | null }) {
   const [marks, setMarks] = useState<Mark[]>([]);
   const [problem, setProblem] = useState("");
 
@@ -87,7 +87,7 @@ export function Highlights({ id, body, ready }: { id: string; body: RefObject<HT
   return <>
     <Toolbar body={body} marks={marks} find={find} onHighlight={highlight} onRemove={remove} onNote={annotate} />
     {problem && <p role="alert">{problem}</p>}
-    <ReadingDrawer>{(dismiss) => <>
+    <ReadingDrawer slot={slot}>{(dismiss) => <>
       {problem && <p role="alert">{problem}</p>}
       {!marks.length && <p>Select text in the article to highlight it.</p>}
       {marks.map((m) => <article key={m.id} className={m.color}>

@@ -38,6 +38,7 @@ const PATHS = {
   expand: "M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6",
   shrink: "M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6",
   archive: "M4 5h16v4H4zM5 9v10h14V9M10 13h4",
+  highlight: "M9 11l-3 3v3h3l3-3M9 11l7-7 4 4-7 7M9 11l4 4M4 21h16",
 };
 export type IconName = keyof typeof PATHS;
 
@@ -46,6 +47,10 @@ export const Icon = ({ name }: { name: IconName }) => <svg className="icon" view
 /** Icon-only button; the label is read by screen readers and shown as a tooltip. */
 export const IconButton = ({ icon, label, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; label: string }) =>
   <button type="button" {...p} title={label} aria-label={label}><Icon name={icon} /></button>;
+
+/** One button that switches between the grid and list layouts; it shows the layout it switches to. */
+export const LayoutToggle = ({ view, onChange }: { view: string; onChange: (v: "tiles" | "rows") => void }) =>
+  <IconButton className="tool-icon" icon={view === "tiles" ? "bullets" : "dashboard"} label={view === "tiles" ? "Show as list" : "Show as grid"} onClick={() => onChange(view === "tiles" ? "rows" : "tiles")} />;
 
 /** The less common actions, listed by name behind a single button. */
 export const More = ({ children }: { children: React.ReactNode }) => <details className="more"

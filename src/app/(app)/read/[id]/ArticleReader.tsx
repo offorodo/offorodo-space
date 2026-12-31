@@ -47,6 +47,7 @@ export function ArticleReader({ id }: { id: string }) {
   const [percent, setPercent] = useState(0);
   const [look, setLook] = useState<Look>({ size: 21, width: 34, theme: "auto" });
   const body = useRef<HTMLDivElement>(null);
+  const [slot, setSlot] = useState<HTMLSpanElement | null>(null); // where the highlights button goes
   const router = useRouter();
   const base = `bookmarks/${encodeURIComponent(id)}`;
   const get = useCallback(async <T,>(path: string) => (await apiFetch<{ data: T }>(`${root}/${path}`)).data, []);
@@ -158,6 +159,7 @@ export function ArticleReader({ id }: { id: string }) {
         <IconButton icon="heart" label={mark?.liked_at ? "Unlike" : "Like"} aria-pressed={!!mark?.liked_at} onClick={() => void act(base, { liked: !mark?.liked_at })} />
         <IconButton icon="archive" label={mark?.archived_at ? "Unarchive" : "Archive"} aria-pressed={!!mark?.archived_at} onClick={() => void act(base, { archived: !mark?.archived_at })} />
       </>}
+      <span ref={setSlot} />
       <details>
         <summary aria-label="Text settings">Aa</summary>
         <div>
@@ -185,7 +187,7 @@ export function ArticleReader({ id }: { id: string }) {
         {!state && <Link href="/login">Sign in</Link>}
       </div>}
       <div className="prose" ref={body}>{content}</div>
-      {state && <Highlights id={id} body={body} ready={content} />}
+      {state && <Highlights id={id} body={body} ready={content} slot={slot} />}
       {state && <footer>
         {content && <button disabled={!!state.progress?.finished_at} onClick={() => void act(`${base}/progress`, { progress: 1, position: 0 })}>{state.progress?.finished_at ? "Finished" : "Mark as finished"}</button>}
       </footer>}

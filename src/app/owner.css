@@ -130,6 +130,10 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .shell .toolbar input.find{flex:1 1 220px;width:auto;margin:0}
 .shell .toolbar select{width:auto;border-radius:99px}
+.shell .toolbar .tool-icon{position:relative;display:grid;place-items:center;flex:none;align-self:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--muted);cursor:pointer}
+.shell .toolbar .tool-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.shell .toolbar .tool-icon[aria-expanded=true]{background:var(--soft);color:var(--fg)}
+.shell .toolbar .tool-icon[data-on=true]{border-color:var(--accent);color:var(--accent)}
 .segments{display:flex;padding:3px;border-radius:99px;background:var(--soft)}
 .shell .segments button{padding:6px 16px;border:0;border-radius:99px;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s}
 .shell .segments button[aria-pressed=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.12)}
@@ -605,3 +609,18 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .shell .note-card .note-text{white-space:pre-line;-webkit-line-clamp:3}
 .shell .note-card[data-size=m] .note-text{-webkit-line-clamp:7}
 .shell .note-card[data-size=l] .note-text{-webkit-line-clamp:14;line-height:1.65}
+/* Phones: the controls above a list stay short, so the list itself is in view. */
+@media(max-width:600px){
+  .shell .main{padding-top:14px}
+  .shell .head{gap:8px;margin-bottom:10px}
+  .shell .head h1{font-size:26px}
+  .shell .head .btn{padding-inline:12px;font-size:13px}
+  .shell .toolbar{gap:8px;margin-bottom:8px}
+  .shell .toolbar input.find{flex:1 1 0;min-width:0}
+  .shell .toolbar:has(input.find){flex-wrap:nowrap}
+  .shell .toolbar:has(input.find) select{flex:none;max-width:104px;text-overflow:ellipsis}
+  .shell .segments.tabs{flex-wrap:nowrap;margin-bottom:8px}
+  .shell .views{margin-bottom:8px}
+  .shell .organise select{flex:1 1 130px}
+  .shell .lib-status:empty{display:none}
+}
