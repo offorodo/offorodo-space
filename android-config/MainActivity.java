@@ -23,6 +23,18 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    @Override
+    public void onBackPressed() {
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().evaluateJavascript(
+                "window.dispatchEvent(new Event('offorodo:back'))",
+                null
+            );
+            return;
+        }
+        super.onBackPressed();
+    }
+
     private void hideStatusBar() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             WindowInsetsController controller = getWindow().getInsetsController();

@@ -33,6 +33,17 @@ export function NotePopup(props: Props) {
   const [marking, setMarking] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLElement>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  function startSwipe(e: React.PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    swipeStart.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function finishSwipe(e: React.PointerEvent<HTMLDivElement>) {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (start && e.clientY - start.y > 80 && Math.abs(e.clientX - start.x) < 100) void close();
+  }
   const stored = useRef(props.note);
   const first = useRef(props.note.id ? props.note.name : "");
   const draft = useRef(props.note.content);
@@ -126,6 +137,7 @@ export function NotePopup(props: Props) {
 
   return createPortal(<div className="scrim npop-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) void close(); }}>
     <section ref={dialog} className={full ? "npop full" : "npop"} data-tint={props.tint} role="dialog" aria-modal="true" aria-label={title || "Note"}>
+      <div className="npop-drag-handle" aria-hidden="true" onPointerDown={startSwipe} onPointerUp={finishSwipe} onPointerCancel={() => { swipeStart.current = null; }} />
       <header className="npop-head">
         <input aria-label="Title" value={title} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => void save(true)} />
         <div className="npop-window">
