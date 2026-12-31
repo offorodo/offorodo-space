@@ -22,10 +22,31 @@ cd android && ./gradlew assembleDebug
 
 APK output: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+## Getting an APK
+
+The `Android APK` workflow builds on every push to `main` that touches the Android files, and can be run by hand from the Actions tab. Download the `Offorodo-Space-Android-APK` artifact and install `app-debug.apk`.
+
+### Keep one signing key
+
+Android only installs an update over an app signed with the same key. Create a key once, keep a copy somewhere safe, and save it as a repository secret. Never commit it.
+
+```sh
+keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Offorodo Space"
+base64 -w0 debug.keystore | gh secret set ANDROID_DEBUG_KEYSTORE_BASE64
+```
+
+Before replacing an app signed with a different key, open it online and let Notes finish syncing: uninstalling deletes what is stored on the device.
+
+## Android Back
+
+Back closes an open dialog or menu, then returns to the previous screen, then to the dashboard. It never exits from the dashboard.
+
 ## Offline behavior
 
 - Notes and vault metadata are cached in IndexedDB. Create, edit, rename and delete operations are queued and sent to the existing API when connectivity returns.
-- The web app shell and previously visited routes are cached by the service worker. Open the app online at least once and visit Notes before relying on offline access.
+- After sign-in the service worker stores Dashboard, Notes, Bookmarks and Reading. Open each vault online once before relying on it offline.
+- Queued changes are sent from any screen after reconnecting. A title already in use gets an "(offline copy)" suffix; an edit to a note deleted elsewhere recreates it. For the same note edited in two places, the last sync wins.
+- Bookmarks and Reading are stored on the server and need a connection.
 - Existing browser preferences (theme, compact navigation, note pins and colours) remain local to the device.
 - Projects, Gallery, Files, account/security settings and other server-backed areas still require internet.
 - The wrapper uses the production website URL, so app updates are delivered by the website deployment. The website itself remains unchanged for normal browser users.

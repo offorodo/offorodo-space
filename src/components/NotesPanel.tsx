@@ -1,15 +1,15 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { NotePopup } from "./NotePopup";
 import { glide, leave } from "./noteMotion";
 import { PinDialog } from "./PinDialog";
 import { LockedPreview } from "./LockedPreview";
-import { addLock, matchesPin, readLocks, removeLock, type Locks } from "@/lib/noteLock";
+import { addLock, matchesPin, moveLock, readLocks, removeLock, type Locks } from "@/lib/noteLock";
 import "./note-tints.css";
 import { IconButton } from "./icons";
 import { getApi } from "@/lib/api";
 import { offlineStore, type OfflineNote } from "@/lib/offline/store";
-import { deleteOfflineNote, saveOfflineNote, syncOfflineNotes, watchConnectivity } from "@/lib/offline/sync";
+import { deleteOfflineNote, refreshVaultCache, saveOfflineNote, syncOfflineNotes } from "@/lib/offline/sync";
 import { Button, Field, Skeleton, Empty } from "./ui";
 import { Head, Search, matches, ErrorNote, CopyButton, useHomepageNotes } from "./library";
 import { useCreate } from "./Shortcuts";
@@ -119,24 +119,36 @@ export function NotesPanel() {
     } finally { setLoading(false); }
   }, []);
   useEffect(() => { void refreshVaults(); }, [refreshVaults]);
+  // The editor keeps the id it opened with, so a refresh must not re-key that note.
+  const editing = useRef<string[]>([]);
+  editing.current = [openId, createdId].filter(Boolean);
+  // Pins, colours and locks are stored by note id, so they follow a note that gets its server id.
+  const follow = useCallback((renamed: [string, string][]) => {
+    if (!renamed.length) return;
+    try {
+      const swap = new Map(renamed);
+      const pinned = (JSON.parse(localStorage.getItem("notes:pins") ?? "[]") as string[]).map((x) => swap.get(x) ?? x);
+      const colours = JSON.parse(localStorage.getItem("notes:tints") ?? "{}") as Record<string, string>;
+      for (const [from, to] of renamed) { if (from in colours) { colours[to] = colours[from]!; delete colours[from]; } setLocks(moveLock(from, to)); }
+      localStorage.setItem("notes:pins", JSON.stringify(pinned));
+      localStorage.setItem("notes:tints", JSON.stringify(colours));
+      setPins(pinned); setTints(colours);
+    } catch { /* storage blocked */ }
+  }, []);
   const refreshNotes = useCallback(async (id: string, signal?: AbortSignal) => {
     const cached = await offlineStore.getNotes(id).catch(() => []);
-    if (cached.length) setNotes(cached.map(asNote));
+    if (!signal?.aborted) setNotes(cached.map(asNote));
     try {
-      const fresh = await getApi().getNotes(id, signal);
-      const queued = await offlineStore.getOutbox();
-      const pendingIds = new Set(queued.map(change => change.note_id));
-      const local = await offlineStore.getNotes(id);
-      const merged = new Map<string, OfflineNote>();
-      fresh.forEach(note => merged.set(note.id, { ...note, vault_id:id, server_id:note.id, sync_state:"synced" }));
-      local.filter(note => pendingIds.has(note.id) || note.deleted).forEach(note => merged.set(note.id,note));
-      for (const note of fresh) await offlineStore.putNote({ ...note, vault_id:id, server_id:note.id, sync_state:"synced" });
-      setNotes(Array.from(merged.values()).filter(note => !note.deleted).map(asNote));
-      void syncNow();
+      await syncNow();
+      const fresh = await refreshVaultCache(id, editing.current, signal);
+      if (signal?.aborted) return;
+      follow(fresh.renamed);
+      setNotes(fresh.notes.map(asNote));
+      setError("");
     } catch {
       if (!signal?.aborted && !cached.length) setError("Notes are not cached yet. Connect once to sync them.");
     }
-  }, [syncNow]);
+  }, [syncNow, follow]);
   useEffect(() => {
     setOpenId(""); setError("");
     if (!vaultId) { setNotes([]); return; }
@@ -147,11 +159,19 @@ export function NotesPanel() {
   useEffect(() => {
     setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
     void offlineStore.getOutbox().then(items => setPendingCount(items.length)).catch(() => {});
-    return watchConnectivity(isOnline => {
-      setOnline(isOnline);
-      if (isOnline && vaultId) { void syncNow().then(() => refreshNotes(vaultId)); }
-    });
-  }, [vaultId, refreshNotes, syncNow]);
+    const online = () => { setOnline(true); if (vaultId) void refreshNotes(vaultId); };
+    const offline = () => setOnline(false);
+    // The shell syncs in the background; keep the waiting count in step.
+    const synced = () => void offlineStore.getOutbox().then(items => setPendingCount(items.length)).catch(() => {});
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    window.addEventListener("notes-synced", synced);
+    return () => {
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("notes-synced", synced);
+    };
+  }, [vaultId, refreshNotes]);
 
   const open = notes.find((n) => n.id === openId);
   async function remove(note: Note) {

@@ -16,6 +16,8 @@ import { Shortcuts } from "./Shortcuts";
 import { hintFor } from "@/lib/shortcuts";
 import { toggleTheme } from "@/lib/theme";
 import { offlineStore } from "@/lib/offline/store";
+import { watchSync } from "@/lib/offline/sync";
+import { closeTopLayer, visit } from "@/lib/back";
 import { Button, Notice, Skeleton } from "./ui";
 import { Icon as Glyph } from "./icons";
 
@@ -42,29 +44,25 @@ const Icon = ({ href }: { href: string }) => <svg viewBox="0 0 24 24" aria-hidde
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const routeHistory = useRef<string[]>([]);
+  // The trail survives the full page loads that happen when navigating offline.
+  const trail = useRef<string[] | null>(null);
   useEffect(() => {
-    const history = routeHistory.current;
-    if (!history.length) history.push(path);
-    else if (history[history.length - 1] !== path) history.push(path);
+    if (!trail.current) {
+      try { trail.current = JSON.parse(sessionStorage.getItem("nav:trail") ?? "[]") as string[]; } catch { trail.current = []; }
+    }
+    trail.current = visit(trail.current, path);
+    try { sessionStorage.setItem("nav:trail", JSON.stringify(trail.current)); } catch { /* storage blocked */ }
   }, [path]);
 
-  // Android Back closes the topmost dialog first, then walks the app's route history.
-  // At the dashboard root it stays in the app instead of exiting the WebView.
+  // Android Back closes the topmost layer first, then walks the app's route history.
+  // At the dashboard root it stays in the app. preventDefault tells the Android shell it was handled.
   useEffect(() => {
-    const back = () => {
-      const dialog = document.querySelector('[role="dialog"][aria-modal="true"]');
-      if (dialog) {
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-        return;
-      }
-      const history = routeHistory.current;
-      if (history.length > 1) {
-        history.pop();
-        router.replace(history[history.length - 1] ?? "/dashboard");
-      } else if (path !== "/dashboard") {
-        router.replace("/dashboard");
-      }
+    const back = (event: Event) => {
+      event.preventDefault();
+      if (closeTopLayer()) return;
+      const history = trail.current ?? [];
+      if (history.length > 1) router.replace(history[history.length - 2]!);
+      else if (path !== "/dashboard") router.replace("/dashboard");
     };
     window.addEventListener("offorodo:back", back);
     return () => window.removeEventListener("offorodo:back", back);
@@ -121,6 +119,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("online", reconnect);
     return () => { c.abort(); window.removeEventListener("online", reconnect); };
   }, [router]);
+
+  // Once signed in: send queued note changes from any page, and keep the offline pages ready.
+  const signedIn = !!session && session.session.id !== "offline";
+  useEffect(() => {
+    if (!signedIn) return;
+    void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ type: "warm" }));
+    return watchSync(() => window.dispatchEvent(new Event("notes-synced")));
+  }, [signedIn]);
 
   // Say so instead of redirecting, so nothing half-typed is thrown away.
   const [expired, setExpired] = useState(false);

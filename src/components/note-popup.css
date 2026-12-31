@@ -1,4 +1,4 @@
-.shell .npop-scrim{padding:20px;place-items:center;background:rgba(25,21,16,.62);backdrop-filter:blur(10px)}
+.shell .npop-scrim{padding:20px;place-items:center;grid-template:minmax(0,1fr)/minmax(0,1fr);background:rgba(25,21,16,.62);backdrop-filter:blur(10px)}
 /* --col is the side margin shared by title, toolbar, text and footer. */
 .npop{--ink:var(--fg);--gutter:28px;--col:max(var(--gutter),calc((100% - 46rem)/2));--hair:color-mix(in srgb,var(--fg) 12%,transparent);--serif:"Marcellus","Iowan Old Style",Baskerville,Georgia,serif;position:relative;display:flex;flex-direction:column;width:min(100%,760px);height:min(86vh,720px);border-radius:20px;background:var(--tint);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .npop.full{width:100%;height:100%}
@@ -81,9 +81,12 @@
 @keyframes npop-soft{from{opacity:0;translate:0 4px}}
 @media(max-width:600px){.shell .npop-scrim{padding:10px}.npop{--gutter:16px;height:100%}.npop-head{padding-top:52px}.shell .npop-head input{padding-right:0;font-size:24px}.npop-sep{margin:0 3px}}
 
-/* Mobile note sheet: a small grabber makes downward dismissal discoverable. */
+/* Mobile note sheet: swipe down on the grabber to close. The bar is small; its touch area is not.
+   The area stops short of the pin and full-screen buttons and of the title. */
 .npop-drag-handle{display:none}
-@media(max-width:600px){
-  .shell .npop-drag-handle{display:block;position:absolute;z-index:5;top:14px;left:50%;width:42px;height:5px;transform:translateX(-50%);border-radius:999px;background:color-mix(in srgb,var(--fg) 28%,transparent);touch-action:none;cursor:grab}
-  .shell .npop-drag-handle:active{background:color-mix(in srgb,var(--fg) 48%,transparent)}
+@media(max-width:600px),(pointer:coarse){
+  .shell .npop-drag-handle{display:block;position:absolute;z-index:5;top:0;left:20%;right:96px;height:48px;touch-action:none;cursor:grab}
+  .shell .npop-drag-handle::before{content:"";position:absolute;top:14px;left:50%;width:42px;height:5px;transform:translateX(-50%);border-radius:999px;background:color-mix(in srgb,var(--fg) 28%,transparent)}
+  .shell .npop-drag-handle:active::before{background:color-mix(in srgb,var(--fg) 48%,transparent)}
+  .npop-head{padding-top:52px}
 }

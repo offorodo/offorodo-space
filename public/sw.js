@@ -59,6 +59,31 @@ async function offlineFallback(cache) {
   return (await cache.match(OFFLINE_PAGE)) || Response.error();
 }
 
+/* Pages that must open offline. In-app navigation never requests their HTML, so fetch it here. */
+const WARM = ["/dashboard", "/notes", "/bookmarks", "/reading"];
+
+async function warm() {
+  const cache = await caches.open(CACHE_NAME);
+  for (const path of WARM) {
+    try {
+      const url = new URL(path, self.location.origin).href;
+      const response = await fetch(url, { credentials: "same-origin" });
+      if (!response.ok || response.redirected || response.type !== "basic") continue;
+      const html = await response.clone().text();
+      await cache.put(new Request(url), response);
+      // Script tags give full paths; the page data lists more without "/_next/". Folders like (app) are part of the path.
+      for (const asset of new Set(Array.from(html.matchAll(/static\/(?:chunks|css|media)\/[^"'\\\s<>]+?\.(?:js|css|woff2)/g), (m) => m[0]))) {
+        const assetUrl = new URL(`/_next/${asset}`, self.location.origin).href;
+        if (!(await cache.match(assetUrl, { ignoreVary: true }))) await cache.add(assetUrl).catch(() => {});
+      }
+    } catch { /* offline or storage full: try again next time */ }
+  }
+}
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "warm") event.waitUntil(warm());
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
