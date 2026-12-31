@@ -36,7 +36,7 @@ export function ReadingDrawer({ children, slot }: { children: (dismiss: () => vo
 
   if (!host) return null;
   return <>
-    {slot && createPortal(<IconButton icon="highlight" label="Highlights" aria-pressed={open} aria-controls="highlights-drawer" onClick={() => toggle(!open)} />, slot)}
+    {slot && createPortal(<IconButton className="reading-highlights-trigger" icon="highlight" label="Highlights" aria-pressed={open} aria-expanded={open} aria-controls="highlights-drawer" onClick={() => toggle(!open)} />, slot)}
     {createPortal(<>
       {open && <div className="drawer-shade" onClick={() => toggle(false)} />}
       <aside id="highlights-drawer" className="drawer" data-open={open} inert={!open} aria-label="Highlights">
