@@ -12,7 +12,7 @@ export type OfflineNote = {
 };
 export type OfflineVault = { id: string; name: string };
 export type PendingChange =
-  | { id: string; kind: "create"; note_id: string; vault_id: string; name: string; content: string; created_at: number }
+  | { id: string; kind: "create"; note_id: string; vault_id: string; name: string; content: string; created_at: number; sent?: string }
   | { id: string; kind: "update"; note_id: string; content: string; name?: string; created_at: number }
   | { id: string; kind: "delete"; note_id: string; created_at: number };
 
@@ -58,6 +58,8 @@ export const offlineStore = {
     const rows = await request<OfflineNote[]>("notes", "readonly", s => s.index("vault_id").getAll(vaultId));
     return rows.filter(n => !n.deleted).sort((a,b) => b.updated_at.localeCompare(a.updated_at));
   },
+  getAllNotes(vaultId: string) { return request<OfflineNote[]>("notes", "readonly", s => s.index("vault_id").getAll(vaultId)); },
+  removeNote(id: string) { return request<undefined>("notes", "readwrite", s => s.delete(id)); },
   putNote(note: OfflineNote) { return request<IDBValidKey>("notes", "readwrite", s => s.put(note)); },
   async getNote(id: string) { return request<OfflineNote | undefined>("notes", "readonly", s => s.get(id)); },
   async putVaults(vaults: OfflineVault[]) {

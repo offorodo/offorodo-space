@@ -39,9 +39,15 @@ export function NotePopup(props: Props) {
     swipeStart.current = { x: e.clientX, y: e.clientY };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
+  // The sheet follows the finger, so it is clear what letting go will do.
+  const pull = (by: number) => { if (dialog.current) dialog.current.style.translate = by ? `0 ${by}px` : ""; };
+  function moveSwipe(e: React.PointerEvent<HTMLDivElement>) {
+    if (swipeStart.current) pull(Math.max(0, e.clientY - swipeStart.current.y));
+  }
+  function cancelSwipe() { swipeStart.current = null; pull(0); }
   function finishSwipe(e: React.PointerEvent<HTMLDivElement>) {
     const start = swipeStart.current;
-    swipeStart.current = null;
+    cancelSwipe();
     if (start && e.clientY - start.y > 80 && Math.abs(e.clientX - start.x) < 100) void close();
   }
   const stored = useRef(props.note);
@@ -137,7 +143,7 @@ export function NotePopup(props: Props) {
 
   return createPortal(<div className="scrim npop-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) void close(); }}>
     <section ref={dialog} className={full ? "npop full" : "npop"} data-tint={props.tint} role="dialog" aria-modal="true" aria-label={title || "Note"}>
-      <div className="npop-drag-handle" aria-hidden="true" onPointerDown={startSwipe} onPointerUp={finishSwipe} onPointerCancel={() => { swipeStart.current = null; }} />
+      <div className="npop-drag-handle" aria-hidden="true" onPointerDown={startSwipe} onPointerMove={moveSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe} />
       <header className="npop-head">
         <input aria-label="Title" value={title} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => void save(true)} />
         <div className="npop-window">

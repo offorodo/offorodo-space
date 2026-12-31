@@ -3,7 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { saveToReading } from "@/lib/saveToReading";
-import { getApi } from "@/lib/api";
+import { ApiError, getApi } from "@/lib/api";
+import { offlineStore } from "@/lib/offline/store";
+import { saveOfflineNote } from "@/lib/offline/sync";
+import { toast } from "./toast";
 import { LinkPreview } from "./LinkPreview";
 import { Modal } from "./library";
 import type { BookmarkInput, ProjectInput } from "@/lib/api/types";
@@ -34,7 +37,11 @@ export function QuickCapture() {
   useEffect(()=>{
     if(!open || kind!=="note") return;
     const controller=new AbortController();
-    getApi().getVaults(controller.signal).then(items=>{
+    getApi().getVaults(controller.signal).catch(async error=>{
+      const cached=await offlineStore.getVaults();
+      if(!cached.length) throw error;
+      return cached;
+    }).then(items=>{
       setVaults(items);
       if(items.length) setVaultId(current=>current || items[0].id);
     }).catch(()=>setMessage("Could not load your vaults."));
@@ -47,7 +54,13 @@ export function QuickCapture() {
     try{
       if(kind==="note"){
         if(!vaultId) throw new Error("Create a vault in Notes before capturing a note.");
-        await getApi().createNote(vaultId,title.trim(),content);
+        try{await getApi().createNote(vaultId,title.trim(),content);}
+        catch(error){
+          if(!(error instanceof ApiError && error.kind==="network")) throw error;
+          // Offline: keep it on the device and send it on reconnecting.
+          await saveOfflineNote({id:crypto.randomUUID(),vault_id:vaultId,name:`${title.trim()}.md`,content,updated_at:new Date().toISOString()});
+          reset();toast("Saved on this device. It will sync when you are online.");return;
+        }
       }else if(kind==="bookmark"){
         const input:BookmarkInput={title:title.trim(),url:url.trim(),description:content,visibility:"private"};
         await getApi().createBookmark(input);

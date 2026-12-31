@@ -7,6 +7,7 @@ on:
     paths:
       - "capacitor.config.json"
       - "android-config/**"
+      - "capacitor-web/**"
       - "ANDROID.md"
       - ".github/workflows/android-apk.yml"
 
@@ -42,6 +43,22 @@ jobs:
         run: |
           mkdir -p android/app/src/main/java/com/offorodo/space
           cp android-config/MainActivity.java android/app/src/main/java/com/offorodo/space/MainActivity.java
+          # Without this permission the WebView never reports offline/online, so queued notes would not sync.
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />#' android/app/src/main/AndroidManifest.xml
+          grep -q ACCESS_NETWORK_STATE android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          grep -q "versionCode ${{ github.run_number }}" android/app/build.gradle
+      # A fixed key lets a new APK install over the old one and keep its data.
+      - name: Use the saved signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::ANDROID_DEBUG_KEYSTORE_BASE64 is not set. This APK has a one-off signature and cannot update an earlier install (see ANDROID.md)."
+          else
+            mkdir -p "$HOME/.android"
+            printf '%s' "$KEYSTORE" | base64 -d > "$HOME/.android/debug.keystore"
+          fi
       - name: Sync and build APK
         run: |
           npx cap sync android

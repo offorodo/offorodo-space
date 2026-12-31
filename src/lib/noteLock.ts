@@ -29,3 +29,11 @@ export async function matchesPin(id: string, pin: string) {
   const lock = readLocks()[id];
   return !!lock && (await digest(pin, lock.salt)) === lock.hash;
 }
+/** A note created offline gets a new id once the server has it; its lock moves with it. */
+export function moveLock(from: string, to: string) {
+  const locks = readLocks();
+  if (!locks[from]) return locks;
+  locks[to] = locks[from]!;
+  delete locks[from];
+  return write(locks);
+}

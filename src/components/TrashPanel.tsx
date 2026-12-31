@@ -49,6 +49,12 @@ export function TrashPanel() {
     setBusy(false);
   }
 
+  useEffect(() => {
+    if (!celebration) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setCelebration(null); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [celebration]);
   return <section>
     <h1>Trash</h1>
     <p className="muted">Deleted items stay here until you restore them.</p>
