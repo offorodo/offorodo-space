@@ -28,6 +28,13 @@ const PATHS = {
   pin: "M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   heart: "M12 20s-8-4.6-8-11a4.5 4.5 0 0 1 8-2.8A4.500 4.500 0 0 1 20 9c0 6.400-8 11-8 11z",
+  bold: "M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z",
+  italic: "M11 5h6M7 19h6M14 5l-4 14",
+  bullets: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  numbers: "M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M4 15h2.5L4 19h2.5",
+  quote: "M5 5v14M10 8h10M10 12h10M10 16h7",
+  expand: "M14 4h6v6M20 4l-6 6M10 20H4v-6M4 20l6-6",
+  shrink: "M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6",
   archive: "M4 5h16v4H4zM5 9v10h14V9M10 13h4",
 };
 export type IconName = keyof typeof PATHS;

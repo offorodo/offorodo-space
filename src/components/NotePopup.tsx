@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Reader } from "./Reader";
 import { CopyButton } from "./library";
-import { IconButton } from "./icons";
+import { Icon, IconButton } from "./icons";
 import { toDom, toMarkdown } from "@/lib/noteHtml";
 import { TINTS } from "@/lib/noteTints";
+import "@fontsource/marcellus/400.css";
 import "./note-popup.css";
 
 type Note = { id: string; name: string; content: string; updated_at: string };
@@ -29,6 +30,7 @@ export function NotePopup(props: Props) {
   const [palette, setPalette] = useState(false);
   const [marking, setMarking] = useState(false);
   const body = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLElement>(null);
   const stored = useRef(props.note);
   const first = useRef(props.note.id ? props.note.name : "");
   const draft = useRef(props.note.content);
@@ -82,6 +84,13 @@ export function NotePopup(props: Props) {
     props.onClose(stored.current, changed.current ? first.current : null);
   }
 
+  // Aim the opening and closing animation at this note's card. A new note has none, so it rises.
+  useLayoutEffect(() => {
+    const card = props.note.id && document.querySelector(`[data-note="${CSS.escape(props.note.id)}"]`)?.getBoundingClientRect();
+    if (!card) return;
+    dialog.current?.style.setProperty("--dx", `${(card.left + card.width / 2 - window.innerWidth / 2) * .4}px`);
+    dialog.current?.style.setProperty("--dy", `${(card.top + card.height / 2 - window.innerHeight / 2) * .4}px`);
+  }, []);
   useEffect(() => {
     if (!marking && body.current) toDom(body.current, draft.current);
   }, [marking]);
@@ -99,25 +108,33 @@ export function NotePopup(props: Props) {
     const url = window.prompt("Link address", "https://");
     if (url && /^(https?:\/\/|mailto:)\S+$/.test(url)) run("createLink", url);
   };
-  const format: [string, string, () => void][] = [
-    ["H1", "Heading", () => run("formatBlock", "h1")], ["H2", "Subheading", () => run("formatBlock", "h2")], ["¶", "Normal text", () => run("formatBlock", "p")],
-    ["B", "Bold", () => run("bold")], ["I", "Italic", () => run("italic")], ["Link", "Link", link],
-    ["• List", "Bulleted list", () => run("insertUnorderedList")], ["1. List", "Numbered list", () => run("insertOrderedList")], ["❝", "Quote", () => run("formatBlock", "blockquote")],
+  // Each inner list is one group on the toolbar, set apart by a separator.
+  const format: [React.ReactNode, string, () => void][][] = [
+    [["H1", "Heading", () => run("formatBlock", "h1")], ["H2", "Subheading", () => run("formatBlock", "h2")], ["¶", "Normal text", () => run("formatBlock", "p")]],
+    [[<Icon key="b" name="bold" />, "Bold", () => run("bold")], [<Icon key="i" name="italic" />, "Italic", () => run("italic")], [<Icon key="l" name="link" />, "Link", link]],
+    [[<Icon key="u" name="bullets" />, "Bulleted list", () => run("insertUnorderedList")], [<Icon key="o" name="numbers" />, "Numbered list", () => run("insertOrderedList")], [<Icon key="q" name="quote" />, "Quote", () => run("formatBlock", "blockquote")]],
   ];
 
   return createPortal(<div className="scrim npop-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) void close(); }}>
-    <section className={full ? "npop full" : "npop"} data-tint={props.tint} role="dialog" aria-modal="true" aria-label={title || "Note"}>
+    <section ref={dialog} className={full ? "npop full" : "npop"} data-tint={props.tint} role="dialog" aria-modal="true" aria-label={title || "Note"}>
       <header className="npop-head">
         <input aria-label="Title" value={title} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => void save(true)} />
-        {note.id && <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />}
-        <button type="button" title={full ? "Smaller" : "Full screen"} aria-label={full ? "Smaller" : "Full screen"} onClick={() => setFull(!full)}>⤢</button>
+        <div className="npop-window">
+          {note.id && <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />}
+          <IconButton icon={full ? "shrink" : "expand"} label={full ? "Smaller" : "Full screen"} onClick={() => setFull(!full)} />
+        </div>
       </header>
       {!marking && <div className="npop-format" role="toolbar" aria-label="Formatting">
-        {format.map(([face, label, act]) => <button type="button" key={label} title={label} aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={act}>{face}</button>)}
+        {format.map((group, n) => <Fragment key={n}>
+          {n > 0 && <i className="npop-sep" aria-hidden="true" />}
+          {group.map(([face, label, act]) => <button type="button" key={label} title={label} aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={act}>{face}</button>)}
+        </Fragment>)}
       </div>}
-      <div className="npop-scroll">
+      <div className="npop-scroll" onScroll={(e) => { e.currentTarget.dataset.scroll = String(e.currentTarget.scrollTop); }}>
         {marking ? <Reader noteId={note.id} source={note.content} />
           : <div ref={body} className="npop-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Note text" data-placeholder="Write something…"
+            // Enter makes a <p>, as in a saved note, not the browser's default <div>.
+            onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
             onInput={edited}
             onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }}
             onDrop={(e) => e.preventDefault()} />}
@@ -141,7 +158,7 @@ export function NotePopup(props: Props) {
           }} /></label>
           <button type="button" onClick={() => { clearTimeout(timer.current); props.onDiscard(); }}>Discard</button>
         </>}
-        <small role="status">{status || (!note.id ? "Add a title to save" : `Edited ${new Date(note.updated_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`)}</small>
+        <small role="status" key={status}>{status || (!note.id ? "Add a title to save" : `Edited ${new Date(note.updated_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`)}</small>
         <button type="button" className="npop-close" onClick={() => void close()}>Close</button>
       </footer>
     </section>

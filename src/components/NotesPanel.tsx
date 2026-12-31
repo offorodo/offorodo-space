@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import { NotePopup } from "./NotePopup";
+import { glide, leave } from "./noteMotion";
 import "./note-tints.css";
 import { IconButton } from "./icons";
 import { getApi } from "@/lib/api";
@@ -69,7 +70,7 @@ export function NotesPanel() {
   }, [restored, title, content]);
   function togglePin(id: string) {
     const next = pins.includes(id) ? pins.filter((x) => x !== id) : [...pins, id];
-    setPins(next);
+    glide(() => setPins(next));
     try { localStorage.setItem("notes:pins", JSON.stringify(next)); } catch { /* storage blocked */ }
   }
 
@@ -95,9 +96,12 @@ export function NotesPanel() {
     setError("");
     try {
       await getApi().deleteNote(note.id);
-      setNotes((old) => old.filter((n) => n.id !== note.id));
+      // Close the dialog first, so the card can be seen leaving.
+      const open = openId === note.id || createdId === note.id;
       if (openId === note.id) setOpenId("");
       if (createdId === note.id) setAdding(false);
+      await leave(note.id, open ? 180 : 0);
+      glide(() => setNotes((old) => old.filter((n) => n.id !== note.id)));
       void home.unpublish(note.id);
     } catch { setError("Could not delete this note."); }
   }
@@ -158,7 +162,7 @@ export function NotesPanel() {
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>
       <ul className="notes" ref={masonry}>
-        {notes.filter(x => matches(query, x.name, x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li className="note-card" data-size={note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
+        {notes.filter(x => matches(query, x.name, x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li data-note={note.id} className="note-card" data-size={note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
           <button type="button" className="note-main" onClick={() => setOpenId(note.id)}>
             <strong>{note.name.replace(/\.md$/i, "")}</strong>
             <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>

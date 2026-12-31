@@ -20,6 +20,8 @@ export function Motion() {
         const typed = node.querySelectorAll("textarea");
         ghost.querySelectorAll("textarea").forEach((n, i) => { n.value = typed[i]!.value; });
         r.target.appendChild(ghost);
+        // A copy starts scrolled to the top; put it where the reader was.
+        ghost.querySelectorAll<HTMLElement>("[data-scroll]").forEach((n) => { n.scrollTop = Number(n.dataset.scroll); });
         setTimeout(() => ghost.remove(), 260);
       }
     });

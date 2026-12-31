@@ -1,34 +1,60 @@
 .shell .npop-scrim{padding:20px;place-items:center;background:rgba(25,21,16,.62);backdrop-filter:blur(10px)}
-.npop{--ink:var(--fg);display:flex;flex-direction:column;width:min(100%,760px);height:min(86vh,720px);border-radius:20px;background:var(--tint);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35);animation:rise .28s ease-out}
+/* --col is the side margin shared by title, toolbar, text and footer. */
+.npop{--ink:var(--fg);--gutter:28px;--col:max(var(--gutter),calc((100% - 46rem)/2));--hair:color-mix(in srgb,var(--fg) 12%,transparent);--serif:"Marcellus","Iowan Old Style",Baskerville,Georgia,serif;position:relative;display:flex;flex-direction:column;width:min(100%,760px);height:min(86vh,720px);border-radius:20px;background:var(--tint);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .npop.full{width:100%;height:100%}
-.npop-head{display:flex;align-items:center;gap:6px;margin:0 22px;padding:20px 0 8px}
-.shell .npop-head input{flex:1;min-width:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ink);font:400 27px/1.3 "Marcellus","Iowan Old Style",Baskerville,Georgia,serif}
-.shell .npop button{display:inline-grid;place-items:center;min-width:36px;min-height:36px;padding:0 8px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.shell .npop button{display:inline-grid;place-items:center;flex:none;min-width:34px;min-height:34px;padding:0 8px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;cursor:pointer}
 .shell .npop button:hover,.shell .npop button[aria-pressed=true]{background:color-mix(in srgb,var(--fg) 10%,transparent)}
-.npop-scroll{flex:1;overflow-y:auto;padding:18px 24px}
-.npop-body{min-height:100%;outline:0;font-size:16px;line-height:1.7;overflow-wrap:anywhere;white-space:pre-wrap;caret-color:var(--ink)}
-.shell .npop :is(.npop-body,.note-body) :is(h1,h2,h3,h4){margin:22px 0 10px;color:var(--ink);font-family:"Marcellus","Iowan Old Style",Baskerville,Georgia,serif;font-weight:400;letter-spacing:0;text-transform:none;line-height:1.3}
-.shell .npop h1{font-size:28px}.shell .npop h2{font-size:24px}.shell .npop h3{font-size:20px}
-.npop :is(.npop-body,.note-body) :is(p,ul,ol,blockquote,pre){margin:0 0 12px}
-.npop blockquote{padding-left:14px;border-left:2px solid color-mix(in srgb,var(--fg) 40%,transparent)}
-.npop :is(code,pre){border-radius:6px;background:color-mix(in srgb,var(--fg) 8%,transparent);font-size:14px}
-.npop pre{padding:12px;overflow-x:auto}
-.npop a{color:var(--accent)}
-.shell .npop .reader-bar{position:static;background:none}
-.npop-format,.npop-foot{display:flex;align-items:center;gap:4px;padding:8px 18px;border-top:1px solid color-mix(in srgb,var(--fg) 14%,transparent)}
-.npop-format{flex-wrap:wrap;margin:0 6px;padding:6px 12px;border-top:0;border-bottom:1px solid var(--line)}
-.shell .npop-format button{flex:none}
-.npop-foot{flex-wrap:wrap;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-.npop-foot small{margin-left:auto;padding:0 8px}
-.shell .npop .npop-close{padding:0 18px;border:1px solid color-mix(in srgb,var(--fg) 30%,transparent);border-radius:999px}
-@media(max-width:600px){.shell .npop-scrim{padding:10px}.npop{height:100%}}
-.npop-swatches{display:flex;flex-wrap:wrap}
-.npop-dot{width:20px;height:20px;border:1px solid color-mix(in srgb,var(--fg) 30%,transparent);border-radius:50%;background:var(--tint)}
-.npop-swatches{order:-1;width:100%}
-/* one centred reading column for title, toolbar and text */
-.npop-head,.npop-format,.npop-scroll{padding-inline:max(24px,calc((100% - 68ch)/2))}
-.npop-head,.npop-format{margin-inline:0}
-.npop-body{font-size:17px}
+.npop .icon{width:18px;height:18px}
+
+/* Title, with pin and full screen held in the dialog's corner */
+.npop-head{padding:28px var(--col) 16px}
+.shell .npop-head input{display:block;width:100%;margin:0;padding:0 72px 0 0;border:0;background:none;box-shadow:none;color:var(--ink);font:400 28px/1.25 var(--serif);text-overflow:ellipsis}
+.npop-window{position:absolute;top:12px;right:12px;display:flex;gap:2px}
+
+/* Toolbar: its first and last glyphs line up with the text */
+.npop-format,.npop-foot{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding-inline:calc(var(--col) - 8px)}
+.npop-format{position:relative;padding-block:6px;border-bottom:1px solid var(--hair)}
+.npop-format::before{content:"";position:absolute;top:0;left:var(--col);right:var(--col);border-top:1px solid var(--hair)}
+.shell .npop-format button{font-size:13px;font-weight:600}
+.npop-sep{width:1px;height:18px;margin:0 7px;background:var(--hair)}
+
+/* Text: the same rules while writing and while highlighting */
+.npop-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px var(--col) 24px}
+.shell .npop :is(.npop-body,.note-body){margin:0;font-size:16px;line-height:1.55;overflow-wrap:anywhere;caret-color:var(--ink)}
+.npop-body{min-height:100%;outline:0;white-space:pre-wrap}
 .npop-body:empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
-.npop-scroll{overscroll-behavior:contain}
-.npop-import{display:inline-flex;align-items:center;min-height:36px;padding:0 8px;cursor:pointer}
+.shell .npop :is(.npop-body,.note-body) :is(p,div,ul,ol,blockquote,pre){margin:0 0 .6em}
+.shell .npop :is(.npop-body,.note-body) :is(ul,ol){padding-left:1.5em}
+.shell .npop :is(.npop-body,.note-body) li{margin:0 0 .2em;padding-left:.2em}
+.shell .npop :is(.npop-body,.note-body) li :is(p,div,ul,ol){margin:0}
+.shell .npop :is(.npop-body,.note-body) :is(h1,h2,h3,h4){margin:1.1em 0 .45em;color:var(--ink);font-family:var(--serif);font-weight:400;letter-spacing:0;text-transform:none;line-height:1.3}
+/* The highlighting view renders "#" as h2, "##" as h3 and "###" as h4. */
+.shell .npop .npop-body h1,.shell .npop .note-body h2{font-size:24px}
+.shell .npop .npop-body h2,.shell .npop .note-body h3{font-size:21px}
+.shell .npop .npop-body h3,.shell .npop .note-body h4{font-size:18px}
+.shell .npop :is(.npop-body,.note-body)>:first-child{margin-top:0}
+.shell .npop :is(.npop-body,.note-body)>:last-child{margin-bottom:0}
+.shell .npop :is(.npop-body,.note-body) blockquote{padding-left:14px;border-left:2px solid color-mix(in srgb,var(--fg) 40%,transparent);white-space:pre-wrap}
+.npop :is(code,pre){border-radius:5px;background:color-mix(in srgb,var(--fg) 8%,transparent);font-size:.875em}
+.npop code{padding:.1em .35em}
+.npop pre{padding:12px;overflow-x:auto}
+.npop pre code{padding:0;background:none;font-size:1em}
+.npop a{color:var(--accent)}
+.shell .npop .reader-bar{position:static;padding-top:0;background:none}
+
+/* Footer */
+.npop-foot{padding-block:8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--hair)}
+.npop-foot small{margin-left:auto;padding:0 10px;color:color-mix(in srgb,var(--fg) 75%,transparent);font-size:12px}
+.shell .npop .npop-close{margin-right:8px;padding:0 18px;border:1px solid color-mix(in srgb,var(--fg) 30%,transparent);border-radius:999px}
+.npop-swatches{order:-1;display:flex;flex-wrap:wrap;width:100%}
+.npop-dot{width:18px;height:18px;border:1px solid color-mix(in srgb,var(--fg) 30%,transparent);border-radius:50%;background:var(--tint)}
+.npop-import{display:inline-flex;align-items:center;min-height:34px;padding:0 8px;cursor:pointer}
+
+/* Motion: the dialog opens from its card and closes back towards it (--dx and --dy are set on open). */
+.shell .npop{animation:npop-in .42s var(--out);transition:width .35s var(--out),height .35s var(--out),border-radius .35s var(--out),background-color .3s}
+.shell [data-ghost] .npop.npop{animation:npop-in .22s ease-in reverse forwards}
+@keyframes npop-in{from{opacity:0;transform:translate(var(--dx,0px),var(--dy,18px)) scale(.9)}}
+.shell .npop-swatches,.shell .npop .reader,.shell .npop-body{animation:npop-soft .25s var(--out)}
+.shell .npop-foot small{animation:npop-soft .2s ease}
+@keyframes npop-soft{from{opacity:0;translate:0 4px}}
+@media(max-width:600px){.shell .npop-scrim{padding:10px}.npop{--gutter:16px;height:100%}.npop-head{padding-top:52px}.shell .npop-head input{padding-right:0;font-size:24px}.npop-sep{margin:0 3px}}
