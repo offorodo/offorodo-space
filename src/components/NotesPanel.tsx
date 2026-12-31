@@ -4,7 +4,7 @@ import { NotePopup } from "./NotePopup";
 import { glide, leave } from "./noteMotion";
 import { PinDialog } from "./PinDialog";
 import { LockedPreview } from "./LockedPreview";
-import { addLock, matchesPin, moveLock, readLocks, removeLock, type Locks } from "@/lib/noteLock";
+import { addLock, moveLock, readLocks, removeLock, type Locks } from "@/lib/noteLock";
 import "./note-tints.css";
 import { IconButton } from "./icons";
 import { getApi } from "@/lib/api";
@@ -36,7 +36,9 @@ export function NotesPanel() {
   const [createdId, setCreatedId] = useState("");
   const home = useHomepageNotes(setError);
   const [locks, setLocks] = useState<Locks>(readLocks);
-  const [asking, setAsking] = useState<{ mode: "set" | "unlock"; note: Note } | null>(null);
+  const [asking, setAsking] = useState<Note | null>(null);
+  // The locked note whose PIN was entered, until it is closed.
+  const [unlocked, setUnlocked] = useState("");
   // A note locked in another tab locks here too.
   useEffect(() => {
     const sync = () => setLocks(readLocks());
@@ -47,9 +49,9 @@ export function NotesPanel() {
     try { setLocks(removeLock(id)); } catch { setError("This browser would not remove the lock."); }
   }
   async function pinEntered(pin: string) {
-    const { mode, note } = asking!;
+    const note = asking!;
     setAsking(null);
-    if (mode === "unlock") return setOpenId(note.id);
+    setUnlocked(note.id);
     try {
       setLocks(await addLock(note.id, pin));
       if (home.has(note.id)) await home.unpublish(note.id);
@@ -133,6 +135,7 @@ export function NotesPanel() {
       localStorage.setItem("notes:pins", JSON.stringify(pinned));
       localStorage.setItem("notes:tints", JSON.stringify(colours));
       setPins(pinned); setTints(colours);
+      setUnlocked((open) => swap.get(open) ?? open);
     } catch { /* storage blocked */ }
   }, []);
   const refreshNotes = useCallback(async (id: string, signal?: AbortSignal) => {
@@ -250,7 +253,7 @@ export function NotesPanel() {
       </details>
       <ul className="notes" ref={masonry}>
         {notes.filter(x => matches(query, x.name, locks[x.id] ? "" : x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li data-note={note.id} className="note-card" data-size={locks[note.id] ? "m" : note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
-          <button type="button" className="note-main" onClick={() => locks[note.id] ? setAsking({ mode: "unlock", note }) : setOpenId(note.id)}>
+          <button type="button" className="note-main" onClick={() => { setUnlocked(""); setOpenId(note.id); }}>
             <strong>{note.name.replace(/\.md$/i, "")}</strong>
             {locks[note.id] ? <LockedPreview /> : <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>}
             <small className="note-date">{new Date(note.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}{home.has(note.id) && " · On homepage"}</small>
@@ -271,7 +274,8 @@ export function NotesPanel() {
       </ul>
       {notes.length > 0 && !notes.some(x => matches(query, x.name, locks[x.id] ? "" : x.content)) && <p className="muted">Nothing matches your search.</p>}
       {current && <NotePopup key={adding ? "new" : current.id} note={current} pinned={pins.includes(current.id)} tint={tints[current.id] ?? ""} onTint={(t) => setTint(current.id, t)} published={home.has(current.id)}
-        locked={!!locks[current.id]} onLock={() => locks[current.id] ? unlockForGood(current.id) : setAsking({ mode: "set", note: current })}
+        locked={!!locks[current.id]} onLock={() => locks[current.id] ? unlockForGood(current.id) : setAsking(current)}
+        sealed={!!locks[current.id] && unlocked !== current.id} onUnlock={() => setUnlocked(current.id)}
         onPin={() => togglePin(current.id)} onPublish={(n) => void togglePublish(n)} onDownload={download} onDelete={(n) => void remove(n)}
         save={async (id, content, nextTitle) => {
           const cached = await offlineStore.getNote(id);
@@ -294,8 +298,8 @@ export function NotesPanel() {
           if (adding && !createdId) { setCreatedId(saved.id); setTitle(""); setContent(""); }
           setNotes((old) => old.some((n) => n.id === saved.id) ? old.map((n) => n.id === saved.id ? saved : n) : [saved, ...old]);
         }}
-        onClose={(saved, oldName) => { setOpenId(""); setAdding(false); if (oldName) void home.sync(saved, oldName); }} />}
-      {asking && <PinDialog mode={asking.mode} name={asking.note.name.replace(/\.md$/i, "")} check={(pin) => matchesPin(asking.note.id, pin)} onDone={(pin) => void pinEntered(pin)} onClose={() => setAsking(null)} />}
+        onClose={(saved, oldName) => { setUnlocked(""); setOpenId(""); setAdding(false); if (oldName) void home.sync(saved, oldName); }} />}
+      {asking && <PinDialog name={asking.name.replace(/\.md$/i, "")} onDone={(pin) => void pinEntered(pin)} onClose={() => setAsking(null)} />}
       {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={startNote} />}
     </>}
   </div>;

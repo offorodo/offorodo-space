@@ -6,6 +6,7 @@ import { CopyButton } from "./library";
 import { Icon, IconButton } from "./icons";
 import { toDom, toMarkdown } from "@/lib/noteHtml";
 import { TINTS } from "@/lib/noteTints";
+import { LockPanel } from "./LockPanel";
 import { useNoteEditing } from "./useNoteEditing";
 import "@fontsource/marcellus/400.css";
 import "./note-popup.css";
@@ -14,6 +15,7 @@ type Note = { id: string; name: string; content: string; updated_at: string };
 type Props = {
   note: Note; pinned: boolean; published: boolean;
   locked: boolean; onLock: () => void;
+  sealed: boolean; onUnlock: () => void;
   tint: string; onTint: (tint: string) => void;
   onPin: () => void; onPublish: (note: Note) => void; onDownload: (note: Note) => void; onDelete: (note: Note) => void;
   save: (id: string, content: string, title?: string) => Promise<void>;
@@ -118,7 +120,7 @@ export function NotePopup(props: Props) {
   useLayoutEffect(aim, []);
   useEffect(() => {
     if (!marking && body.current) toDom(body.current, draft.current);
-  }, [marking]);
+  }, [marking, props.sealed]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => { if (draft.current !== stored.current.content) e.preventDefault(); };
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") void close(); };
@@ -145,20 +147,21 @@ export function NotePopup(props: Props) {
     <section ref={dialog} className={full ? "npop full" : "npop"} data-tint={props.tint} role="dialog" aria-modal="true" aria-label={title || "Note"}>
       <div className="npop-drag-handle" aria-hidden="true" onPointerDown={startSwipe} onPointerMove={moveSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe} />
       <header className="npop-head">
-        <input aria-label="Title" value={title} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => void save(true)} />
+        <input aria-label="Title" value={title} readOnly={props.sealed} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => void save(true)} />
         <div className="npop-window">
           {note.id && <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />}
           <IconButton icon={full ? "shrink" : "expand"} label={full ? "Smaller" : "Full screen"} onClick={() => setFull(!full)} />
         </div>
       </header>
-      {!marking && <div className="npop-format" role="toolbar" aria-label="Formatting">
+      {!marking && !props.sealed && <div className="npop-format" role="toolbar" aria-label="Formatting">
         {format.map((group, n) => <Fragment key={n}>
           {n > 0 && <i className="npop-sep" aria-hidden="true" />}
           {group.map(([face, label, act]) => <button type="button" key={label} title={label} aria-label={label} aria-pressed={editing.active.includes(label)} onPointerDown={(e) => e.preventDefault()} onClick={act}>{face}</button>)}
         </Fragment>)}
       </div>}
       <div className="npop-scroll" onScroll={(e) => { editing.setBar(null); editing.setLink(null); e.currentTarget.dataset.scroll = String(e.currentTarget.scrollTop); }}>
-        {marking ? <Reader noteId={note.id} source={note.content} />
+        {props.sealed ? <LockPanel id={note.id} onUnlock={props.onUnlock} />
+          : marking ? <Reader noteId={note.id} source={note.content} />
           : <div ref={body} className="npop-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Note text" data-placeholder="Write something…"
             // Enter makes a <p>, as in a saved note, not the browser's default <div>.
             onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
@@ -206,12 +209,14 @@ export function NotePopup(props: Props) {
         {palette && <span className="npop-swatches" role="group" aria-label="Note colour">
           {TINTS.map((t) => <button type="button" key={t} title={t || "Default"} aria-label={t || "Default"} aria-pressed={props.tint === t} onClick={() => { props.onTint(t); setPalette(false); }}><i className="npop-dot" data-tint={t} /></button>)}
         </span>}
+        {props.sealed ? <IconButton icon="lock" label="Locked. Enter the PIN above." disabled /> : <>
         <button type="button" aria-pressed={marking} onClick={async () => { if (marking || await save()) setMarking(!marking); }}>{marking ? "Write" : "Highlights"}</button>
         <IconButton icon="lock" label={props.locked ? "Remove lock" : "Lock with a PIN"} aria-pressed={props.locked} onClick={async () => { if (props.locked || await save(true)) props.onLock(); }} />
         {!props.locked && <IconButton icon={props.published ? "homeOff" : "home"} label={props.published ? "Remove from homepage" : "Publish to homepage"} onClick={async () => { if (await save(true)) props.onPublish(stored.current); }} />}
         <CopyButton text={note.content} label="Copy text" icon="copy" />
         <IconButton icon="download" label="Export .md" onClick={() => props.onDownload({ ...stored.current, content: draft.current })} />
         <IconButton icon="trash" label="Delete" onClick={async () => { clearTimeout(timer.current); await queue.current; props.onDelete(stored.current); }} />
+        </>}
         </> : <>
           <label className="npop-import">Import .md<input type="file" accept=".md,text/markdown" hidden onChange={async (e) => {
             const file = await props.onImport(e.target);

@@ -37,3 +37,12 @@ export function moveLock(from: string, to: string) {
   delete locks[from];
   return write(locks);
 }
+
+let misses = 0, waitUntil = 0;
+/** Returns "" for the right PIN, otherwise what to tell the person. Five misses mean a short wait. */
+export async function tryPin(id: string, pin: string) {
+  if (Date.now() < waitUntil) return `Too many tries. Wait ${Math.ceil((waitUntil - Date.now()) / 1000)} seconds.`;
+  if (await matchesPin(id, pin)) { misses = 0; return ""; }
+  if (++misses % 5 === 0) waitUntil = Date.now() + 30_000;
+  return "Wrong PIN. Try again.";
+}
