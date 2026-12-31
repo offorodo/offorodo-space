@@ -8,12 +8,13 @@ export const metadata = { title: "Shared", description: "Notes, links, projects,
 export const dynamic = "force-dynamic";
 
 export default async function Shared() {
-  const [config, links, projects, collections, files] = await Promise.all([
+  const [config, links, projects, collections, files, reading] = await Promise.all([
     publicRead<HomepageConfig | null>("homepage", null),
     publicRead<Bookmark[]>("bookmarks", []),
     publicRead<Project[]>("projects", []),
     publicRead<Collection[]>("collections", []),
     publicRead<LibraryFile[]>("library", []),
+    publicRead<{ id: string; title: string; url: string; description: string }[]>("reading", []),
   ]);
   const writing = (config?.sections ?? DEFAULT_SECTIONS).filter((s) => !s.hidden);
   const own = config?.links ?? [];
@@ -27,6 +28,7 @@ export default async function Shared() {
     ["writing", "Writing and notes", writing.map((s) => link(s.id, s.heading, `/writing#${s.id}`, splitBody(s.body).text.slice(0, 160)))],
     ["projects", "Projects", projects.map((p) => link(p.id, p.title, p.url || undefined, p.description))],
     ["links", "Links", [...links.map((l) => link(l.id, l.title, l.url, l.description)), ...own.map((l) => link(l.id, l.title, l.url, l.note))]],
+    ["reading", "Reading", reading.map((r) => link(r.id, r.title, r.url, r.description))],
     ["collections", "Collections", collections.map((c) => link(c.id, c.title, undefined, c.description))],
     ["pictures", "Pictures", photos.length ? [<Photos key="p" files={photos} />] : []],
     ["files", "Sound, video and files", rest.length ? [<Files key="f" files={rest} />] : []],
