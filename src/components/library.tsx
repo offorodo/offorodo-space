@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { getApi, type HomepageConfig } from "@/lib/api";
 import { Shot } from "./Shot";
 import { IconButton, type IconName } from "./icons";
@@ -35,12 +36,13 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
-  return <div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+  // Rendered at the top of the shell, so an animated or hidden parent cannot move or hide it.
+  return createPortal(<div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="dialog">
       <div className="dialog-head"><h2>{title}</h2><button type="button" className="btn" onClick={onClose} aria-label="Close">×</button></div>
       {children}
     </section>
-  </div>;
+  </div>, document.querySelector(".shell") ?? document.body);
 }
 
 export function Row({ title, sub, onOpen, children }: { title: string; sub: string; onOpen: () => void; children: ReactNode }) {

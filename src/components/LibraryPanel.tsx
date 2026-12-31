@@ -145,12 +145,14 @@ export function LibraryPanel() {
   };
 
   // Some browsers only open the file picker right after a key press, so leave the Add button focused too.
-  useCreate("library", () => { document.querySelector<HTMLButtonElement>(".head .add")?.focus(); picker.current?.click(); }, !loading);
-  if (loading) return <><h1>Library</h1><Skeleton lines={5} /></>;
+  useCreate("library", () => { document.querySelector<HTMLButtonElement>(".head .add")?.focus(); picker.current?.click(); });
+  const input = <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />;
+  // The picker is there while loading too, so the shortcut does not wait for the file list.
+  if (loading) return <><h1>Library</h1>{input}<Skeleton lines={5} /></>;
 
   return <section onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(e.dataTransfer.files); }}>
     <Head title="Library" onAdd={() => picker.current?.click()} />
-    <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />
+    {input}
     {error && <ErrorNote text={error} />}
     <div className="segments tabs" role="group" aria-label="File type">{TABS.map((t) => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
     <p className="muted lib-status" role="status">{status}</p>

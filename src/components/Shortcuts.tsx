@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DIRECT, SEQUENCES, SEQUENCE_MS, CREATE_HOME, press, timeout, type Action, type CreateId, type Prefix } from "@/lib/shortcuts";
+import { DIRECT, SEQUENCES, SEQUENCE_MS, SPACE_MS, CREATE_HOME, press, timeout, type Action, type CreateId, type Prefix } from "@/lib/shortcuts";
 import { Modal } from "./library";
 import "./shortcuts.css";
 
@@ -63,6 +63,11 @@ export function Shortcuts({ path }: { path: string }) {
     }
     if (action.create === "capture") return void window.dispatchEvent(new Event("quick-capture"));
     const home = CREATE_HOME[action.create]!;
+    // Open the form right here instead of loading that page first. On its own page, the full form is used.
+    // Library is a file picker, which the Library page owns. Reading always uses the dialog, not a browser prompt.
+    if (action.create !== "library" && (path !== home || action.create === "reading")) {
+      return void window.dispatchEvent(new CustomEvent("quick-capture", { detail: action.create }));
+    }
     waiting = { id: action.create, until: Date.now() + 10_000 };
     if (path !== home || window.location.search) router.push(home);
     window.dispatchEvent(new Event(CREATE));
@@ -104,7 +109,7 @@ export function Shortcuts({ path }: { path: string }) {
         timer.current = window.setTimeout(() => {
           hold(null);
           if (!document.querySelector("[role=dialog]") && !document.activeElement?.closest(TYPING)) run(timeout(held, path));
-        }, SEQUENCE_MS);
+        }, held === "space" ? SPACE_MS : SEQUENCE_MS);
       }
       run(step.action);
     };

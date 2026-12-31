@@ -1,15 +1,21 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { saveToReading } from "@/lib/saveToReading";
 import { getApi } from "@/lib/api";
 import { LinkPreview } from "./LinkPreview";
+import { Modal } from "./library";
 import type { BookmarkInput, ProjectInput } from "@/lib/api/types";
 
-type Kind = "note" | "bookmark" | "project";
+type Kind = "note" | "bookmark" | "project" | "collection" | "reading";
 type Vault = { id: string; name: string };
 
 export function QuickCapture() {
+  const router=useRouter();
   const [open,setOpen]=useState(false);
+  // A shortcut that names a type gets just that form, without the type switcher.
+  const [fixed,setFixed]=useState(false);
   const [kind,setKind]=useState<Kind>("note");
   const [title,setTitle]=useState("");
   const [url,setUrl]=useState("");
@@ -20,7 +26,7 @@ export function QuickCapture() {
   const [message,setMessage]=useState("");
 
   useEffect(()=>{
-    const show=()=>setOpen(true);
+    const show=(e:Event)=>{const wanted=(e as CustomEvent<Kind|null>).detail;if(wanted)setKind(wanted);setFixed(!!wanted);setMessage("");setOpen(true);};
     window.addEventListener("quick-capture",show);
     return ()=>{window.removeEventListener("quick-capture",show);};
   },[]);
@@ -45,6 +51,11 @@ export function QuickCapture() {
       }else if(kind==="bookmark"){
         const input:BookmarkInput={title:title.trim(),url:url.trim(),description:content,visibility:"private"};
         await getApi().createBookmark(input);
+      }else if(kind==="collection"){
+        await getApi().createCollection({title:title.trim(),description:content.trim()});
+      }else if(kind==="reading"){
+        const id=await saveToReading(url.trim());
+        reset();router.push(`/read/${id}`);return;
       }else{
         const input:ProjectInput={title:title.trim(),url:url.trim(),description:content,visibility:"private"};
         await getApi().createProject(input);
@@ -58,23 +69,20 @@ export function QuickCapture() {
   }
 
   return <>
-    <button type="button" className="button" onClick={()=>{setOpen(true);setMessage("");}} aria-haspopup="dialog">＋ Quick capture</button>
-    {open && <div onMouseDown={e=>{if(e.target===e.currentTarget) reset();}} className="scrim">
-      <section role="dialog" aria-modal="true" aria-labelledby="quick-capture-title" className="dialog">
-        <div className="dialog-head"><div><span className="project-kicker">Offorodo vault</span><h2 id="quick-capture-title">Capture something</h2></div><button type="button" className="button" onClick={reset} aria-label="Close">×</button></div>
-        <div role="group" aria-label="Item type" className="inline-actions">
-          {(["note","bookmark","project"] as Kind[]).map(value=><button type="button" key={value} onClick={()=>{setKind(value);setMessage("");}} className="button" aria-pressed={kind===value}>{value[0].toUpperCase()+value.slice(1)}</button>)}
-        </div>
+    <button type="button" className="button" onClick={()=>{setFixed(false);setOpen(true);setMessage("");}} aria-haspopup="dialog">＋ Quick capture</button>
+    {open && <Modal title={`New ${kind}`} onClose={reset}>
+        {!fixed && <div role="group" aria-label="Item type" className="inline-actions">
+          {(["note","bookmark","project","collection","reading"] as Kind[]).map(value=><button type="button" key={value} onClick={()=>{setKind(value);setMessage("");}} className="button" aria-pressed={kind===value}>{value[0].toUpperCase()+value.slice(1)}</button>)}
+        </div>}
         <form onSubmit={save}>
-          {kind!=="note" && <label className="field"><span>{kind==="project"?"Project URL":"Website URL"}</span><input className="input" type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://" required autoFocus/></label>}
-          {kind!=="note" && <LinkPreview url={url} onMeta={(m,old)=>{setTitle(t=>!t||t===old?.title?m.title:t);setContent(c=>!c||c===old?.description?m.description:c);}}/>}
-          <label className="field"><span>{kind==="project"?"Project name":"Title"}</span><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200} autoFocus/></label>
-          {kind==="note" && <label className="field"><span>Save in</span><select className="input" value={vaultId} onChange={e=>setVaultId(e.target.value)}><option value="">Choose a vault</option>{vaults.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>}
-          <label className="field"><span>{kind==="note"?"Content":"Description (optional)"}</span><textarea className="input" rows={4} value={content} onChange={e=>setContent(e.target.value)} maxLength={kind==="note"?524288:2000}/></label>
+          {(kind==="bookmark"||kind==="project"||kind==="reading") && <label className="field"><span>{kind==="project"?"Project URL":kind==="reading"?"Article link":"Website URL"}</span><input className="input" type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://" required autoFocus/></label>}
+          {(kind==="bookmark"||kind==="project") && <LinkPreview url={url} onMeta={(m,old)=>{setTitle(t=>!t||t===old?.title?m.title:t);setContent(c=>!c||c===old?.description?m.description:c);}}/>}
+          {kind!=="reading" && <label className="field"><span>{kind==="project"?"Project name":"Title"}</span><input className="input" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={200} autoFocus={kind==="note"||kind==="collection"}/></label>}
+          {kind==="note" && vaults.length!==1 && <label className="field"><span>Save in</span><select className="input" value={vaultId} onChange={e=>setVaultId(e.target.value)}><option value="">Choose a vault</option>{vaults.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select></label>}
+          {kind!=="reading" && <label className="field"><span>{kind==="note"?"Content":"Description (optional)"}</span><textarea className="input" rows={4} value={content} onChange={e=>setContent(e.target.value)} maxLength={kind==="note"?524288:2000}/></label>}
           {message && <p role="status" className="muted">{message}</p>}
-          <div className="dialog-actions"><button type="button" className="button" onClick={reset}>Cancel</button><button type="submit" className="button primary" disabled={busy||!title.trim()||(kind==="note"&&!vaultId)||(kind!=="note"&&!url.trim())}>{busy?"Saving…":"Save privately"}</button></div>
+          <div className="dialog-actions"><button type="button" className="button" onClick={reset}>Cancel</button><button type="submit" className="button primary" disabled={busy||(kind!=="reading"&&!title.trim())||(kind==="note"&&!vaultId)||((kind==="bookmark"||kind==="project"||kind==="reading")&&!url.trim())}>{busy?"Saving…":kind==="reading"?"Save and read":"Save privately"}</button></div>
         </form>
-      </section>
-    </div>}
+    </Modal>}
   </>;
 }

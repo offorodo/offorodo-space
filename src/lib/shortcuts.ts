@@ -1,6 +1,8 @@
 /** Every keyboard shortcut in the dashboard is defined here. */
 
-export const SEQUENCE_MS = 1000;
+/** How long a prefix waits for its second key. Space waits a little longer, so Space then a letter is easy to hit. */
+export const SEQUENCE_MS = 350;
+export const SPACE_MS = 450;
 
 export type CreateId = "note" | "bookmark" | "project" | "collection" | "reading" | "library" | "capture";
 export type Action = { go: string } | { create: CreateId } | { help: true };
