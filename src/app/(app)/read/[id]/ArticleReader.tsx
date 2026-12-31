@@ -47,6 +47,7 @@ export function ArticleReader({ id }: { id: string }) {
   const [percent, setPercent] = useState(0);
   const [look, setLook] = useState<Look>({ size: 21, width: 34, theme: "auto" });
   const body = useRef<HTMLDivElement>(null);
+  const textMenu = useRef<HTMLDetailsElement>(null);
   const [slot, setSlot] = useState<HTMLSpanElement | null>(null); // where the highlights button goes
   const router = useRouter();
   const base = `bookmarks/${encodeURIComponent(id)}`;
@@ -55,6 +56,16 @@ export function ArticleReader({ id }: { id: string }) {
   useEffect(() => {
     try { const saved = localStorage.getItem("reader-look"); if (saved) setLook((l) => ({ ...l, ...JSON.parse(saved) })); } catch { /* private mode */ }
   }, []);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !textMenu.current?.contains(event.target)) textMenu.current?.removeAttribute("open");
+    };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") textMenu.current?.removeAttribute("open"); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+  }, []);
+
   const change = (next: Partial<Look>) => setLook((l) => {
     const value = { ...l, ...next };
     try { localStorage.setItem("reader-look", JSON.stringify(value)); } catch { /* private mode */ }
@@ -159,15 +170,15 @@ export function ArticleReader({ id }: { id: string }) {
         <IconButton icon="heart" label={mark?.liked_at ? "Unlike" : "Like"} aria-pressed={!!mark?.liked_at} onClick={() => void act(base, { liked: !mark?.liked_at })} />
         <IconButton icon="archive" label={mark?.archived_at ? "Unarchive" : "Archive"} aria-pressed={!!mark?.archived_at} onClick={() => void act(base, { archived: !mark?.archived_at })} />
       </>}
-      <span ref={setSlot} />
-      <details>
-        <summary aria-label="Text settings">Aa</summary>
+      <details ref={textMenu} className="reader-text-menu">
+        <summary aria-label="Text settings" title="Text settings">A<span>a</span></summary>
         <div>
           <label>Text size<input type="range" min={17} max={28} value={look.size} onChange={(e) => change({ size: +e.target.value })} /></label>
           <label>Width<input type="range" min={26} max={44} value={look.width} onChange={(e) => change({ width: +e.target.value })} /></label>
           <p>{(["auto", "light", "sepia", "dark"] as const).map((t) => <button key={t} aria-pressed={look.theme === t} onClick={() => change({ theme: t })}>{t}</button>)}</p>
         </div>
       </details>
+      <span ref={setSlot} />
       </span>
     </header>
     <main>
