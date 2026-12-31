@@ -3,7 +3,7 @@
   "appName": "Offorodo Space",
   "webDir": "capacitor-web",
   "server": {
-    "url": "https://offorodo-space.vercel.app",
+    "url": "https://offorodo-space.vercel.app/dashboard",
     "cleartext": false,
     "allowNavigation": ["offorodo-space.vercel.app"]
   },
