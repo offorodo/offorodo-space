@@ -26,6 +26,8 @@ export function NotesPanel() {
   const [content, setContent] = useState("");
   const [vaultName, setVaultName] = useState("Personal");
   const [loading, setLoading] = useState(true);
+  const [online, setOnline] = useState(true);
+  const [pendingCount, setPendingCount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -100,6 +102,11 @@ export function NotesPanel() {
   }
 
   const asNote = (row: OfflineNote): Note => ({ id: row.id, name: row.name, content: row.content, updated_at: row.updated_at });
+  const syncNow = useCallback(async () => {
+    const result = await syncOfflineNotes();
+    setPendingCount(result.pending);
+    return result;
+  }, []);
   const refreshVaults = useCallback(async () => {
     const cached = await offlineStore.getVaults().catch(() => []);
     if (cached.length) { setVaults(cached); setVaultId(current => current || cached[0]!.id); }
@@ -110,7 +117,7 @@ export function NotesPanel() {
     } catch {
       if (!cached.length) setError("Connect to the internet once to load your vaults.");
     } finally { setLoading(false); }
-  }, []);
+  }, [syncNow]);
   useEffect(() => { void refreshVaults(); }, [refreshVaults]);
   const refreshNotes = useCallback(async (id: string, signal?: AbortSignal) => {
     const cached = await offlineStore.getNotes(id).catch(() => []);
@@ -125,7 +132,7 @@ export function NotesPanel() {
       local.filter(note => pendingIds.has(note.id) || note.deleted).forEach(note => merged.set(note.id,note));
       for (const note of fresh) await offlineStore.putNote({ ...note, vault_id:id, server_id:note.id, sync_state:"synced" });
       setNotes(Array.from(merged.values()).filter(note => !note.deleted).map(asNote));
-      void syncOfflineNotes();
+      void syncNow();
     } catch {
       if (!signal?.aborted && !cached.length) setError("Notes are not cached yet. Connect once to sync them.");
     }
@@ -137,16 +144,21 @@ export function NotesPanel() {
     void refreshNotes(vaultId, controller.signal);
     return () => controller.abort();
   }, [vaultId, refreshNotes]);
-  useEffect(() => watchConnectivity(online => {
-    if (online && vaultId) { void syncOfflineNotes().then(() => refreshNotes(vaultId)); }
-  }), [vaultId, refreshNotes]);
+  useEffect(() => {
+    setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
+    void offlineStore.getOutbox().then(items => setPendingCount(items.length)).catch(() => {});
+    return watchConnectivity(isOnline => {
+      setOnline(isOnline);
+      if (isOnline && vaultId) { void syncNow().then(() => refreshNotes(vaultId)); }
+    });
+  }, [vaultId, refreshNotes, syncNow]);
 
   const open = notes.find((n) => n.id === openId);
   async function remove(note: Note) {
     setError("");
     try {
       const cached = await offlineStore.getNote(note.id);
-      if (cached) { await deleteOfflineNote(cached); void syncOfflineNotes(); }
+      if (cached) { await deleteOfflineNote(cached); void syncNow(); }
       else await getApi().deleteNote(note.id);
       // Close the dialog first, so the card can be seen leaving.
       const open = openId === note.id || createdId === note.id;
@@ -198,6 +210,7 @@ export function NotesPanel() {
   if (loading) return <><h1>Notes</h1><Skeleton lines={5} /></>;
   return <div>
     <Head title="Notes" onAdd={startNote} />
+    {(!online || pendingCount > 0) && <p className="muted" role="status" style={{ marginTop: 8 }}>{!online ? "Offline — changes are saved on this device and will sync when connected." : `${pendingCount} note change${pendingCount === 1 ? "" : "s"} waiting to sync.`}</p>}
     {error && <ErrorNote text={error} />}
     {notes.length > 5 && <Search value={query} onChange={setQuery} />}
     {!vaults.length ? <section className="card" style={{ maxWidth: 520, marginTop: 20 }}>
@@ -245,13 +258,13 @@ export function NotesPanel() {
           if (!cached) throw new Error("Note is not available in offline storage");
           await saveOfflineNote({ ...cached, name: nextTitle ? `${nextTitle}.md` : cached.name, content, updated_at:new Date().toISOString() });
           setNotes(old => old.map(item => item.id === id ? { ...item, name: nextTitle ? `${nextTitle}.md` : item.name, content, updated_at:new Date().toISOString() } : item));
-          void syncOfflineNotes();
+          void syncNow();
         }}
         create={async (name, text) => {
           const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `local-${Date.now()}`;
           const local = { id, vault_id:vaultId, name:`${name}.md`, content:text, updated_at:new Date().toISOString() };
           await saveOfflineNote(local);
-          void syncOfflineNotes();
+          void syncNow();
           return id;
         }}
         onDraft={(name, text) => { setTitle(name); setContent(text); }}
