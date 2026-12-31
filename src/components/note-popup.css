@@ -25,3 +25,10 @@
 .npop-swatches{display:flex;flex-wrap:wrap}
 .npop-dot{width:20px;height:20px;border:1px solid color-mix(in srgb,var(--fg) 30%,transparent);border-radius:50%;background:var(--tint)}
 .npop-swatches{order:-1;width:100%}
+/* one centred reading column for title, toolbar and text */
+.npop-head,.npop-format,.npop-scroll{padding-inline:max(24px,calc((100% - 68ch)/2))}
+.npop-head,.npop-format{margin-inline:0}
+.npop-body{font-size:17px}
+.npop-body:empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
+.npop-scroll{overscroll-behavior:contain}
+.npop-import{display:inline-flex;align-items:center;min-height:36px;padding:0 8px;cursor:pointer}

@@ -597,3 +597,11 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
   .shell .tiles.rows .tile-main>strong,.shell .tiles.rows .tile-main>.muted{margin:0;padding:0}
   .shell .tiles.rows .tile .item-actions{display:grid;grid-template-columns:repeat(2,30px);flex:none;margin:0 4px 0 0;padding:0;border:0}
 }
+
+/* Notes masonry */
+.shell .notes{grid-auto-rows:2px;row-gap:0;column-gap:16px}
+.shell .notes>.note-card{align-self:start;margin-bottom:16px}
+.shell .note-card .note-main{min-height:0}
+.shell .note-card .note-text{white-space:pre-line;-webkit-line-clamp:3}
+.shell .note-card[data-size=m] .note-text{-webkit-line-clamp:7}
+.shell .note-card[data-size=l] .note-text{-webkit-line-clamp:14;line-height:1.65}

@@ -14,6 +14,9 @@ type Props = {
   tint: string; onTint: (tint: string) => void;
   onPin: () => void; onPublish: (note: Note) => void; onDownload: (note: Note) => void; onDelete: (note: Note) => void;
   save: (id: string, content: string, title?: string) => Promise<void>;
+  create: (title: string, content: string) => Promise<string>;
+  onDraft: (title: string, content: string) => void; onDiscard: () => void;
+  onImport: (input: HTMLInputElement) => Promise<{ title: string; text: string } | undefined>;
   onSaved: (note: Note, oldName: string) => void; onClose: (note: Note, oldName: string | null) => void;
 };
 const base = (name: string) => name.replace(/\.md$/i, "");
@@ -27,6 +30,7 @@ export function NotePopup(props: Props) {
   const [marking, setMarking] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const stored = useRef(props.note);
+  const first = useRef(props.note.id ? props.note.name : "");
   const draft = useRef(props.note.content);
   const name = useRef(title);
   name.current = title;
@@ -40,6 +44,20 @@ export function NotePopup(props: Props) {
     return queue.current = queue.current.then(async () => {
       const content = draft.current, old = stored.current;
       const next = base(name.current.trim());
+      if (!old.id) {
+        // A new note is created once it has a title; until then it stays a draft in this browser.
+        props.onDraft(name.current, content);
+        if (!next || !(rename || document.activeElement === body.current)) return true;
+        if (/[/\\]/.test(next)) { setStatus("Titles cannot contain slashes"); return false; }
+        setStatus("Saving…");
+        try {
+          const id = await props.create(next, content);
+          const made = { id, name: `${next}.md`, content, updated_at: new Date().toISOString() };
+          stored.current = made; first.current = made.name; setNote(made); setStatus("Saved");
+          props.onSaved(made, made.name);
+          return true;
+        } catch { setStatus("Not saved. Is the title already used?"); return false; }
+      }
       const retitle = rename && !!next && next !== base(old.name);
       if (content === old.content && !retitle) return true;
       if (retitle && /[/\\]/.test(next)) { setStatus("Titles cannot contain slashes"); return false; }
@@ -61,7 +79,7 @@ export function NotePopup(props: Props) {
   }
   async function close() {
     if (!(await save(true)) && !window.confirm("Your latest changes are not saved. Close anyway?")) return;
-    props.onClose(stored.current, changed.current ? props.note.name : null);
+    props.onClose(stored.current, changed.current ? first.current : null);
   }
 
   useEffect(() => {
@@ -90,8 +108,8 @@ export function NotePopup(props: Props) {
   return createPortal(<div className="scrim npop-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) void close(); }}>
     <section className={full ? "npop full" : "npop"} data-tint={props.tint} role="dialog" aria-modal="true" aria-label={title || "Note"}>
       <header className="npop-head">
-        <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => void save(true)} />
-        <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />
+        <input aria-label="Title" value={title} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => void save(true)} />
+        {note.id && <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />}
         <button type="button" title={full ? "Smaller" : "Full screen"} aria-label={full ? "Smaller" : "Full screen"} onClick={() => setFull(!full)}>⤢</button>
       </header>
       {!marking && <div className="npop-format" role="toolbar" aria-label="Formatting">
@@ -99,12 +117,13 @@ export function NotePopup(props: Props) {
       </div>}
       <div className="npop-scroll">
         {marking ? <Reader noteId={note.id} source={note.content} />
-          : <div ref={body} className="npop-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Note text"
+          : <div ref={body} className="npop-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Note text" data-placeholder="Write something…"
             onInput={edited}
             onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }}
             onDrop={(e) => e.preventDefault()} />}
       </div>
       <footer className="npop-foot">
+        {note.id ? <>
         <button type="button" title="Colour" aria-label="Colour" aria-expanded={palette} onClick={() => setPalette(!palette)}><i className="npop-dot" data-tint={props.tint} /></button>
         {palette && <span className="npop-swatches" role="group" aria-label="Note colour">
           {TINTS.map((t) => <button type="button" key={t} title={t || "Default"} aria-label={t || "Default"} aria-pressed={props.tint === t} onClick={() => { props.onTint(t); setPalette(false); }}><i className="npop-dot" data-tint={t} /></button>)}
@@ -114,7 +133,15 @@ export function NotePopup(props: Props) {
         <CopyButton text={note.content} label="Copy text" icon="copy" />
         <IconButton icon="download" label="Export .md" onClick={() => props.onDownload({ ...stored.current, content: draft.current })} />
         <IconButton icon="trash" label="Delete" onClick={async () => { clearTimeout(timer.current); await queue.current; props.onDelete(stored.current); }} />
-        <small role="status">{status || `Edited ${new Date(note.updated_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`}</small>
+        </> : <>
+          <label className="npop-import">Import .md<input type="file" accept=".md,text/markdown" hidden onChange={async (e) => {
+            const file = await props.onImport(e.target);
+            if (!file) return;
+            setTitle(file.title); name.current = file.title; draft.current = file.text; toDom(body.current!, file.text); void save(true);
+          }} /></label>
+          <button type="button" onClick={() => { clearTimeout(timer.current); props.onDiscard(); }}>Discard</button>
+        </>}
+        <small role="status">{status || (!note.id ? "Add a title to save" : `Edited ${new Date(note.updated_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`)}</small>
         <button type="button" className="npop-close" onClick={() => void close()}>Close</button>
       </footer>
     </section>

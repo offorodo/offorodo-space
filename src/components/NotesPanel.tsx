@@ -1,12 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { NotePopup } from "./NotePopup";
 import "./note-tints.css";
 import { IconButton } from "./icons";
-import { excerpt } from "@/lib/format";
 import { getApi } from "@/lib/api";
-import { Button, Field, Notice, Skeleton, Empty } from "./ui";
-import { Head, Modal, Search, matches, ErrorNote, CopyButton, useHomepageNotes } from "./library";
+import { Button, Field, Skeleton, Empty } from "./ui";
+import { Head, Search, matches, ErrorNote, CopyButton, useHomepageNotes } from "./library";
 import { useCreate } from "./Shortcuts";
 import { MAX_BODY, plainText } from "@/lib/homeNotes";
 
@@ -26,7 +25,20 @@ export function NotesPanel() {
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState("");
   const [adding, setAdding] = useState(false);
+  const [createdId, setCreatedId] = useState("");
   const home = useHomepageNotes(setError);
+  // Masonry: each card spans as many 2px rows as it is tall, so order stays left to right.
+  const masonry = useCallback((list: HTMLUListElement | null) => {
+    if (!list) return;
+    const sizes = new ResizeObserver((entries) => entries.forEach(({ target }) => {
+      (target as HTMLElement).style.gridRowEnd = `span ${Math.ceil(((target as HTMLElement).offsetHeight + 16) / 2)}`;
+    }));
+    const watch = () => Array.from(list.children).forEach((card) => sizes.observe(card));
+    const cards = new MutationObserver(watch);
+    cards.observe(list, { childList: true });
+    watch();
+    return () => { sizes.disconnect(); cards.disconnect(); };
+  }, []);
   // Pins and the unsaved new note stay in this browser; the API has no field for them.
   const [pins, setPins] = useState<string[]>([]);
   // Colours stay in this browser, like pins; the API has no field for them.
@@ -85,6 +97,7 @@ export function NotesPanel() {
       await getApi().deleteNote(note.id);
       setNotes((old) => old.filter((n) => n.id !== note.id));
       if (openId === note.id) setOpenId("");
+      if (createdId === note.id) setAdding(false);
       void home.unpublish(note.id);
     } catch { setError("Could not delete this note."); }
   }
@@ -106,7 +119,9 @@ export function NotesPanel() {
     input.value = "";
     if (!file) return;
     if (file.size > 524288) { setError("Notes are limited to 512 KiB."); return; }
-    setTitle(file.name.replace(/\.md$/i, "")); setContent(await file.text());
+    const text = await file.text();
+    setTitle(file.name.replace(/\.md$/i, "")); setContent(text);
+    return { title: file.name.replace(/\.md$/i, ""), text };
   }
   async function createVault() {
     setBusy(true); setError("");
@@ -116,22 +131,15 @@ export function NotesPanel() {
     } catch { setError("Could not create the vault. Check the name and try again."); }
     finally { setBusy(false); }
   }
-  async function saveNote(e: React.FormEvent) {
-    e.preventDefault();
-    if (!vaultId || !title.trim()) return;
-    setBusy(true); setError("");
-    try {
-      await getApi().createNote(vaultId, title.trim(), content);
-      setTitle(""); setContent(""); setAdding(false);
-      setNotes(await getApi().getNotes(vaultId));
-    } catch { setError("Could not save the note. Try a shorter title or check for a duplicate."); }
-    finally { setBusy(false); }
-  }
+  const startNote = () => { setOpenId(""); setCreatedId(""); setError(""); setAdding(true); };
+  const current = adding
+    ? notes.find((n) => n.id === createdId) ?? { id: "", name: title, content, updated_at: new Date().toISOString() }
+    : open;
 
-  useCreate("note", () => setAdding(true), !loading && vaults.length > 0);
+  useCreate("note", startNote, !loading && vaults.length > 0);
   if (loading) return <><h1>Notes</h1><Skeleton lines={5} /></>;
   return <div>
-    <Head title="Notes" onAdd={() => setAdding(true)} />
+    <Head title="Notes" onAdd={startNote} />
     {error && <ErrorNote text={error} />}
     {notes.length > 5 && <Search value={query} onChange={setQuery} />}
     {!vaults.length ? <section className="card" style={{ maxWidth: 520, marginTop: 20 }}>
@@ -149,11 +157,11 @@ export function NotesPanel() {
         <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>
-      <ul className="notes">
-        {notes.filter(x => matches(query, x.name, x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li className="note-card" data-tint={tints[note.id] ?? ""} key={note.id}>
+      <ul className="notes" ref={masonry}>
+        {notes.filter(x => matches(query, x.name, x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li className="note-card" data-size={note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
           <button type="button" className="note-main" onClick={() => setOpenId(note.id)}>
             <strong>{note.name.replace(/\.md$/i, "")}</strong>
-            <span className="note-text">{excerpt(note.content) || "Empty note"}</span>
+            <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>
             <small className="note-date">{new Date(note.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}{home.has(note.id) && " · On homepage"}</small>
           </button>
           <div className="note-foot">
@@ -169,21 +177,19 @@ export function NotesPanel() {
         </li>)}
       </ul>
       {notes.length > 0 && !notes.some(x => matches(query, x.name, x.content)) && <p className="muted">Nothing matches your search.</p>}
-      {open && <NotePopup key={open.id} note={open} pinned={pins.includes(open.id)} tint={tints[open.id] ?? ""} onTint={(t) => setTint(open.id, t)} published={home.has(open.id)}
-        onPin={() => togglePin(open.id)} onPublish={(n) => void togglePublish(n)} onDownload={download} onDelete={(n) => void remove(n)}
+      {current && <NotePopup key={adding ? "new" : current.id} note={current} pinned={pins.includes(current.id)} tint={tints[current.id] ?? ""} onTint={(t) => setTint(current.id, t)} published={home.has(current.id)}
+        onPin={() => togglePin(current.id)} onPublish={(n) => void togglePublish(n)} onDownload={download} onDelete={(n) => void remove(n)}
         save={(id, content, title) => getApi().updateNote(id, content, title)}
-        onSaved={(saved) => setNotes((old) => old.map((n) => n.id === saved.id ? saved : n))}
-        onClose={(saved, oldName) => { setOpenId(""); if (oldName) void home.sync(saved, oldName); }} />}
-      {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={() => setAdding(true)} />}
-      {adding && <Modal title="New note" onClose={() => setAdding(false)}>
-            <form onSubmit={saveNote}>{error && <Notice>{error}</Notice>}
-        <label className="field"><span>Import a .md file (optional)</span><input type="file" accept=".md,text/markdown" onChange={(e) => importFile(e.target)} /></label>
-        <Field id="note-title" label="Title" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} required />
-        <label htmlFor="note-content" className="muted" style={{ display: "block", margin: "14px 0 6px" }}>Content</label>
-        <textarea id="note-content" value={content} onChange={(e) => setContent(e.target.value)} rows={7} placeholder="Write something…" className="input" />
-        <div style={{ marginTop: 12 }}><Button primary type="submit" disabled={busy || !title.trim()}>{busy ? "Saving…" : "Save note"}</Button></div>
-      </form>
-      </Modal>}
+        create={async (name, text) => (await getApi().createNote(vaultId, name, text)).id}
+        onDraft={(name, text) => { setTitle(name); setContent(text); }}
+        onImport={importFile}
+        onDiscard={() => { setTitle(""); setContent(""); setAdding(false); }}
+        onSaved={(saved) => {
+          if (adding && !createdId) { setCreatedId(saved.id); setTitle(""); setContent(""); }
+          setNotes((old) => old.some((n) => n.id === saved.id) ? old.map((n) => n.id === saved.id ? saved : n) : [saved, ...old]);
+        }}
+        onClose={(saved, oldName) => { setOpenId(""); setAdding(false); if (oldName) void home.sync(saved, oldName); }} />}
+      {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={startNote} />}
     </>}
   </div>;
 }
