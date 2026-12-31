@@ -8,6 +8,8 @@ import { addLock, matchesPin, readLocks, removeLock, type Locks } from "@/lib/no
 import "./note-tints.css";
 import { IconButton } from "./icons";
 import { getApi } from "@/lib/api";
+import { offlineStore, type OfflineNote } from "@/lib/offline/store";
+import { deleteOfflineNote, saveOfflineNote, syncOfflineNotes, watchConnectivity } from "@/lib/offline/sync";
 import { Button, Field, Skeleton, Empty } from "./ui";
 import { Head, Search, matches, ErrorNote, CopyButton, useHomepageNotes } from "./library";
 import { useCreate } from "./Shortcuts";
@@ -97,27 +99,55 @@ export function NotesPanel() {
     try { localStorage.setItem("notes:pins", JSON.stringify(next)); } catch { /* storage blocked */ }
   }
 
-  useEffect(() => {
-    getApi().getVaults().then((items) => {
-      setVaults(items);
-      if (items.length) setVaultId(items[0].id);
-    }).catch(() => setError("Could not load your vaults. Refresh and try again."))
-      .finally(() => setLoading(false));
+  const asNote = (row: OfflineNote): Note => ({ id: row.id, name: row.name, content: row.content, updated_at: row.updated_at });
+  const refreshVaults = useCallback(async () => {
+    const cached = await offlineStore.getVaults().catch(() => []);
+    if (cached.length) { setVaults(cached); setVaultId(current => current || cached[0]!.id); }
+    try {
+      const fresh = await getApi().getVaults();
+      await offlineStore.putVaults(fresh);
+      setVaults(fresh); setVaultId(current => current || fresh[0]?.id || "");
+    } catch {
+      if (!cached.length) setError("Connect to the internet once to load your vaults.");
+    } finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void refreshVaults(); }, [refreshVaults]);
+  const refreshNotes = useCallback(async (id: string, signal?: AbortSignal) => {
+    const cached = await offlineStore.getNotes(id).catch(() => []);
+    if (cached.length) setNotes(cached.map(asNote));
+    try {
+      const fresh = await getApi().getNotes(id, signal);
+      const queued = await offlineStore.getOutbox();
+      const pendingIds = new Set(queued.map(change => change.note_id));
+      const local = await offlineStore.getNotes(id);
+      const merged = new Map<string, OfflineNote>();
+      fresh.forEach(note => merged.set(note.id, { ...note, vault_id:id, server_id:note.id, sync_state:"synced" }));
+      local.filter(note => pendingIds.has(note.id) || note.deleted).forEach(note => merged.set(note.id,note));
+      for (const note of fresh) await offlineStore.putNote({ ...note, vault_id:id, server_id:note.id, sync_state:"synced" });
+      setNotes(Array.from(merged.values()).filter(note => !note.deleted).map(asNote));
+      void syncOfflineNotes();
+    } catch {
+      if (!signal?.aborted && !cached.length) setError("Notes are not cached yet. Connect once to sync them.");
+    }
   }, []);
   useEffect(() => {
     setOpenId(""); setError("");
     if (!vaultId) { setNotes([]); return; }
     const controller = new AbortController();
-    getApi().getNotes(vaultId, controller.signal).then(setNotes)
-      .catch(() => { if (!controller.signal.aborted) setError("Could not load notes."); });
+    void refreshNotes(vaultId, controller.signal);
     return () => controller.abort();
-  }, [vaultId]);
+  }, [vaultId, refreshNotes]);
+  useEffect(() => watchConnectivity(online => {
+    if (online && vaultId) { void syncOfflineNotes().then(() => refreshNotes(vaultId)); }
+  }), [vaultId, refreshNotes]);
 
   const open = notes.find((n) => n.id === openId);
   async function remove(note: Note) {
     setError("");
     try {
-      await getApi().deleteNote(note.id);
+      const cached = await offlineStore.getNote(note.id);
+      if (cached) await deleteOfflineNote(cached);
+      else await getApi().deleteNote(note.id);
       // Close the dialog first, so the card can be seen leaving.
       const open = openId === note.id || createdId === note.id;
       if (openId === note.id) setOpenId("");
@@ -154,6 +184,7 @@ export function NotesPanel() {
     setBusy(true); setError("");
     try {
       const vault = await getApi().createVault(vaultName.trim());
+      await offlineStore.putVaults([...vaults, vault]);
       setVaults((old) => [...old, vault]); setVaultId(vault.id);
     } catch { setError("Could not create the vault. Check the name and try again."); }
     finally { setBusy(false); }
@@ -209,8 +240,20 @@ export function NotesPanel() {
       {current && <NotePopup key={adding ? "new" : current.id} note={current} pinned={pins.includes(current.id)} tint={tints[current.id] ?? ""} onTint={(t) => setTint(current.id, t)} published={home.has(current.id)}
         locked={!!locks[current.id]} onLock={() => locks[current.id] ? unlockForGood(current.id) : setAsking({ mode: "set", note: current })}
         onPin={() => togglePin(current.id)} onPublish={(n) => void togglePublish(n)} onDownload={download} onDelete={(n) => void remove(n)}
-        save={(id, content, title) => getApi().updateNote(id, content, title)}
-        create={async (name, text) => (await getApi().createNote(vaultId, name, text)).id}
+        save={async (id, content, nextTitle) => {
+          const cached = await offlineStore.getNote(id);
+          if (!cached) throw new Error("Note is not available in offline storage");
+          await saveOfflineNote({ ...cached, name: nextTitle ? `${nextTitle}.md` : cached.name, content, updated_at:new Date().toISOString() });
+          setNotes(old => old.map(item => item.id === id ? { ...item, name: nextTitle ? `${nextTitle}.md` : item.name, content, updated_at:new Date().toISOString() } : item));
+          void syncOfflineNotes();
+        }}
+        create={async (name, text) => {
+          const id = typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `local-${Date.now()}`;
+          const local = { id, vault_id:vaultId, name:`${name}.md`, content:text, updated_at:new Date().toISOString() };
+          await saveOfflineNote(local);
+          void syncOfflineNotes();
+          return id;
+        }}
         onDraft={(name, text) => { setTitle(name); setContent(text); }}
         onImport={importFile}
         onDiscard={() => { setTitle(""); setContent(""); setAdding(false); }}
