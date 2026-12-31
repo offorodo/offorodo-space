@@ -111,7 +111,7 @@ export function Reader({ noteId, source }: { noteId: string; source: string }) {
       </>}
       <span className="muted" role="status">{status}</span>
     </div>
-    <div className="note-body" ref={body}><Markdown source={source} /></div>
+    <div className="note-body" ref={body}><Markdown source={source} rich /></div>
     {!!highlights.length && <details className="reader-marks">
       <summary>Highlights ({highlights.length})</summary>
       <ul>{highlights.map((m) => <li key={m.id}>

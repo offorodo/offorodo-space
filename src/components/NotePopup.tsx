@@ -1,0 +1,117 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Reader } from "./Reader";
+import { CopyButton } from "./library";
+import { IconButton } from "./icons";
+import { toDom, toMarkdown } from "@/lib/noteHtml";
+import "./note-popup.css";
+
+type Note = { id: string; name: string; content: string; updated_at: string };
+type Props = {
+  note: Note; pinned: boolean; published: boolean;
+  onPin: () => void; onPublish: (note: Note) => void; onDownload: (note: Note) => void; onDelete: (note: Note) => void;
+  save: (id: string, content: string, title?: string) => Promise<void>;
+  onSaved: (note: Note, oldName: string) => void; onClose: (note: Note, oldName: string | null) => void;
+};
+const base = (name: string) => name.replace(/\.md$/i, "");
+
+export function NotePopup(props: Props) {
+  const [note, setNote] = useState(props.note);
+  const [title, setTitle] = useState(base(props.note.name));
+  const [status, setStatus] = useState("");
+  const [full, setFull] = useState(false);
+  const [tools, setTools] = useState(false);
+  const [marking, setMarking] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  const stored = useRef(props.note);
+  const draft = useRef(props.note.content);
+  const name = useRef(title);
+  name.current = title;
+  const changed = useRef(false);
+  const timer = useRef(0);
+  const queue = useRef(Promise.resolve(true));
+
+  // Saves run one at a time. The title is renamed on blur and close, not mid-word.
+  function save(rename = false) {
+    clearTimeout(timer.current);
+    return queue.current = queue.current.then(async () => {
+      const content = draft.current, old = stored.current;
+      const next = base(name.current.trim());
+      const retitle = rename && !!next && next !== base(old.name);
+      if (content === old.content && !retitle) return true;
+      if (retitle && /[/\\]/.test(next)) { setStatus("Titles cannot contain slashes"); return false; }
+      setStatus("Saving…");
+      try {
+        await props.save(old.id, content, retitle ? next : undefined);
+        const saved = { ...old, content, name: retitle ? `${next}.md` : old.name, updated_at: new Date().toISOString() };
+        stored.current = saved; changed.current = true; setNote(saved); setStatus("Saved");
+        props.onSaved(saved, old.name);
+        return true;
+      } catch { setStatus(retitle ? "Not saved. Is the title already used?" : "Not saved. Retrying on your next change."); return false; }
+    });
+  }
+  function edited() {
+    draft.current = toMarkdown(body.current!);
+    setStatus("Unsaved");
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void save(), 900);
+  }
+  async function close() {
+    if (!(await save(true)) && !window.confirm("Your latest changes are not saved. Close anyway?")) return;
+    props.onClose(stored.current, changed.current ? props.note.name : null);
+  }
+
+  useEffect(() => {
+    if (!marking && body.current) toDom(body.current, draft.current);
+  }, [marking]);
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (draft.current !== stored.current.content) e.preventDefault(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") void close(); };
+    window.addEventListener("beforeunload", warn);
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("beforeunload", warn); window.removeEventListener("keydown", key); };
+  });
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const run = (command: string, value?: string) => { body.current?.focus(); document.execCommand(command, false, value); edited(); };
+  const link = () => {
+    const url = window.prompt("Link address", "https://");
+    if (url && /^(https?:\/\/|mailto:)\S+$/.test(url)) run("createLink", url);
+  };
+  const format: [string, string, () => void][] = [
+    ["H1", "Heading", () => run("formatBlock", "h1")], ["H2", "Subheading", () => run("formatBlock", "h2")], ["¶", "Normal text", () => run("formatBlock", "p")],
+    ["B", "Bold", () => run("bold")], ["I", "Italic", () => run("italic")], ["Link", "Link", link],
+    ["• List", "Bulleted list", () => run("insertUnorderedList")], ["1. List", "Numbered list", () => run("insertOrderedList")], ["❝", "Quote", () => run("formatBlock", "blockquote")],
+  ];
+
+  return createPortal(<div className="scrim npop-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) void close(); }}>
+    <section className={full ? "npop full" : "npop"} role="dialog" aria-modal="true" aria-label={title || "Note"}>
+      <header className="npop-head">
+        <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => void save(true)} />
+        <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />
+        <button type="button" title={full ? "Smaller" : "Full screen"} aria-label={full ? "Smaller" : "Full screen"} onClick={() => setFull(!full)}>⤢</button>
+      </header>
+      <div className="npop-scroll">
+        {marking ? <Reader noteId={note.id} source={note.content} />
+          : <div ref={body} className="npop-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Note text"
+            onInput={edited}
+            onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }}
+            onDrop={(e) => e.preventDefault()} />}
+      </div>
+      {tools && !marking && <div className="npop-format" role="toolbar" aria-label="Formatting">
+        {format.map(([face, label, act]) => <button type="button" key={label} title={label} aria-label={label} onPointerDown={(e) => e.preventDefault()} onClick={act}>{face}</button>)}
+      </div>}
+      <footer className="npop-foot">
+        <button type="button" title="Formatting" aria-label="Formatting" aria-pressed={tools} onClick={() => setTools(!tools)}>T</button>
+        <button type="button" aria-pressed={marking} onClick={async () => { if (marking || await save()) setMarking(!marking); }}>{marking ? "Write" : "Highlights"}</button>
+        <IconButton icon={props.published ? "homeOff" : "home"} label={props.published ? "Remove from homepage" : "Publish to homepage"} onClick={async () => { if (await save(true)) props.onPublish(stored.current); }} />
+        <CopyButton text={note.content} label="Copy text" icon="copy" />
+        <IconButton icon="download" label="Export .md" onClick={() => props.onDownload({ ...stored.current, content: draft.current })} />
+        <IconButton icon="trash" label="Delete" onClick={async () => { clearTimeout(timer.current); await queue.current; props.onDelete(stored.current); }} />
+        <small role="status">{status || `Edited ${new Date(note.updated_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`}</small>
+        <button type="button" className="npop-close" onClick={() => void close()}>Close</button>
+      </footer>
+    </section>
+  </div>, document.querySelector(".shell") ?? document.body);
+}
