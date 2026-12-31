@@ -80,3 +80,10 @@
 .shell .npop-foot small{animation:npop-soft .2s ease}
 @keyframes npop-soft{from{opacity:0;translate:0 4px}}
 @media(max-width:600px){.shell .npop-scrim{padding:10px}.npop{--gutter:16px;height:100%}.npop-head{padding-top:52px}.shell .npop-head input{padding-right:0;font-size:24px}.npop-sep{margin:0 3px}}
+
+/* Mobile note sheet: a small grabber makes downward dismissal discoverable. */
+.npop-drag-handle{display:none}
+@media(max-width:600px){
+  .shell .npop-drag-handle{display:block;position:absolute;z-index:5;top:14px;left:50%;width:42px;height:5px;transform:translateX(-50%);border-radius:999px;background:color-mix(in srgb,var(--fg) 28%,transparent);touch-action:none;cursor:grab}
+  .shell .npop-drag-handle:active{background:color-mix(in srgb,var(--fg) 48%,transparent)}
+}
