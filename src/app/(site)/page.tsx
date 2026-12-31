@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import HomeClient from "./HomeClient";
 import SpaceHome from "./space/SpaceHome";
+import PersonalHome from "./personal/PersonalHome";
 import PaintedHome from "./painted/PaintedHome";
 import type { Bookmark, Collection, HomepageConfig, Project } from "@/lib/api/types";
 import { DEFAULT_SECTIONS } from "@/lib/sections";
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
-  // ?preview=classic|painted|paper|space shows a layout without changing what visitors see.
+  // ?preview=classic|painted|paper|space|personal shows a layout without changing what visitors see.
   const { preview } = await searchParams;
   const [theme, settings, links, projects, collections, files] = await Promise.all([
     publicRead<{ base: string; css: string } | null>("theme", null),
@@ -44,7 +45,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   const base = preview ?? theme?.base;
     return <>
     {!preview && theme?.css ? <style>{theme.css}</style> : null}
-    {base === "space" ? <SpaceHome config={config} />
+    {base === "personal" ? <PersonalHome config={config} data={{ links, projects, collections, files }} />
+      : base === "space" ? <SpaceHome config={config} />
       : base === "painted" || base === "paper"
       ? <PaintedHome paper={base === "paper"} config={config} data={{ links, projects, collections, files }} />
       : <HomeClient config={config} data={{ links, projects, collections, files }} />}

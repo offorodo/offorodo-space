@@ -5,6 +5,8 @@ import "./journal.css";
 import "./paper/paper.css";
 import "./polish.css";
 import "./motion.css";
+import "./personal/personal.css";
+import { serif } from "./personal/font";
 import { publicRead } from "@/lib/publicRead";
 
 
@@ -19,7 +21,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   // The paper-cut palette follows the live theme onto the other public pages.
   const theme = await publicRead<{ base: string } | null>("theme", null);
   return (
-    <div className={`j ${theme?.base === "paper" ? "paper-site " : ""}`} style={{ "--serif": 'Georgia, "Times New Roman", serif', "--display": 'Georgia, "Times New Roman", serif' } as React.CSSProperties}>
+    <div className={`j ${serif.variable} ${theme?.base === "paper" ? "paper-site " : theme?.base === "personal" ? "ps-site " : ""}`} style={{ "--serif": 'Georgia, "Times New Roman", serif', "--display": 'Georgia, "Times New Roman", serif' } as React.CSSProperties}>
       <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       <a className="skip" href="#main">Skip to content</a>
       <Header />
