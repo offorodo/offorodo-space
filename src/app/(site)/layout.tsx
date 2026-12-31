@@ -4,6 +4,7 @@ import { themeScript } from "@/lib/theme";
 import "./journal.css";
 import "./paper/paper.css";
 import "./polish.css";
+import "./motion.css";
 import { publicRead } from "@/lib/publicRead";
 
 

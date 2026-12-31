@@ -1,0 +1,7 @@
+/* Zero specificity, so each theme's own animations still win. Opacity only on page
+   content: a transform would disturb fixed and sticky scenery. */
+:where(.j main>*){animation:s-fade .6s cubic-bezier(.22,1,.36,1) backwards}
+.j header nav :is(a,button){transition:opacity .25s,scale .25s cubic-bezier(.22,1,.36,1)}
+.j header nav :is(a,button):active,.j main :is(a,button):active{scale:.97}
+@media(hover:hover){.j header nav :is(a,button):hover{opacity:.7}}
+@keyframes s-fade{from{opacity:0}}

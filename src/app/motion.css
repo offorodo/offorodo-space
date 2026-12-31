@@ -55,3 +55,7 @@ body:has(.shell){--bg:#f5f5f7;--surface:#fff;--accent:#0071e3;interpolate-size:a
   .shell [data-ghost] .dialog{animation:m-sheet .24s ease-in reverse forwards}
 }
 @keyframes m-sheet{from{transform:translateY(100%)}}
+
+/* Sign-in page */
+.center .card{animation:m-pop .6s cubic-bezier(.22,1,.36,1) backwards}
+.center [role=alert]{animation:m-in .35s cubic-bezier(.22,1,.36,1)}
