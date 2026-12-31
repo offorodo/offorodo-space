@@ -4,6 +4,7 @@ import "./owner.css";
 import "./dock.css";
 import "./motion.css";
 import { themeScript } from "@/lib/theme";
+import { ServiceWorker } from "@/components/ServiceWorker";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://offorodo-space.vercel.app"),
@@ -42,10 +43,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="theme-color" content="#f7f5f0" />
         <meta name="google-site-verification" content="_4b2h_p1JGIXSxL7zS8aazida6p7b2L14jRpMCNw7n8" />
       </head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <ServiceWorker />
         {children}
       </body>
     </html>
