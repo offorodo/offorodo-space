@@ -59,3 +59,18 @@ body:has(.shell){--bg:#f5f5f7;--surface:#fff;--accent:#0071e3;interpolate-size:a
 /* Sign-in page */
 .center .card{animation:m-pop .6s cubic-bezier(.22,1,.36,1) backwards}
 .center [role=alert]{animation:m-in .35s cubic-bezier(.22,1,.36,1)}
+
+/* Every other dashboard screen: sections, shelves, panels and the reader */
+.shell :is(.sec,.panel-card,.theme-card,.theme-big,.shelf,.cc-section,.cc-block,.vz-panel,.block,.storage,.settings>*){animation:m-in .6s var(--out) backwards}
+.shell :is(.sec,.panel-card,.theme-card,.shelf,.cc-section,.cc-block,.vz-panel,.block):nth-of-type(2){animation-delay:.06s}
+.shell :is(.sec,.panel-card,.theme-card,.shelf,.cc-section,.cc-block,.vz-panel,.block):nth-of-type(n+3){animation-delay:.12s}
+.shell :is(.quotes>*,.cc-table tbody tr,.cc-deploys li,.cc-accounts li){animation:m-fade .45s var(--out) backwards}
+.shell .reading :is(.rule,.prose){animation:m-in .7s var(--out) backwards .08s}
+.shell .vz-track>*,.shell .progress>*{transform-origin:left;animation:m-grow-x .9s var(--out) backwards .15s}
+.shell .heat>*{animation:m-fade .6s ease backwards .2s}
+.shell :is(.note-card,.panel-card,.theme-card){transition:box-shadow .35s var(--out),translate .35s var(--out)}
+@media(hover:hover){
+  .shell :is(.panel-card,.theme-card):hover{translate:0 -3px;box-shadow:0 14px 32px rgba(0,0,0,.1)}
+  .shell .note-card:hover{box-shadow:0 14px 32px rgba(0,0,0,.1)}
+}
+.shell :is(.segments button,.btn,.button):active:not(:disabled){scale:.97}

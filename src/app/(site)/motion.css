@@ -5,3 +5,12 @@
 .j header nav :is(a,button):active,.j main :is(a,button):active{scale:.97}
 @media(hover:hover){.j header nav :is(a,button):hover{opacity:.7}}
 @keyframes s-fade{from{opacity:0}}
+
+/* Content rises in as it scrolls into view. Browsers without scroll timelines show it as is. */
+@supports (animation-timeline:view()){
+  @media(prefers-reduced-motion:no-preference){
+    :where(.j) :where(.leaf>*,.plates>*,.pub-photos>*,.pub-files>li,.b-card,.b-sticky,.x-latest>li,.x-time>li,.x-glance>li,.x-quote,.hm-posts>*,.hm-notes>*,.hm-shelf>li,.hm-index>li){
+      animation:s-rise linear both;animation-timeline:view();animation-range:entry 0% entry 45%}
+  }
+}
+@keyframes s-rise{from{opacity:0;translate:0 24px}}
