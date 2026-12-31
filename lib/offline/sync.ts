@@ -10,6 +10,7 @@ export async function saveOfflineNote(note: Omit<OfflineNote,"sync_state"> & { s
   await offlineStore.putNote(next);
   const pending = await offlineStore.getOutbox();
   if (current?.server_id) {
+    for (const change of pending) if (change.kind === "update" && change.note_id === note.id) await offlineStore.removeChange(change.id);
     await offlineStore.enqueue({ id:id(), kind:"update", note_id:note.id, content:note.content, name:note.name, created_at:Date.now() });
   } else {
     const existingCreate = pending.find(change => change.kind === "create" && change.note_id === note.id);
@@ -41,7 +42,7 @@ export async function syncOfflineNotes(): Promise<{ synced:number; pending:numbe
           await offlineStore.putNote({ ...note, server_id:made.id, sync_state:"synced" });
         }
       } else if (change.kind === "update") {
-        if (note.server_id) await getApi().updateNote(note.server_id, change.content);
+        if (note.server_id) await getApi().updateNote(note.server_id, change.content, change.name?.replace(/\\.md$/i,""));
       } else if (change.kind === "delete" && note.server_id) {
         await getApi().deleteNote(note.server_id);
       }
