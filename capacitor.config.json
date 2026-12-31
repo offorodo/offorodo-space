@@ -1,0 +1,13 @@
+{
+  "appId": "com.offorodo.space",
+  "appName": "Offorodo Space",
+  "webDir": "capacitor-web",
+  "server": {
+    "url": "https://offorodo-space.vercel.app",
+    "cleartext": false,
+    "allowNavigation": ["offorodo-space.vercel.app"]
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

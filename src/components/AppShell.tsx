@@ -15,6 +15,7 @@ import { Motion } from "./Motion";
 import { Shortcuts } from "./Shortcuts";
 import { hintFor } from "@/lib/shortcuts";
 import { toggleTheme } from "@/lib/theme";
+import { offlineStore } from "@/lib/offline/store";
 import { Button, Notice, Skeleton } from "./ui";
 import { Icon as Glyph } from "./icons";
 
@@ -63,12 +64,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const c = new AbortController();
-    getApi().getSession(c.signal).then(setSession).catch((e) => {
+    getApi().getSession(c.signal).then(async value => {
+      await offlineStore.setPreference("offline:trusted-device", true);
+      if (!c.signal.aborted) { setSession(value); setError(null); }
+    }).catch(async (e) => {
       if (c.signal.aborted) return;
-      if (e instanceof ApiError && e.kind === "unauthorized") router.replace("/login");
-      else setError("Could not check your session. Try again in a moment.");
+      if (e instanceof ApiError && e.kind === "unauthorized") {
+        await offlineStore.setPreference("offline:trusted-device", false);
+        router.replace("/login");
+        return;
+      }
+      const trusted = await offlineStore.getPreference<boolean>("offline:trusted-device").catch(() => false);
+      if (trusted) {
+        // Offline-only shell: the marker grants no API access or credentials.
+        setSession({ session:{ id:"offline", expires_at:"", created_at:"" }, user:{ id:"offline", username:"Owner", role:"owner" }, csrf_token:"" });
+      } else setError("Could not check your session. Connect once to sign in on this device.");
     });
-    return () => c.abort();
+    const reconnect = () => {
+      getApi().getSession().then(async value => {
+        await offlineStore.setPreference("offline:trusted-device", true);
+        setSession(value); setError(null);
+      }).catch(async e => {
+        if (e instanceof ApiError && e.kind === "unauthorized") {
+          await offlineStore.setPreference("offline:trusted-device", false);
+          router.replace("/login");
+        }
+      });
+    };
+    window.addEventListener("online", reconnect);
+    return () => { c.abort(); window.removeEventListener("online", reconnect); };
   }, [router]);
 
   // Say so instead of redirecting, so nothing half-typed is thrown away.
@@ -84,6 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   async function signOut() {
     try { localStorage.removeItem("notes:draft"); } catch { /* storage blocked */ }
+    await offlineStore.setPreference("offline:trusted-device", false).catch(() => {});
     await getApi().logout().catch(() => {}); router.replace("/login");
   }
 
