@@ -6,15 +6,57 @@
   width:min(320px,88vw);
   padding:calc(20px + env(safe-area-inset-top)) 16px env(safe-area-inset-bottom);
   color:var(--fg);
-  background:rgba(22,23,27,.66);
+  background:rgba(22,23,27,.62);
   border-left:1px solid rgba(255,255,255,.10);
   box-shadow:-18px 0 48px rgba(0,0,0,.28),inset 1px 0 0 rgba(255,255,255,.06);
   -webkit-backdrop-filter:blur(48px) saturate(180%);
-  backdrop-filter:blur(34px) saturate(155%);
+  backdrop-filter:blur(48px) saturate(180%);
   transform:translateX(100%); visibility:hidden;
   transition:transform .25s ease,visibility 0s .25s; isolation:isolate;
 }
 .shell .drawer[data-open=true] { transform:none; visibility:visible; transition:transform .25s ease; }
+
+/* In light appearance, use the same strong glass treatment with a warm,
+   translucent paper surface and dark readable foreground. */
+:root[data-theme="light"] .shell .drawer,
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .shell .drawer {
+    color:var(--fg);
+    background:rgba(255,254,250,.66);
+    border-left-color:rgba(55,48,38,.12);
+    box-shadow:-18px 0 48px rgba(45,37,27,.14),inset 1px 0 0 rgba(255,255,255,.72);
+  }
+  :root:not([data-theme="dark"]) .shell .drawer-close {
+    border-color:rgba(55,48,38,.12);
+    background:rgba(255,255,255,.34);
+    color:var(--muted);
+  }
+  :root:not([data-theme="dark"]) .shell .drawer article {
+    border-bottom-color:rgba(55,48,38,.12);
+  }
+  :root:not([data-theme="dark"]) .shell .drawer-shade {
+    background:rgba(35,31,25,.12);
+    -webkit-backdrop-filter:blur(16px) saturate(125%);
+    backdrop-filter:blur(16px) saturate(125%);
+  }
+}
+:root[data-theme="light"] .shell .drawer {
+  color:var(--fg);
+  background:rgba(255,254,250,.66);
+  border-left-color:rgba(55,48,38,.12);
+  box-shadow:-18px 0 48px rgba(45,37,27,.14),inset 1px 0 0 rgba(255,255,255,.72);
+}
+:root[data-theme="light"] .shell .drawer-close {
+  border-color:rgba(55,48,38,.12);
+  background:rgba(255,255,255,.34);
+  color:var(--muted);
+}
+:root[data-theme="light"] .shell .drawer article { border-bottom-color:rgba(55,48,38,.12); }
+:root[data-theme="light"] .shell .drawer-shade {
+  background:rgba(35,31,25,.12);
+  -webkit-backdrop-filter:blur(16px) saturate(125%);
+  backdrop-filter:blur(16px) saturate(125%);
+}
 .shell .drawer header { display:flex; justify-content:space-between; align-items:center; }
 .shell .drawer h2 { margin:0; }
 .shell .drawer-close { width:36px; height:36px; border:1px solid rgba(255,255,255,.10); border-radius:50%; background:rgba(255,255,255,.045); color:var(--muted); cursor:pointer; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
