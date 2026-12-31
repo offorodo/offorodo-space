@@ -60,6 +60,9 @@ export interface SpaceApi {
   getSessions(signal?: AbortSignal): Promise<ActiveSession[]>;
   revokeSession(id: string, signal?: AbortSignal): Promise<void>;
   changePassword(current: string, next: string, signal?: AbortSignal): Promise<void>;
+  recoverPassword(username: string, code: string, next: string): Promise<void>;
+  getRecoveryStatus(signal?: AbortSignal): Promise<{ remaining: number }>;
+  createRecoveryCodes(current: string): Promise<string[]>;
   getCollections(signal?: AbortSignal): Promise<Collection[]>;
   getCollection(id:string, signal?:AbortSignal):Promise<CollectionDetail>;
   createCollection(input:{title:string;description?:string},signal?:AbortSignal):Promise<Collection>;

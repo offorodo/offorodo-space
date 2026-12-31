@@ -2,7 +2,7 @@ export const fmtBytes = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` 
 
 export const fmtWhen = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-const SPECIAL: Record<string, string> = {
+const SPECIAL: Record<string, string> = { "password.recovered": "Password reset with a recovery code", "password.recovery_codes_created": "Recovery codes created",
   "infrastructure.account_added": "Provider account connected",
   "infrastructure.account_updated": "Provider account changed",
   "infrastructure.account_removed": "Provider account removed",

@@ -7,6 +7,48 @@ import { toggleTheme } from "@/lib/theme";
 import { Button, Field, Notice, Skeleton } from "./ui";
 import { toast } from "./toast";
 
+function RecoveryCodes({ onChange }: { onChange: () => void }) {
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [password, setPassword] = useState("");
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { getApi().getRecoveryStatus().then((s) => setRemaining(s.remaining)).catch(() => {}); }, []);
+
+  async function create(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError("");
+    if (remaining && !window.confirm("Your old codes will stop working. Make new ones?")) return;
+    setBusy(true);
+    try {
+      const made = await getApi().createRecoveryCodes(password);
+      setCodes(made); setRemaining(made.length); setPassword(""); onChange();
+    } catch (e) { setError(e instanceof ApiError ? e.message : "Could not make recovery codes."); }
+    finally { setBusy(false); }
+  }
+
+  function download() {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([`Offorodo Space recovery codes. Each works once.\n\n${codes!.join("\n")}\n`], { type: "text/plain" }));
+    link.download = "offorodo-recovery-codes.txt";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  return <section className="sec">
+    <h2>Recovery codes</h2>
+    <p className="muted">These reset your password if you forget it. {remaining === null ? "" : remaining ? `${remaining} unused.` : "You have none yet."}</p>
+    {codes ? <>
+      <p><strong>Save these now. They are not shown again.</strong></p>
+      <pre>{codes.join("\n")}</pre>
+      <div className="quick"><Button primary onClick={download}>Download</Button><Button onClick={() => void navigator.clipboard.writeText(codes.join("\n")).then(() => toast("Codes copied"))}>Copy</Button><Button onClick={() => setCodes(null)}>I have saved them</Button></div>
+    </> : <form onSubmit={create} className="narrow">
+      <Field id="recovery-password" label="Current password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+      {error && <Notice>{error}</Notice>}
+      <Button primary type="submit" disabled={busy}>{busy ? "Making…" : "Make new codes"}</Button>
+    </form>}
+  </section>;
+}
+
 export function SettingsPanel() {
   const [data, setData] = useState<[Session, ApiStatus] | null>(null);
   const [sessions, setSessions] = useState<ActiveSession[] | null>(null);
@@ -94,6 +136,7 @@ export function SettingsPanel() {
         <Button primary type="submit" disabled={busy}>{busy ? "Saving…" : "Change password"}</Button>
       </form>
     </section>
+    <RecoveryCodes onChange={() => void loadActivity()} />
     </div><div className="set-col">
     <section className="sec">
       <div className="bar"><h2>Active sessions</h2>
