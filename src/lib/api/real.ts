@@ -73,6 +73,12 @@ export const realApi: SpaceApi = {
   async changePassword(current, next, signal) {
     await apiFetch<void>("/api/v1/auth/password", { method: "POST", headers: await csrf(signal), body: { current_password: current, new_password: next }, signal });
   },
+  async emailResetLink(username) {
+    await apiFetch<void>("/api/v1/auth/forgot", { method: "POST", body: { username } });
+  },
+  async resetPassword(token, next) {
+    await apiFetch<void>("/api/v1/auth/reset", { method: "POST", body: { token, new_password: next } });
+  },
   async recoverPassword(username, code, next) {
     await apiFetch<void>("/api/v1/auth/recover", { method: "POST", body: { username, code, new_password: next } });
   },

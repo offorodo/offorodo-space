@@ -60,6 +60,8 @@ export interface SpaceApi {
   getSessions(signal?: AbortSignal): Promise<ActiveSession[]>;
   revokeSession(id: string, signal?: AbortSignal): Promise<void>;
   changePassword(current: string, next: string, signal?: AbortSignal): Promise<void>;
+  emailResetLink(username: string): Promise<void>;
+  resetPassword(token: string, next: string): Promise<void>;
   recoverPassword(username: string, code: string, next: string): Promise<void>;
   getRecoveryStatus(signal?: AbortSignal): Promise<{ remaining: number }>;
   createRecoveryCodes(current: string): Promise<string[]>;
