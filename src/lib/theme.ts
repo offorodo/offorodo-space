@@ -4,6 +4,8 @@ export const themeScript = `try{var t=localStorage.getItem("theme");if(t)documen
 export function toggleTheme() {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  root.dataset.theme = dark ? "light" : "dark";
-  try { localStorage.setItem("theme", root.dataset.theme); } catch { /* storage blocked */ }
+  const apply = () => { root.dataset.theme = dark ? "light" : "dark"; };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply);
+  else apply();
+  try { localStorage.setItem("theme", dark ? "light" : "dark"); } catch { /* storage blocked */ }
 }

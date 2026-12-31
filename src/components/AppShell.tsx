@@ -11,6 +11,7 @@ import { Modal } from "./library";
 import { QuickCapture } from "./QuickCapture";
 import { CommandPalette } from "./CommandPalette";
 import { Toaster } from "./toast";
+import { Motion } from "./Motion";
 import { Shortcuts } from "./Shortcuts";
 import { hintFor } from "@/lib/shortcuts";
 import { toggleTheme } from "@/lib/theme";
@@ -127,6 +128,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <CommandPalette />
       <Shortcuts path={path} />
       <Toaster />
+      <Motion />
     </div>
   );
 }
