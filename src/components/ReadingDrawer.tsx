@@ -1,50 +1,48 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "./icons";
 import "./reading-drawer.css";
 
-type Content = (dismiss: () => void) => ReactNode;
+const KEY = "reading:highlights-open";
+// Below this width the panel covers the page instead of sitting beside it.
+const OVERLAY = "(max-width:999px)";
 
-/** A compact, floating frosted-glass highlights menu. It never changes article layout. */
-export function ReadingDrawer({ children, slot }: { children: Content; slot: Element | null }) {
+/** One article's highlights, beside the page. Its button is placed into `slot`, in the reader's top bar. */
+export function ReadingDrawer({ children, slot }: { children: (dismiss: () => void) => ReactNode; slot: Element | null }) {
+  const [host, setHost] = useState<Element | null>(null);
   const [open, setOpen] = useState(false);
-  const panel = useRef<HTMLElement>(null);
-  const dismiss = () => setOpen(false);
+
+  // It must be a direct child of the shell, so the page can make room for it.
+  useEffect(() => { setHost(document.querySelector(".shell")); }, []);
+  // Closed until asked for; a wide screen remembers that it was left open.
+  useEffect(() => {
+    try { setOpen(localStorage.getItem(KEY) === "1" && !matchMedia(OVERLAY).matches); } catch { /* storage blocked */ }
+  }, []);
+  const toggle = (next: boolean) => {
+    setOpen(next);
+    try { if (!matchMedia(OVERLAY).matches) localStorage.setItem(KEY, next ? "1" : "0"); } catch { /* storage blocked */ }
+  };
+  // After picking a highlight on a phone, get the panel out of the way.
+  const dismiss = () => { if (matchMedia(OVERLAY).matches) setOpen(false); };
 
   useEffect(() => {
     if (!open) return;
-    const outside = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node) || panel.current?.contains(target) || slot?.contains(target)) return;
-      dismiss();
-    };
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") dismiss(); };
-    document.addEventListener("pointerdown", outside, true);
-    document.addEventListener("keydown", escape);
-    return () => {
-      document.removeEventListener("pointerdown", outside, true);
-      document.removeEventListener("keydown", escape);
-    };
-  }, [open, slot]);
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && matchMedia(OVERLAY).matches) setOpen(false); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
 
+  if (!host) return null;
   return <>
-    {slot && createPortal(
-      <IconButton icon="highlight" label="Highlights" aria-pressed={open} aria-expanded={open}
-        aria-controls="reader-highlights-popover" onClick={() => setOpen((value) => !value)} />,
-      slot
-    )}
-    {open && createPortal(
-      <aside ref={panel} id="reader-highlights-popover" className="reader-highlights-popover"
-        role="dialog" aria-label="Highlights">
-        <header>
-          <h2>Highlights</h2>
-          <button type="button" className="reader-popover-close" aria-label="Close highlights" onClick={dismiss}>×</button>
-        </header>
-        <div className="reader-highlights-body">{children(dismiss)}</div>
-      </aside>,
-      document.body
-    )}
+    {slot && createPortal(<IconButton className="reading-highlights-trigger" icon="highlight" label="Highlights" aria-pressed={open} aria-expanded={open} aria-controls="highlights-drawer" onClick={() => toggle(!open)} />, slot)}
+    {createPortal(<>
+      {open && <div className="drawer-shade" onClick={() => toggle(false)} />}
+      <aside id="highlights-drawer" className="drawer" data-open={open} inert={!open} aria-label="Highlights">
+        <header><h2>Highlights</h2><button type="button" className="drawer-close" aria-label="Close highlights" onClick={() => toggle(false)}>✕</button></header>
+        <div className="drawer-body">{children(dismiss)}</div>
+      </aside>
+    </>, host)}
   </>;
 }
