@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { CompactDock } from "./CompactDock";
 import { HighlightsDrawer } from "./HighlightsDrawer";
@@ -42,6 +42,33 @@ const Icon = ({ href }: { href: string }) => <svg viewBox="0 0 24 24" aria-hidde
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
+  const routeHistory = useRef<string[]>([]);
+  useEffect(() => {
+    const history = routeHistory.current;
+    if (!history.length) history.push(path);
+    else if (history[history.length - 1] !== path) history.push(path);
+  }, [path]);
+
+  // Android Back closes the topmost dialog first, then walks the app's route history.
+  // At the dashboard root it stays in the app instead of exiting the WebView.
+  useEffect(() => {
+    const back = () => {
+      const dialog = document.querySelector('[role="dialog"][aria-modal="true"]');
+      if (dialog) {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        return;
+      }
+      const history = routeHistory.current;
+      if (history.length > 1) {
+        history.pop();
+        router.replace(history[history.length - 1] ?? "/dashboard");
+      } else if (path !== "/dashboard") {
+        router.replace("/dashboard");
+      }
+    };
+    window.addEventListener("offorodo:back", back);
+    return () => window.removeEventListener("offorodo:back", back);
+  }, [path, router]);
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
