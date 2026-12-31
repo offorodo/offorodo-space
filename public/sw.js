@@ -1,12 +1,10 @@
 /*
  * Offline-first cache for the Android WebView and installed PWA.
- *
- * Navigations use stale-while-revalidate: show the last successful page
- * immediately, fetch the current Vercel page in the background, and use that
- * refreshed page on the next launch/navigation. API requests are never cached.
+ * Navigations return the last successful page immediately while refreshing
+ * it from Vercel in the background. API requests are never cached.
  */
 const CACHE_PREFIX = "offorodo-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 const STATIC_PREFIXES = ["/_next/static/", "/fonts/"];
 const STATIC_EXACT = new Set(["/manifest.webmanifest"]);
 
@@ -39,42 +37,34 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Never cache mutations, cross-origin content, or API/auth data requests.
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Keep API responses, authentication endpoints, and mutations online-only.
   if (url.pathname.startsWith("/api/")) return;
 
-  const isNavigation = request.mode === "navigate";
-  const isStatic = STATIC_EXACT.has(url.pathname) ||
+  const navigation = request.mode === "navigate";
+  const staticAsset = STATIC_EXACT.has(url.pathname) ||
     STATIC_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
+  if (!navigation && !staticAsset) return;
 
-  if (!isNavigation && !isStatic) return;
+  const cachePromise = caches.open(CACHE_NAME);
+  const cachedPromise = cachePromise.then((cache) => cache.match(request));
+  const refreshPromise = cachePromise
+    .then((cache) => fetchAndCache(request, cache))
+    .catch(() => undefined);
 
+  // Extend the fetch event now, not after an asynchronous cache lookup.
+  event.waitUntil(refreshPromise);
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
+    const cached = await cachedPromise;
+    if (cached) return cached;
+    const fresh = await refreshPromise;
+    if (fresh) return fresh;
 
-    if (isNavigation && cached) {
-      // Return immediately; refresh the stored page without blocking startup.
-      const refresh = fetchAndCache(request, cache).catch(() => undefined);
-      event.waitUntil(refresh);
-      return cached;
+    if (navigation) {
+      const cache = await cachePromise;
+      const fallback = await cache.match("/dashboard") || await cache.match("/login");
+      if (fallback) return fallback;
     }
-
-    if (isStatic && cached) {
-      // Hashed Next.js assets are immutable; refresh opportunistically.
-      const refresh = fetchAndCache(request, cache).catch(() => undefined);
-      event.waitUntil(refresh);
-      return cached;
-    }
-
-    try {
-      return await fetchAndCache(request, cache);
-    } catch (error) {
-      if (isNavigation) {
-        const fallback = await cache.match("/dashboard") || await cache.match("/login");
-        if (fallback) return fallback;
-      }
-      throw error;
-    }
+    return Response.error();
   })());
 });
