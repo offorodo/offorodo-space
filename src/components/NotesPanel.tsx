@@ -146,7 +146,7 @@ export function NotesPanel() {
     setError("");
     try {
       const cached = await offlineStore.getNote(note.id);
-      if (cached) await deleteOfflineNote(cached);
+      if (cached) { await deleteOfflineNote(cached); void syncOfflineNotes(); }
       else await getApi().deleteNote(note.id);
       // Close the dialog first, so the card can be seen leaving.
       const open = openId === note.id || createdId === note.id;
