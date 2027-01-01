@@ -58,3 +58,12 @@
 .ov-use progress.hot::-webkit-progress-value{background:#ff3b30}
 .ov-use progress.hot::-moz-progress-bar{background:#ff3b30}
 @media(max-width:820px){.ov-usage{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  .shell .ov header{display:block;margin-bottom:10px}
+  .shell .ov header h1{margin:0}
+  .shell .ov header p{margin:0;font-size:13px}
+  .shell .ov header nav{display:flex;flex-wrap:nowrap;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+  .shell .ov header nav > *{flex:none;white-space:nowrap}
+}
+/* The service status sits under the greeting and stays visible. */
+@media(max-width:600px){.shell .ov header h1 + p.muted{display:block}}

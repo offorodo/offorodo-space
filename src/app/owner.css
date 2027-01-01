@@ -624,3 +624,14 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
   .shell .organise select{flex:1 1 130px}
   .shell .lib-status:empty{display:none}
 }
+@media(max-width:600px){
+  .shell .side{padding-block:5px}
+  .shell .side-foot .tool,.shell .side-foot .search-open{min-height:40px}
+  /* Page introductions are for wide screens; on a phone the content comes first. */
+  .shell .main h1{font-size:26px;margin-block:0 10px}
+  .shell .main h1 + p.muted{display:none}
+  .shell .vaults{flex-wrap:nowrap;align-items:center;gap:8px;margin-bottom:6px}
+  .shell .vaults select{min-width:0;flex:1}
+  .shell .bar{gap:8px}
+  .shell .bar .inline-actions{gap:8px}
+}
