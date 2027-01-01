@@ -1,33 +1,22 @@
-/** Phones: the bars follow the finger away while reading down and back as soon as it goes up,
- *  then settle the way the finger was last going once scrolling stops. CSS reads --bars (0 shown, 1 hidden). */
-const TRAVEL = 64;
+/** Phones: reading down puts the bars away, any move back up returns them.
+ *  Only a class flips; CSS slides the bars with transforms, so scrolling never waits on script or layout. */
+const TOP = 64;
+const STEP = 10;
 
 export function hideBarsOnScroll(root: HTMLElement = document.documentElement) {
   // Clamped, so the rubber band at either end does not count as a change of direction.
   const position = () => Math.max(0, Math.min(window.scrollY, root.scrollHeight - window.innerHeight));
   let last = position();
-  let hidden = 0;
-  let down = false;
-  let rest: number | undefined;
-  const paint = (settling: boolean) => {
-    root.classList.toggle("bars-settle", settling);
-    root.style.setProperty("--bars", String(hidden / TRAVEL));
-  };
   const scroll = () => {
     const y = position();
-    if (y !== last) down = y > last;
-    // Never hide further than the page has moved, so the top of a page is never left blank.
-    hidden = Math.max(0, Math.min(hidden + y - last, TRAVEL, y));
+    if (y < TOP) root.classList.remove("bars-hidden");
+    else if (Math.abs(y - last) < STEP) return;
+    else root.classList.toggle("bars-hidden", y > last);
     last = y;
-    paint(false);
-    clearTimeout(rest);
-    rest = window.setTimeout(() => { hidden = down && last >= TRAVEL ? TRAVEL : 0; paint(true); }, 140);
   };
   window.addEventListener("scroll", scroll, { passive: true });
   return () => {
     window.removeEventListener("scroll", scroll);
-    clearTimeout(rest);
-    root.classList.remove("bars-settle");
-    root.style.removeProperty("--bars");
+    root.classList.remove("bars-hidden");
   };
 }

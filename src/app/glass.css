@@ -33,23 +33,26 @@
 @media(prefers-reduced-transparency:reduce){.shell,.center,.j{--frost:var(--surface,var(--paper,var(--bg)));--frost-blur:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.shell,.center,.j{--frost:var(--surface,var(--paper,var(--bg)))}}
 
-/* Phones: the bars move out of the way while reading down (see lib/hideBars). The top bar moves with `top`,
-   not a transform, which would drag the floating + button inside it off the screen too. */
+/* Phones: the bars move out of the way while reading down (see lib/hideBars). Only transforms animate.
+   The top bar's contents move, not the bar, which would drag the floating + button inside it along. */
 @media(max-width:820px){
-  .shell .side{top:calc(var(--bars,0) * (-64px - env(safe-area-inset-top)));padding-top:calc(5px + env(safe-area-inset-top))}
-  .shell .tabbar{transform:translateY(calc(var(--bars,0) * 100%))}
-  .shell .side>.button{bottom:calc(76px - var(--bars,0) * 60px + env(safe-area-inset-bottom))}
-  /* Anyone moving by keyboard keeps the bar they are on. */
-  .shell .side:has(:focus-visible),.shell .side:has(.scrim){top:0}
-  .shell .tabbar:has(:focus-visible){transform:none}
-  .bars-settle .shell .side{transition:top .28s cubic-bezier(.22,1,.36,1)}
-  .bars-settle .shell .tabbar{transition:transform .28s cubic-bezier(.22,1,.36,1)}
-  .bars-settle .shell .side>.button{transition:bottom .28s cubic-bezier(.22,1,.36,1)}
+  .shell .side{padding-top:calc(5px + env(safe-area-inset-top));transition:border-color .25s}
+  .shell .side::before,.shell .side>:not(.button,.scrim),.shell .tabbar{transition:transform .25s cubic-bezier(.22,1,.36,1)}
+  .shell .side>.button{transition:transform .25s cubic-bezier(.22,1,.36,1)}
+  .bars-hidden .shell .side:not(:has(.scrim),:has(:focus-visible)){border-color:transparent;pointer-events:none}
+  .bars-hidden .shell .side:not(:has(.scrim),:has(:focus-visible))::before,
+  .bars-hidden .shell .side:not(:has(.scrim),:has(:focus-visible))>:not(.button,.scrim){transform:translateY(calc(-100% - 24px - env(safe-area-inset-top)))}
+  .bars-hidden .shell .side>.button{transform:translateY(60px);pointer-events:auto}
+  .bars-hidden .shell .tabbar:not(:has(:focus-visible)){transform:translateY(100%)}
+  /* A wide blur redrawn on every frame, and a background pinned to the screen, both make a phone stutter. */
+  .shell,.center{--frost-blur:blur(12px)}
+  .shell .side::before,.shell .tabbar::before{background:color-mix(in srgb,var(--surface) 88%,transparent)}
+  .shell{background-attachment:scroll}
   /* Icons only. The names stay in the markup, so screen readers still announce them. */
   .shell .tabbar :is(a,button){font-size:0;gap:0;align-content:center;justify-content:center}
   .shell .tabbar svg{width:24px;height:24px}
 }
-@media(prefers-reduced-motion:reduce){.shell :is(.side,.tabbar,.side>.button){transition:none!important}}
+@media(prefers-reduced-motion:reduce){.shell :is(.side,.side>*,.tabbar),.shell .side::before{transition:none!important}}
 
 /* Every plus button, as frosted glass: page colour showing through, a bright top edge, a soft shadow. */
 .shell .add,.shell .cc-tool.is-main{

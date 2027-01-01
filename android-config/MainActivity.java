@@ -11,6 +11,9 @@ import android.webkit.CookieManager;
 import android.webkit.WebView;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -25,6 +28,7 @@ public class MainActivity extends BridgeActivity {
             }
         });
         useCutoutArea();
+        fitAroundSystemBars();
         hideStatusBar();
     }
 
@@ -75,6 +79,26 @@ public class MainActivity extends BridgeActivity {
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(params);
         }
+    }
+
+    /*
+     * Android 15 draws apps edge to edge. Capacitor's own margins would also hold the page below the
+     * camera, which is the black strip, so only the navigation bar and keyboard are kept clear here.
+     * The top inset still reaches the page, which pads its header with env(safe-area-inset-top).
+     */
+    private void fitAroundSystemBars() {
+        if (Build.VERSION.SDK_INT < 35) return;
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets keyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
+            view.setPadding(bars.left, 0, bars.right, Math.max(bars.bottom, keyboard.bottom));
+            Insets top = Insets.of(0, bars.top, 0, 0);
+            return new WindowInsetsCompat.Builder(insets)
+                .setInsets(WindowInsetsCompat.Type.systemBars(), top)
+                .setInsets(WindowInsetsCompat.Type.displayCutout(), top)
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .build();
+        });
     }
 
     private void hideStatusBar() {
