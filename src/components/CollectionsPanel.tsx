@@ -8,11 +8,13 @@ import { IconButton } from "./icons";
 import { Head, Modal, Row, useHomepage, Search, matches, ErrorNote } from "./library";
 import { useCreate } from "./Shortcuts";
 import { useAccess } from "./Access";
+import { useStored } from "./useStored";
+import { readCache, writeCache } from "@/lib/cache";
 
 type Choice={type:LibraryItemType;id:string;title:string};
 export function CollectionsPanel(){
   const {guest,can}=useAccess();
-  const [collections,setCollections]=useState<Collection[]>([]);
+  const [collections,setCollections]=useStored<Collection[]>("collections",[]);
   const [selected,setSelected]=useState("");
   const [detail,setDetail]=useState<CollectionDetail|null>(null);
   const [choices,setChoices]=useState<Choice[]>([]);
@@ -50,8 +52,10 @@ export function CollectionsPanel(){
   useEffect(()=>{
     if(!selected){setDetail(null);return;}
     const controller=new AbortController();
-    getApi().getCollection(selected,controller.signal).then(setDetail)
-      .catch(()=>{if(!controller.signal.aborted)setError("Could not open this collection.");});
+    const saved=readCache<CollectionDetail>(`collection:${selected}`);
+    if(saved)setDetail(saved);
+    getApi().getCollection(selected,controller.signal).then(fresh=>{writeCache(`collection:${selected}`,fresh);setDetail(fresh);})
+      .catch(()=>{if(!controller.signal.aborted&&!saved)setError("Could not open this collection.");});
     return()=>controller.abort();
   },[selected]);
 
@@ -94,7 +98,7 @@ export function CollectionsPanel(){
     await home.toggle(item.id);
   }
   useCreate("collection",()=>{close();setAdding(true);},!loading);
-  if(loading)return <><h1>Collections</h1><Skeleton lines={5}/></>;
+  if(loading&&!collections.length)return <><h1>Collections</h1><Skeleton lines={5}/></>;
   return <section>
     <Head title="Collections" onAdd={()=>{close();setAdding(true);}} />
     {error && <ErrorNote text={error} />}
