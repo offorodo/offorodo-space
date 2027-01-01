@@ -11,11 +11,13 @@ shutil.copytree(config / "res", main / "res", dirs_exist_ok=True)
 
 share = ['<activity android:name=".ShareActivity" android:exported="false" android:excludeFromRecents="true"'
          ' android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar" />']
-for alias, icon, label in (("ToNote", "offorodo_icon", "Save to Note"), ("ToReading", "ic_reading", "Save to Reading")):
-    share.append(f'<activity-alias android:name=".{alias}" android:targetActivity=".ShareActivity" android:exported="true"'
-                 f' android:icon="@mipmap/{icon}" android:label="{label}"><intent-filter>'
-                 '<action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />'
-                 '<data android:mimeType="text/plain" /></intent-filter></activity-alias>')
+share.append('<activity-alias android:name=".ToNote" android:targetActivity=".ShareActivity" android:exported="true"'
+             ' android:icon="@mipmap/offorodo_icon" android:label="Save to Note"><intent-filter>'
+             '<action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />'
+             '<data android:mimeType="text/plain" /></intent-filter></activity-alias>')
+# Android folds one app's share entries into one, so these two are reached through their own small apps.
+for alias in ("ToBookmarks", "ToReading"):
+    share.append(f'<activity-alias android:name=".{alias}" android:targetActivity=".ShareActivity" android:exported="true" />')
 
 # "Save to Note" in the menu that appears on selected text, in any app that offers it.
 share.append('<activity-alias android:name=".SelectionToNote" android:targetActivity=".ShareActivity" android:exported="true"'
@@ -35,3 +37,36 @@ for old, new in (
     assert old in text, f"manifest template changed: {old}"
     text = text.replace(old, new, 1)
 manifest.write_text(text)
+
+for name, target, icon, label in (("bookmarks", "ToBookmarks", "ic_bookmark", "Save to Bookmarks"),
+                                  ("reading", "ToReading", "ic_reading", "Save to Reading")):
+    module = pathlib.Path(f"android/save-{name}")
+    source = module / "src/main/java/com/offorodo/share"
+    source.mkdir(parents=True, exist_ok=True)
+    shutil.copy(config / "forward/ForwardActivity.java", source)
+    shutil.copytree(config / "res", module / "src/main/res", dirs_exist_ok=True)
+    (module / "src/main/res/values/target.xml").write_text(
+        f'<resources><string name="target">{target}</string></resources>\n')
+    (module / "src/main/AndroidManifest.xml").write_text(
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+        f'<application android:allowBackup="false" android:icon="@mipmap/{icon}" android:label="{label}">'
+        '<activity android:name="com.offorodo.share.ForwardActivity" android:exported="true"'
+        ' android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay">'
+        '<intent-filter><action android:name="android.intent.action.SEND" />'
+        '<category android:name="android.intent.category.DEFAULT" />'
+        '<data android:mimeType="text/plain" /></intent-filter></activity></application></manifest>\n')
+    (module / "build.gradle").write_text(f"""apply plugin: 'com.android.application'
+android {{
+    namespace 'com.offorodo.share'
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {{
+        applicationId 'com.offorodo.share.{name}'
+        minSdk rootProject.ext.minSdkVersion
+        targetSdk rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName '1'
+    }}
+}}
+""")
+    with open("android/settings.gradle", "a") as settings:
+        settings.write(f"\ninclude ':save-{name}'\n")

@@ -5,7 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.WindowManager;
 
-/** Target of "Save to Note" and "Save to Reading" in the share sheet, and "Save to Note" on selected text. */
+/** Target of "Save to Note", "Save to Bookmarks" and "Save to Reading" in the share sheet, and "Save to Note" on selected text. */
 public class ShareActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
@@ -29,9 +29,11 @@ public class ShareActivity extends Activity {
         String title = subject == null ? "" : subject.trim();
         String url = Outbox.find(text);
         show();
-        // Android offers both share entries for any text, so Reading without a link saves a note.
-        if (!url.isEmpty() && intent.getComponent().getClassName().endsWith(".ToReading")) {
-            Outbox.add(getApplicationContext(), url, title, false, closeIfQuiet);
+        // Android offers every share entry for any text, so Bookmarks or Reading without a link saves a note.
+        String entry = intent.getComponent().getClassName();
+        boolean bookmark = entry.endsWith(".ToBookmarks");
+        if (!url.isEmpty() && (bookmark || entry.endsWith(".ToReading"))) {
+            Outbox.add(getApplicationContext(), url, title, bookmark, closeIfQuiet);
             return;
         }
         if (!selection && !url.isEmpty() && !title.isEmpty() && !text.contains(title)) text = title + "\n\n" + text;
