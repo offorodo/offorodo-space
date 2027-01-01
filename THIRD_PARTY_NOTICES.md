@@ -2,8 +2,7 @@
 
 ## liquid-glass-nav
 
-The phone tab bar's glass effect (`src/app/tabbar.css`, and the lens filter in
-`src/components/AppShell.tsx`) is adapted from
+The phone tab bar's glass pill (`src/app/tabbar.css`) is adapted from
 [liquid-glass-nav](https://github.com/dev-okazawa/liquid-glass-nav) by Okazawa.
 
 ```

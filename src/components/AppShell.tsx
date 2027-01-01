@@ -75,6 +75,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [editingTabs, setEditingTabs] = useState(false);
+  // The pill leaves on the tap, without waiting for the new page.
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => setTapped(null), [path]);
   useEffect(() => setMore(false), [path]);
   useEffect(() => { if (!more) setEditingTabs(false); }, [more]);
   const [compact, setCompact] = useState(false);
@@ -197,7 +200,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!session) return <main className="center" aria-busy="true"><div className="card"><Skeleton /></div></main>;
 
   const allowed = canOpen(path, sections);
-  const current = tabs.findIndex((href) => within(path, href));
+  const current = tabs.findIndex((href) => tapped ? href === tapped : within(path, href));
   const active = current < 0 ? tabs.length : current;
   const lockOf = (href: string) => canOpen(href, sections) ? null : <Lock />;
   const hint = (href: string) => lockOf(href) ?? (hintFor(href) && <kbd aria-hidden="true">{hintFor(href)}</kbd>);
@@ -233,17 +236,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {expired && !access.guest && <Notice>Your session has expired. <a href="/login" target="_blank" rel="noopener">Sign in in a new tab</a>, then try again.</Notice>}
         {allowed ? children : <Locked onBack={() => router.replace(lastOpen.current ?? `/${sections![0]}`)} />}
       </main>
-      {/* Bends the page behind the pill. From liquid-glass-nav (MIT), see THIRD_PARTY_NOTICES.md. */}
-      <svg className="tab-lens" aria-hidden="true" focusable="false">
-        <filter id="tab-lens" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="1" seed="11" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
       {/* One pill slides under the current tab; the columns are equal, so its place is just an index. */}
       <nav className="tabbar" aria-label="Sections" style={{ "--tabs": tabs.length + 1, "--at": active } as React.CSSProperties}>
         <i className="tab-thumb" aria-hidden="true" />
-        {tabs.map((href) => { const n = NAV.find((x) => x.href === href)!; return <Link key={href} href={href} aria-current={within(path, href) ? "page" : undefined}><Icon href={href} />{n.label}{lockOf(href)}</Link>; })}
+        {tabs.map((href) => { const n = NAV.find((x) => x.href === href)!; return <Link key={href} href={href} onClick={() => setTapped(href)} aria-current={within(path, href) ? "page" : undefined}><Icon href={href} />{n.label}{lockOf(href)}</Link>; })}
         <button type="button" aria-haspopup="dialog" aria-current={active === tabs.length ? "page" : undefined} onClick={() => setMore(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" /></svg>More
         </button>
