@@ -172,7 +172,7 @@ export function SettingsPanel() {
   }
 
   return <div className="settings"><h1>Settings</h1>
-    <p className="muted">Your account and security. Backups and maintenance are under <Link href="/admin">Admin</Link>.</p>
+    <p className="muted">Your account, storage and security. Other maintenance tools are under <Link href="/admin">Admin</Link>.</p>
     <div className="set-grid"><div className="set-col">
     <h3 className="set-group">General</h3>
     <section className="sec">
