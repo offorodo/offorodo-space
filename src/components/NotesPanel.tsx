@@ -10,6 +10,7 @@ import { addLock, readLocks, removeLock, type Locks } from "@/lib/noteLock";
 import "./note-tints.css";
 import "./note-views.css";
 import { flushNoteMeta, markMeta, readTints, saveTint } from "@/lib/noteMeta";
+import { TINTS } from "@/lib/noteTints";
 import { Icon, IconButton } from "./icons";
 import { getApi } from "@/lib/api";
 import { offlineStore, type OfflineNote } from "@/lib/offline/store";
@@ -443,7 +444,14 @@ export function NotesPanel() {
         onImport={importFile}
         onDiscard={() => { setTitle(""); setContent(""); setAdding(false); }}
         onSaved={(saved) => {
-          if (adding && !createdId) { setCreatedId(saved.id); setTitle(""); setContent(""); }
+          if (adding && !createdId) {
+            setCreatedId(saved.id); setTitle(""); setContent("");
+            if (!guest) {
+              const colors = TINTS.filter((color) => color !== "");
+              const tint = colors[Math.floor(Math.random() * colors.length)] ?? "";
+              if (tint) setTint(saved.id, tint);
+            }
+          }
           setNotes((old) => old.some((n) => n.id === saved.id) ? old.map((n) => n.id === saved.id ? saved : n) : [saved, ...old]);
         }}
         onClose={(saved, oldName) => { saveOpenNote(null); setUnlocked(""); setOpenId(""); setAdding(false); if (!guest && oldName) void home.sync(saved, oldName); }} />}
