@@ -3,6 +3,7 @@ import "./globals.css";
 import "./owner.css";
 import "./dock.css";
 import "./motion.css";
+import "./glass.css";
 import { themeScript } from "@/lib/theme";
 import { ServiceWorker } from "@/components/ServiceWorker";
 

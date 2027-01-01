@@ -1,0 +1,34 @@
+/* Frosted glass, matching the reader's Highlights panel, for everything that floats over the page.
+   The tints come from the theme's own colours, so light and dark both follow. */
+.shell,.center,.j{
+  --frost:color-mix(in srgb,var(--surface,var(--paper,var(--bg))) 66%,transparent);
+  --frost-line:color-mix(in srgb,var(--fg,var(--ink)) 11%,transparent);
+  --frost-blur:blur(36px) saturate(180%);
+}
+
+/* Pop-ups, menus and toolbars' bars */
+.shell :is(.dialog,.more .menu,.npop,.pin-box),.center .dialog{
+  background:var(--frost);border:1px solid var(--frost-line);
+  -webkit-backdrop-filter:var(--frost-blur);backdrop-filter:var(--frost-blur);
+}
+.shell :is(.scrim,.npop-scrim,.pin-scrim){background:rgba(0,0,0,.3);-webkit-backdrop-filter:blur(13px) saturate(115%);backdrop-filter:blur(13px) saturate(115%)}
+@media(max-width:820px){
+  /* The blur sits on a layer behind each bar, so menus inside the bars still position against the screen. */
+  /* A view-transition name would stop the blur from seeing the page behind the bar. */
+  .shell .side{view-transition-name:none}
+  .shell .side,.shell .tabbar{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:var(--frost-line)}
+  .shell .side::before,.shell .tabbar::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--frost);-webkit-backdrop-filter:var(--frost-blur);backdrop-filter:var(--frost-blur)}
+}
+@media(min-width:821px){.shell .side{background:var(--frost);-webkit-backdrop-filter:var(--frost-blur);backdrop-filter:var(--frost-blur)}}
+
+/* Cards are see-through over a soft wash of colour. They do not blur: dozens of blurred cards make a phone stutter. */
+.shell{background-image:radial-gradient(60rem 40rem at 100% 0,color-mix(in srgb,var(--accent) 13%,transparent),transparent 70%),radial-gradient(50rem 36rem at 0 100%,color-mix(in srgb,#a46bd6 10%,transparent),transparent 70%);background-attachment:fixed}
+.shell :is(.tile,.note-card,.ov-card,.card,.panel-card,.totals > div,.quote,.settings .sec,.dash .sec,.stat,.plan,.mock){background:var(--frost);border-color:var(--frost-line)}
+.shell .ov .ov-card{background:color-mix(in srgb,var(--card) 66%,transparent)}
+
+/* Public site header */
+.j > header{background:color-mix(in srgb,var(--paper,var(--bg)) 66%,transparent);-webkit-backdrop-filter:blur(36px) saturate(180%);backdrop-filter:blur(36px) saturate(180%)}
+
+/* Solid again for anyone who asks their device for less transparency, and where blur is unsupported. */
+@media(prefers-reduced-transparency:reduce){.shell,.center,.j{--frost:var(--surface,var(--paper,var(--bg)));--frost-blur:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.shell,.center,.j{--frost:var(--surface,var(--paper,var(--bg)))}}
