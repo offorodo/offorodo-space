@@ -1,0 +1,33 @@
+.bm-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -6px;padding:8px 6px 14px}
+.shell .bm-chips button{flex:none;padding:7px 16px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--muted);font:500 13px var(--sans);cursor:pointer}
+.shell .bm-chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.m-only{display:none!important}
+/* Phone: one quiet grouped list, a single menu per row. */
+@media(max-width:600px){
+  .shell .bm .m-only{display:flex!important;align-items:center;gap:10px}
+  .shell .bm .tiles{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+  .shell .bm .tile{display:flex;flex-direction:row;align-items:center;padding:10px 4px 10px 12px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;transform:none}
+  .shell .bm .tile+.tile{border-top:1px solid var(--line)}
+  .shell .bm .tile button.tile-main,.shell .bm .tile a.tile-main{flex:1;min-width:0;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:22px 22px;column-gap:12px;padding:0;align-items:center}
+  .shell .bm .tile-shot{grid-row:1/-1;width:44px;height:44px;aspect-ratio:1;border-radius:12px}
+  .shell .bm .tile-shot b{font:600 17px var(--sans)}
+  .shell .bm .tile-main>strong{margin:0;padding:0;font:500 14.5px/22px var(--sans);display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .shell .bm .tile-main>.muted{padding:0;font-size:12px}
+  .shell .bm .tile .item-actions{position:static;display:flex;flex:none;width:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
+  .shell .bm.owner .item-actions>button{display:none}
+  .shell .bm .item-actions summary{display:grid;place-items:center;width:40px;height:40px;color:var(--muted)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .shell .bm .tile{animation:bm-in .38s cubic-bezier(.22,1,.36,1) backwards}
+  .shell .bm .tile.leaving{animation:bm-out .32s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none;overflow:hidden}
+  .shell .bm .bm-chips button{transition:background .2s,color .2s,scale .2s}
+  .shell .bm .bm-chips button:active,.shell .bm .item-actions button:active{scale:.9}
+  .shell .bm .item-actions [aria-pressed=true]{animation:bm-pop .35s ease}
+}
+@keyframes bm-in{from{opacity:0;scale:.96;translate:0 8px}}
+@keyframes bm-out{to{opacity:0;scale:.95;translate:-24px 0}}
+@keyframes bm-pop{50%{scale:1.3}}
+@media(max-width:600px) and (prefers-reduced-motion:no-preference){
+  .shell .bm .tile.leaving{animation-name:bm-collapse}
+}
+@keyframes bm-collapse{0%{max-height:220px}55%{opacity:0;translate:-40px 0;max-height:220px}100%{opacity:0;translate:-40px 0;max-height:0;padding-block:0;border-width:0;border-top-width:0}}
