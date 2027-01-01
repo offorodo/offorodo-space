@@ -5,6 +5,7 @@ import { GUEST_SECTIONS } from "@/lib/access";
 import { fmtWhen } from "@/lib/format";
 import { Button, Field, Notice, Skeleton } from "./ui";
 import { toast } from "./toast";
+import { Fold } from "./Fold";
 
 const title = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -45,8 +46,7 @@ export function GuestPasses({ onChange }: { onChange: () => void }) {
     catch { setError("Could not cancel that password. Try again."); }
   }
 
-  return <section className="sec">
-    <h2>Temporary passwords</h2>
+  return <Fold title="Temporary passwords" hint="Limited access for a guest">
     <p className="muted">A guest can view and add in the sections you choose, and nothing else.</p>
     {shown ? <>
       <p><strong>Copy this now. It is not shown again.</strong></p>
@@ -79,5 +79,5 @@ export function GuestPasses({ onChange }: { onChange: () => void }) {
       <span>{p.label}<br /><small className="muted">{p.sections.map(title).join(", ")}. Expires {fmtWhen(p.expires_at)}</small></span>
       <Button onClick={() => void cancel(p)}>Cancel</Button>
     </div>)}
-  </section>;
+  </Fold>;
 }
