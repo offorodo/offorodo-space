@@ -3,7 +3,7 @@
  * Cache successful authenticated pages, never login redirects or API responses.
  */
 const CACHE_PREFIX = "offorodo-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v5`;
+const CACHE_NAME = `${CACHE_PREFIX}v6`;
 /* Private data is never kept: API replies, stored files and link previews. */
 const PRIVATE = /^\/(api|blob|link-preview)(\/|$)/;
 const OFFLINE_PAGE = "/offline.html";
@@ -64,11 +64,13 @@ async function offlineFallback(cache) {
 /* Pages that must open offline. In-app navigation never requests their HTML, so fetch it here. */
 const WARM = ["/dashboard", "/notes", "/bookmarks", "/reading"];
 
-async function warm() {
+async function warm(extra = []) {
   const cache = await caches.open(CACHE_NAME);
-  for (const path of WARM) {
+  for (const path of [...WARM, ...extra]) {
     try {
       const url = new URL(path, self.location.origin).href;
+      // Article pages are stored once; the main pages are refreshed each time.
+      if (extra.includes(path) && (await cache.match(url, { ignoreVary: true }))) continue;
       const response = await fetch(url, { credentials: "same-origin" });
       if (!response.ok || response.redirected || response.type !== "basic") continue;
       const html = await response.clone().text();
@@ -83,7 +85,7 @@ async function warm() {
 }
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "warm") event.waitUntil(warm());
+  if (event.data && event.data.type === "warm") event.waitUntil(warm(event.data.paths));
 });
 
 self.addEventListener("fetch", (event) => {

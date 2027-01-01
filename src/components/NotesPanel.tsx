@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { flushSync } from "react-dom";
 import { NotePopup } from "./NotePopup";
+import { readOpenNote, saveOpenNote } from "@/lib/resume";
 import { glide, leave } from "./noteMotion";
 import { PinDialog } from "./PinDialog";
 import { LockedPreview } from "./LockedPreview";
@@ -326,7 +327,20 @@ export function NotesPanel() {
     } catch { setError("Could not create the vault. Check the name and try again."); }
     finally { setBusy(false); }
   }
+  // Reopen the note that was open when the Android app was closed.
+  const reopen = useRef<{ vault: string; id: string } | null | undefined>(undefined);
+  useEffect(() => {
+    if (reopen.current === undefined) {
+      reopen.current = readOpenNote() ?? null;
+      if (reopen.current) setVaultId(reopen.current.vault);
+    }
+  }, []);
+  useEffect(() => {
+    const want = reopen.current;
+    if (want && notes.some((x) => x.id === want.id)) { reopen.current = null; setOpenId(want.id); }
+  }, [notes]);
   const startNote = () => { setOpenId(""); setCreatedId(""); setError(""); setAdding(true); };
+  useEffect(() => { if (openId && vaultId) saveOpenNote({ vault: vaultId, id: openId }); }, [openId, vaultId]);
   const current = adding
     ? notes.find((n) => n.id === createdId) ?? { id: "", name: title, content, updated_at: new Date().toISOString() }
     : open;
@@ -427,7 +441,7 @@ export function NotesPanel() {
           if (adding && !createdId) { setCreatedId(saved.id); setTitle(""); setContent(""); }
           setNotes((old) => old.some((n) => n.id === saved.id) ? old.map((n) => n.id === saved.id ? saved : n) : [saved, ...old]);
         }}
-        onClose={(saved, oldName) => { setUnlocked(""); setOpenId(""); setAdding(false); if (!guest && oldName) void home.sync(saved, oldName); }} />}
+        onClose={(saved, oldName) => { saveOpenNote(null); setUnlocked(""); setOpenId(""); setAdding(false); if (!guest && oldName) void home.sync(saved, oldName); }} />}
       {!guest && asking && <PinDialog name={asking.name.replace(/\.md$/i, "")} onDone={(pin) => void pinEntered(pin)} onClose={() => setAsking(null)} />}
       {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={startNote} />}
     </>}

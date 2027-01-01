@@ -80,6 +80,7 @@ export const offlineStore = {
   async setPreference(key: string, value: unknown) {
     return request<IDBValidKey>("preferences","readwrite",s => s.put({key,value}));
   },
+  removePreferences(prefix: string) { return request<undefined>("preferences","readwrite",s => s.delete(IDBKeyRange.bound(prefix, `${prefix}\uffff`))); },
   async getPreference<T>(key: string): Promise<T | undefined> {
     const row = await request<{key:string;value:T} | undefined>("preferences","readonly",s => s.get(key));
     return row?.value;
