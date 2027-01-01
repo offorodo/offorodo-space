@@ -18,6 +18,14 @@ export function forgetPlace() {
   try { localStorage.removeItem(PAGE); localStorage.removeItem(NOTE); } catch { /* storage blocked */ }
 }
 
+/** Where a fresh app start is about to go, so the start page is never drawn first. */
+export function pendingResume(path: string) {
+  if (!inApp() || path !== "/dashboard") return false;
+  try { if (sessionStorage.getItem(STARTED)) return false; } catch { return false; }
+  const last = read<Place>(PAGE);
+  return !!last && last.path !== path;
+}
+
 export function useResume(path: string, owner: boolean) {
   const router = useRouter();
   useEffect(() => {

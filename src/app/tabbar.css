@@ -37,8 +37,15 @@
 /* Phones: a page appears at once with one short fade. Staggered entrances on each card read as
    lag and flicker there. Opacity only, so floating buttons inside the page never jump. */
 @media(max-width:820px){
-  .shell .main>*{animation:m-page .16s ease-out backwards}
-  .shell .main :is(.sec,.panel-card,.theme-card,.theme-big,.shelf,.cc-section,.cc-block,.vz-panel,.block,.storage,.ov-card,.note-card,.item,.row,.tile,.settings>*,.set-col,.prose){animation:none}
+  /* The page moves as one piece, by left and top: a transform would drag its floating buttons along. */
+  .shell{overflow-x:clip}
+  .shell .main>*{animation:none}
+  .shell .main{position:relative;animation:m-page .24s cubic-bezier(.22,1,.36,1) backwards}
+  [data-slide=next] .shell .main{animation-name:m-next}
+  [data-slide=prev] .shell .main{animation-name:m-prev}
   .shell .tabbar [aria-current=page] svg{animation:none}
 }
-@keyframes m-page{from{opacity:.35}}
+@keyframes m-page{from{opacity:0;top:10px}}
+@keyframes m-next{from{opacity:0;left:28px}}
+@keyframes m-prev{from{opacity:0;left:-28px}}
+@media(prefers-reduced-motion:reduce){.shell .main{animation:none!important}}
