@@ -3,6 +3,8 @@ package com.offorodo.space;
 import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -32,6 +34,22 @@ public class MainActivity extends BridgeActivity {
         hideStatusBar();
     }
 
+    // Links that could not be saved are retried while the app is open, e.g. right after sign-in.
+    private final Handler retry = new Handler(Looper.getMainLooper());
+    private final Runnable flush = new Runnable() {
+        @Override
+        public void run() {
+            Outbox.flush(getApplicationContext());
+            retry.postDelayed(this, 30_000);
+        }
+    };
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        retry.post(flush);
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
@@ -43,6 +61,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onPause() {
         super.onPause();
+        retry.removeCallbacks(flush);
         // Write the sign-in cookie to disk now, so closing the app straight away keeps the session.
         CookieManager.getInstance().flush();
     }

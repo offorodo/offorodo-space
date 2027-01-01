@@ -54,3 +54,10 @@ Back closes an open dialog or menu, then returns to the previous screen, then to
 ## Important
 
 This first Android wrapper uses the WebView's persistent site storage. It does not yet use native SQLite or Android Keystore-backed credential storage. Offline notes are device-local IndexedDB data, not an encrypted native database. Do not treat this as a substitute for device encryption or a tested backup. The offline sign-in marker only permits opening the cached shell; it does not grant API access. The API must still validate the server session for online actions.
+
+## Native additions
+
+`android-config/apply.py` adds these to the generated project:
+
+- **Share targets:** "Save to Bookmarks" and "Save to Reading", using the WebView's sign-in.
+- **Waiting links:** a link that cannot be saved is kept on the device and retried when the app is open or the next link is shared. If a save succeeds but the reply is lost, a retried bookmark can appear twice.

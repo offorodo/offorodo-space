@@ -41,13 +41,9 @@ jobs:
         run: npx cap add android
       - name: Apply app configuration
         run: |
-          mkdir -p android/app/src/main/java/com/offorodo/space
-          cp android-config/MainActivity.java android/app/src/main/java/com/offorodo/space/MainActivity.java
-          # Without this permission the WebView never reports offline/online, so queued notes would not sync.
-          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />#' android/app/src/main/AndroidManifest.xml
-          grep -q ACCESS_NETWORK_STATE android/app/src/main/AndroidManifest.xml
-          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
-          grep -q "versionCode ${{ github.run_number }}" android/app/build.gradle
+          python3 android-config/apply.py
+          sed -i "s/versionCode 1$/versionCode $((100 + ${{ github.run_number }}))/" android/app/build.gradle
+          grep -q "versionCode $((100 + ${{ github.run_number }}))" android/app/build.gradle
       # A fixed key lets a new APK install over the old one and keep its data.
       - name: Use the saved signing key
         env:
