@@ -8,6 +8,8 @@ import { toggleTheme } from "@/lib/theme";
 import { Button, Field, Notice, Skeleton } from "./ui";
 import { toast } from "./toast";
 import { GuestPasses } from "./GuestPasses";
+import { Fold } from "./Fold";
+import "./settings.css";
 
 function RecoveryCodes({ onChange }: { onChange: () => void }) {
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -36,8 +38,7 @@ function RecoveryCodes({ onChange }: { onChange: () => void }) {
     URL.revokeObjectURL(link.href);
   }
 
-  return <section className="sec">
-    <h2>Recovery codes</h2>
+  return <Fold title="Recovery codes" hint="Reset a forgotten password">
     <p className="muted">These reset your password if you forget it. {remaining === null ? "" : remaining ? `${remaining} unused.` : "You have none yet."}</p>
     {codes ? <>
       <p><strong>Save these now. They are not shown again.</strong></p>
@@ -48,7 +49,7 @@ function RecoveryCodes({ onChange }: { onChange: () => void }) {
       {error && <Notice>{error}</Notice>}
       <Button primary type="submit" disabled={busy}>{busy ? "Making…" : "Make new codes"}</Button>
     </form>}
-  </section>;
+  </Fold>;
 }
 
 export function SettingsPanel() {
@@ -121,47 +122,45 @@ export function SettingsPanel() {
   return <div className="settings"><h1>Settings</h1>
     <p className="muted">Your account and security. Backups and maintenance are under <Link href="/admin">Admin</Link>.</p>
     <div className="set-grid"><div className="set-col">
-    {failed ? <Notice>Could not load account details. Refresh to try again.</Notice> : !data ? <Skeleton /> :
-      <section className="sec">
-        <h2>Account</h2>
+    <h3 className="set-group">General</h3>
+    <section className="sec">
+      <h2>Account</h2>
+      {failed ? <Notice>Could not load account details. Refresh to try again.</Notice> : !data ? <Skeleton /> : <>
         <p>Signed in as <strong>{data[0].user.username}</strong> ({data[0].user.role})</p>
         <p className="muted">API {data[1].api}, database {data[1].database}</p>
-        </section>}
-    <section className="sec">
-      <h2>Appearance</h2>
+      </>}
       <div className="quick"><Button onClick={toggleTheme}>Switch theme</Button><Button onClick={() => window.dispatchEvent(new Event("compact-mode"))}>Use compact mode</Button></div>
     </section>
     <NavSettings />
+    <h3 className="set-group">Security</h3>
     {error && <Notice>{error}</Notice>}
-    <section className="sec">
-      <h2>Change password</h2>
+    <Fold title="Change password" hint="Update your sign-in password">
       <form onSubmit={change} className="narrow">
         <Field id="current-password" label="Current password" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
         <Field id="new-password" label="New password (14 characters or more)" type="password" autoComplete="new-password" required minLength={14} value={next} onChange={(e) => setNext(e.target.value)} />
         <Field id="repeat-password" label="Repeat new password" type="password" autoComplete="new-password" required minLength={14} value={again} onChange={(e) => setAgain(e.target.value)} />
         <Button primary type="submit" disabled={busy}>{busy ? "Saving…" : "Change password"}</Button>
       </form>
-    </section>
+    </Fold>
     <GuestPasses key={passwordChanges} onChange={() => void loadActivity()} />
     <RecoveryCodes onChange={() => void loadActivity()} />
     </div><div className="set-col">
-    <section className="sec">
-      <div className="bar"><h2>Active sessions</h2>
-        {sessions?.some((s) => !s.current) && <Button onClick={() => void revokeOthers()}>Sign out all others</Button>}</div>
+    <h3 className="set-group">Sessions and history</h3>
+    <Fold title="Active sessions" hint={sessions ? `${sessions.length} signed in` : "Where you are signed in"}>
+      {sessions?.some((s) => !s.current) && <div className="quick"><Button onClick={() => void revokeOthers()}>Sign out all others</Button></div>}
       {sessionsError ? <><Notice>{sessionsError}</Notice><Button onClick={() => void loadSessions()}>Try again</Button></>
         : !sessions ? <Skeleton /> : !sessions.length && <p className="muted">No active sessions found.</p>}
       {sessions?.map((s) => <div className="row" key={s.id}>
         <span>{s.current ? "This session" : "Other session"}<br /><small className="muted">Started {fmtWhen(s.created_at)} · expires {fmtWhen(s.expires_at)}</small></span>
         {!s.current && <Button onClick={() => void revoke(s.id)}>Sign out</Button>}
       </div>)}
-    </section>
-    <section className="sec">
-      <h2>Activity log</h2>
+    </Fold>
+    <Fold title="Activity log" hint="Recent changes to your account">
       {activityError ? <><Notice>{activityError}</Notice><Button onClick={() => void loadActivity()}>Try again</Button></>
         : !activity ? <Skeleton /> : !activity.length && <p className="muted">No activity yet.</p>}
       {activity?.slice(0, all ? undefined : 10).map((a) => <div className="row" key={a.id}><span>{describeActivity(a.action)}</span><span className="muted">{fmtWhen(a.created_at)}</span></div>)}
       {activity && activity.length > 10 && <div className="quick after"><Button onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${activity.length}`}</Button></div>}
-    </section>
+    </Fold>
     </div></div>
   </div>;
 }

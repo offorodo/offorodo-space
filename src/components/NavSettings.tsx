@@ -1,4 +1,5 @@
 "use client";
+import { Fold } from "./Fold";
 import { DOCK_MAX, inOrder, saveNav, useNavPrefs } from "@/lib/navPrefs";
 
 /** Reorder the sections and choose which ones compact mode shows. */
@@ -9,8 +10,7 @@ export function NavSettings() {
     [next[i], next[i + by]] = [next[i + by]!, next[i]!];
     saveNav("order", next);
   };
-  return <section className="sec">
-    <h2>Navigation</h2>
+  return <Fold title="Navigation" hint="Section order and compact mode">
     <p className="muted">Arrows change the order. Edit the phone tab bar from its More button. Tick up to {DOCK_MAX} for compact mode.</p>
     <ul className="nav-edit">
       {inOrder(order).map((n, i) => <li key={n.href}>
@@ -21,5 +21,5 @@ export function NavSettings() {
       </li>)}
     </ul>
     <div className="quick"><button type="button" className="button" onClick={() => { saveNav("order", null); saveNav("dock", null); saveNav("tabs", null); }}>Reset</button></div>
-  </section>;
+  </Fold>;
 }
