@@ -52,7 +52,38 @@ function RecoveryCodes({ onChange }: { onChange: () => void }) {
   </Fold>;
 }
 
-export function SettingsPanel() {
+
+type KoofrSummary = { account: string | null; connected: boolean; quota: { used: number | null; available: number | null; total: number | null } | null; library: { koofr: { files: number; bytes: number }; blob: { files: number; bytes: number } }; checked_at: string };
+const bytes = (n: number) => n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+function KoofrStorage() {
+  const [summary, setSummary] = useState<KoofrSummary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const load = async () => {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/v1/library/storage", { cache: "no-store" });
+      if (!response.ok) throw new Error(response.status === 503 ? "Storage API is not available." : "Could not check Koofr.");
+      setSummary((await response.json()).data);
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not check Koofr."); }
+    finally { setBusy(false); }
+  };
+  useEffect(() => { void load(); }, []);
+  return <section className="sec">
+    <h2>Koofr storage</h2>
+    {!summary && !error ? <Skeleton lines={2} /> : null}
+    {error && <><Notice>{error}</Notice><Button onClick={() => void load()} disabled={busy}>Try again</Button></>}
+    {summary && <>
+      <p><strong>{summary.connected ? "Connected" : "Disconnected"}</strong>{summary.account ? ` · ${summary.account}` : ""}</p>
+      <p className="muted">Library files stored in Koofr: {summary.library.koofr.files} · {bytes(summary.library.koofr.bytes)}</p>
+      <p className="muted">Library files stored in Vercel Blob: {summary.library.blob.files} · {bytes(summary.library.blob.bytes)}</p>
+      {summary.quota ? <p>Koofr account usage: {summary.quota.used === null ? "—" : bytes(summary.quota.used)} used · {summary.quota.available === null ? "—" : bytes(summary.quota.available)} available{summary.quota.total === null ? "" : ` · ${bytes(summary.quota.total)} total`}</p> : <p className="muted">Koofr does not expose quota figures through the available WebDAV properties.</p>}
+      <p className="muted">Checked {fmtWhen(summary.checked_at)}</p>
+      <Button onClick={() => void load()} disabled={busy}>{busy ? "Checking…" : "Test connection"}</Button>
+    </>}
+  </section>;
+}
+\nexport function SettingsPanel() {
   const [data, setData] = useState<[Session, ApiStatus] | null>(null);
   const [sessions, setSessions] = useState<ActiveSession[] | null>(null);
   const [activity, setActivity] = useState<Activity[] | null>(null);
@@ -131,7 +162,7 @@ export function SettingsPanel() {
       </>}
       <div className="quick"><Button onClick={toggleTheme}>Switch theme</Button><Button onClick={() => window.dispatchEvent(new Event("compact-mode"))}>Use compact mode</Button></div>
     </section>
-    <NavSettings />
+    <NavSettings />\n    <h3 className="set-group">Storage</h3>\n    <KoofrStorage />
     <h3 className="set-group">Security</h3>
     {error && <Notice>{error}</Notice>}
     <Fold title="Change password" hint="Update your sign-in password">
