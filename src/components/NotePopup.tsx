@@ -226,7 +226,7 @@ export function NotePopup(props: Props) {
         </>}
         {props.sealed ? <IconButton icon="lock" label={props.readOnly ? "Locked" : "Locked. Enter the PIN above."} disabled /> : <>
         {!props.readOnly && <>
-        <button type="button" aria-pressed={marking} onClick={async () => { if (marking || await save()) setMarking(!marking); }}>{marking ? "Write" : "Highlights"}</button>
+        <IconButton icon={marking ? "edit" : "highlight"} label={marking ? "Write" : "Highlights"} onClick={async () => { if (marking || await save()) setMarking(!marking); }} />
         <IconButton icon="lock" label={props.locked ? "Remove lock" : "Lock with a PIN"} aria-pressed={props.locked} onClick={async () => { if (props.locked || await save(true)) props.onLock(); }} />
         {!props.locked && <IconButton icon={props.published ? "homeOff" : "home"} label={props.published ? "Remove from homepage" : "Publish to homepage"} onClick={async () => { if (await save(true)) props.onPublish(stored.current); }} />}
         </>}

@@ -34,6 +34,13 @@ export function ReadingDrawer({ children, slot }: { children: (dismiss: () => vo
     return () => window.removeEventListener("keydown", key);
   }, [open]);
 
+  // Compact mode's button, which replaces "Add" on an article.
+  useEffect(() => {
+    const flip = () => toggle(!open);
+    window.addEventListener("toggle-highlights", flip);
+    return () => window.removeEventListener("toggle-highlights", flip);
+  });
+
   if (!host) return null;
   return <>
     {slot && createPortal(<IconButton className="reading-highlights-trigger" icon="highlight" label="Highlights" aria-pressed={open} aria-expanded={open} aria-controls="highlights-drawer" onClick={() => toggle(!open)} />, slot)}
