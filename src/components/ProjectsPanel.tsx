@@ -1,4 +1,5 @@
 "use client";
+import { useStored } from "./useStored";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -76,7 +77,7 @@ function isEmbedSnippet(value: string) {
 
 export function ProjectsPanel() {
   const { guest } = useAccess();
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [projects, setProjects] = useStored<Project[]>("projects", []);
   const [draft, setDraft] = useState<ProjectInput>(empty);
   const [linkInput, setLinkInput] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -96,7 +97,7 @@ export function ProjectsPanel() {
       .catch(() => { if (!controller.signal.aborted) setError("Could not load your projects."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [setProjects]);
 
   const ordered = useMemo(() => [...projects].sort((a, b) => a.sort_order - b.sort_order || b.updated_at.localeCompare(a.updated_at)), [projects]);
   const look = useView("ProjectsPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "));
@@ -191,7 +192,7 @@ export function ProjectsPanel() {
   }
 
   useCreate("project", () => { reset(); setAdding(true); }, !loading && !openId);
-  if (loading) return <><h1>Projects</h1><Skeleton lines={5} /></>;
+  if (loading && !projects.length) return <><h1>Projects</h1><Skeleton lines={5} /></>;
 
   const opened = openId ? projects.find((project) => project.id === openId) : null;
   if (opened) return <ProjectViewer project={opened} />;

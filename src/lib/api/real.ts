@@ -1,4 +1,5 @@
 import { apiFetch } from "./client";
+import { clearCache } from "../cache";
 import type { ActiveSession, Activity, Bookmark, BookmarkInput, Overview, Project, ProjectInput, SearchHit, Session, SpaceApi, GuestPass, TrashItem, Mark } from "./types";
 
 type Envelope<T> = { data: T };
@@ -48,11 +49,13 @@ export const realApi: SpaceApi = {
   async logout(signal) {
     if (!csrfToken) await this.getSession(signal);
     await apiFetch("/api/v1/auth/logout", { method: "POST", headers: { "X-CSRF-Token": csrfToken }, signal });
+    clearCache();
     csrfToken = "";
     isGuest = false;
   },
   async guestLogin(password) {
     const result = await apiFetch<Envelope<Session>>("/api/v1/auth/guest", { method: "POST", body: { password } });
+    clearCache();
     csrfToken = result.data.csrf_token;
     isGuest = true;
     return result.data;

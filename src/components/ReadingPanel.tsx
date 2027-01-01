@@ -1,4 +1,5 @@
 "use client";
+import { useStored } from "./useStored";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,9 +29,9 @@ export function ReadingPanel() {
   const [organise, setOrganise] = useState(false);
   useEffect(() => { try { if (localStorage.getItem("view:reading") === "rows") setLayout("rows"); } catch { /* storage blocked */ } }, []);
   const choose = (next: "tiles" | "rows") => { setLayout(next); try { localStorage.setItem("view:reading", next); } catch { /* storage blocked */ } };
-  const [items, setItems] = useState<Item[]>([]);
-  const [marks, setMarks] = useState<Mark[]>([]);
-  const [folders, setFolders] = useState<Folder[]>([]);
+  const [items, setItems] = useStored<Item[]>("reading:items", []);
+  const [marks, setMarks] = useStored<Mark[]>("reading:marks", []);
+  const [folders, setFolders] = useStored<Folder[]>("reading:folders", []);
   const [view, setView] = useState<(typeof VIEWS)[number]>("all");
   const [query, setQuery] = useState("");
   const [folder, setFolder] = useState("");
@@ -59,7 +60,7 @@ export function ReadingPanel() {
       const [a, b, c] = await Promise.all([get<Item[]>("reading/library"), get<Mark[]>("reading/marks"), get<Folder[]>("reading/folders")]);
       setItems(a); setMarks(b); setFolders(c); setMessage(""); setLoaded(true);
     } catch (e) { setMessage((e as Error).message); }
-  }, []);
+  }, [setItems, setMarks, setFolders]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => setShown(40), [view, query, folder, tag, sort, dupes]);
 
@@ -162,8 +163,8 @@ export function ReadingPanel() {
         {folders.map((f) => <option key={f.id} value={`move:${f.id}`}>Move to {f.name}</option>)}<option value="trash:">Move to trash</option>
       </select>}
     </div>}
-    {message && <p role="status" className="muted">{message}{!loaded && message !== "Loading your library…" && <> <button type="button" className="btn" onClick={() => { setMessage("Loading your library…"); void load(); }}>Try again</button></>}</p>}
-    {!loaded && message === "Loading your library…" && <Skeleton lines={5} />}
+    {message && !(items.length && message === "Loading your library…") && <p role="status" className="muted">{message}{!loaded && message !== "Loading your library…" && <> <button type="button" className="btn" onClick={() => { setMessage("Loading your library…"); void load(); }}>Try again</button></>}</p>}
+    {!loaded && !items.length && message === "Loading your library…" && <Skeleton lines={5} />}
     {view === "highlights"
       ? <div className="quotes">{quotes.slice(0, shown).map((m) => <Link key={m.id} href={`/read/${m.bookmark_id}?h=${m.id}`} className={`quote ${m.color}`}>
           <blockquote>{m.quote}</blockquote>

@@ -1,4 +1,6 @@
 "use client";
+import { clearCache, isOwnerDevice, rememberOwner } from "@/lib/cache";
+import { animateNew } from "./animateNew";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -42,6 +44,9 @@ const TABS = ["/dashboard", "/projects", "/notes", "/bookmarks"];
 /** An open article lives at /read/:id and still belongs to Reading. */
 const within = (path: string, href: string) => path.startsWith(href) || (href === "/reading" && path.startsWith("/read/"));
 const Icon = ({ href }: { href: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[href]} /></svg>;
+
+/** Stands in until the server answers, and while offline. It carries no credentials. */
+const SAVED: Session = { session: { id: "offline", expires_at: "", created_at: "" }, user: { id: "offline", username: "Owner", role: "owner" }, csrf_token: "" };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -91,15 +96,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("compact-mode", ask);
   }, []);
 
+  const main = useRef<HTMLElement | null>(null);
+  const ready = !!session;
+  useEffect(() => { if (ready && main.current) return animateNew(main.current); }, [ready, path]);
+
   useEffect(() => {
+    // The owner's device opens at once with what it saved; the server's answer follows.
+    if (isOwnerDevice()) setSession((current) => current ?? SAVED);
     const c = new AbortController();
     getApi().getSession(c.signal).then(async value => {
       // A guest sign-in withdraws the device's offline access to the owner's saved notes.
       await offlineStore.setPreference("offline:trusted-device", !value.guest).catch(() => {});
+      if (value.guest) clearCache(); else rememberOwner();
       if (!c.signal.aborted) { setSession(value); setError(null); }
     }).catch(async (e) => {
       if (c.signal.aborted) return;
       if (e instanceof ApiError && e.kind === "unauthorized") {
+        clearCache();
         await offlineStore.setPreference("offline:trusted-device", false);
         router.replace("/login");
         return;
@@ -107,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       const trusted = await offlineStore.getPreference<boolean>("offline:trusted-device").catch(() => false);
       if (trusted) {
         // Offline-only shell: the marker grants no API access or credentials.
-        setSession({ session:{ id:"offline", expires_at:"", created_at:"" }, user:{ id:"offline", username:"Owner", role:"owner" }, csrf_token:"" });
+        setSession(SAVED);
       } else setError("Could not check your session. Connect once to sign in on this device.");
     });
     const reconnect = () => {
@@ -116,6 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         setSession(value); setError(null);
       }).catch(async e => {
         if (e instanceof ApiError && e.kind === "unauthorized") {
+          clearCache();
           await offlineStore.setPreference("offline:trusted-device", false);
           router.replace("/login");
         }
@@ -130,8 +144,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!signedIn) return;
     void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ type: "warm" }));
+    // Load the other pages ahead, so moving to one does not wait for the server.
+    NAV.forEach((n) => router.prefetch(n.href));
     return watchSync(() => window.dispatchEvent(new Event("notes-synced")));
-  }, [signedIn]);
+  }, [signedIn, router]);
 
   // Say so instead of redirecting, so nothing half-typed is thrown away.
   const [expired, setExpired] = useState(false);
@@ -199,7 +215,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button className="tool sign-out" onClick={signOut}><Glyph name="signOut" />Sign out</Button>
         </div>
       </aside>
-      <main className="main" id="content" tabIndex={-1} key={path}>
+      <main ref={main} className="main" id="content" tabIndex={-1} key={path}>
         {expired && !access.guest && <Notice>Your session has expired. <a href="/login" target="_blank" rel="noopener">Sign in in a new tab</a>, then try again.</Notice>}
         {allowed ? children : <Locked onBack={() => router.replace(lastOpen.current ?? `/${sections![0]}`)} />}
       </main>

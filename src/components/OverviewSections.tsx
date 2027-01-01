@@ -1,7 +1,8 @@
 "use client";
+import { useStored } from "./useStored";
 import { readLocks } from "@/lib/noteLock";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { getApi, type Bookmark, type Project } from "@/lib/api";
 import { apiFetch } from "@/lib/api/client";
 import { domain, status, type Item } from "@/lib/reading";
@@ -10,11 +11,11 @@ import { excerpt, fmtWhen } from "@/lib/format";
 type Note = { id: string; name: string; content: string; updated_at: string };
 
 /** undefined while loading, null if it failed. */
-function useLoad<T>(load: (signal: AbortSignal) => Promise<T>) {
-  const [value, setValue] = useState<T | null>();
+function useLoad<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
+  const [value, setValue] = useStored<T | null | undefined>(`home:${key}`, undefined);
   useEffect(() => {
     const c = new AbortController();
-    load(c.signal).then(setValue, () => { if (!c.signal.aborted) setValue(null); });
+    load(c.signal).then(setValue, () => { if (!c.signal.aborted) setValue((saved) => saved ?? null); });
     return () => c.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -31,10 +32,12 @@ function Card({ title, href, list, empty, children }: { title: string; href: str
 }
 
 export function OverviewSections() {
-  const reading = useLoad(async (signal) => (await apiFetch<{ data: Item[] }>("/api/v1/reading/library", { signal })).data.filter((i) => !i.archived_at));
-  const notes = useLoad<Note[]>(async (s) => (await Promise.all((await getApi().getVaults(s)).map((v) => getApi().getNotes(v.id, s)))).flat());
-  const links = useLoad<Bookmark[]>((s) => getApi().getBookmarks(s));
-  const projects = useLoad<Project[]>((s) => getApi().getProjects(s));
+  const reading = useLoad("reading", async (signal) => (await apiFetch<{ data: Item[] }>("/api/v1/reading/library", { signal })).data.filter((i) => !i.archived_at));
+  const notes = useLoad<Note[]>("notes", async (s) => (await Promise.all((await getApi().getVaults(s)).map((v) => getApi().getNotes(v.id, s)))).flat()
+    // Only what the card shows is kept.
+    .map(({ id, name, content, updated_at }) => ({ id, name, content: content.slice(0, 400), updated_at })));
+  const links = useLoad<Bookmark[]>("bookmarks", (s) => getApi().getBookmarks(s));
+  const projects = useLoad<Project[]>("projects", (s) => getApi().getProjects(s));
   const open = (reading ?? []).filter((i) => status(i) !== "finished");
 
   return <>

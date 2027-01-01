@@ -1,4 +1,5 @@
 "use client";
+import { useStored } from "./useStored";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, getApi, type Activity, type ApiStatus, type Overview } from "@/lib/api";
@@ -27,8 +28,8 @@ function Week({ activity }: { activity: Activity[] }) {
 }
 
 export function Dashboard() {
-  const [data, setData] = useState<Overview | null>(null);
-  const [activity, setActivity] = useState<Activity[] | null>(null);
+  const [data, setData] = useStored<Overview | null>("overview", null);
+  const [activity, setActivity] = useStored<Activity[] | null>("activity", null);
   const [status, setStatus] = useState<ApiStatus | null | "down">(null);
   const [failed, setFailed] = useState("");
   const [hello, setHello] = useState("Welcome back");
@@ -41,7 +42,7 @@ export function Dashboard() {
     getApi().getActivity(c.signal).then(setActivity).catch(() => {});
     getApi().getStatus(c.signal).then(setStatus).catch(() => { if (!c.signal.aborted) setStatus("down"); });
     return () => c.abort();
-  }, []);
+  }, [setData, setActivity]);
 
   const healthy = status && status !== "down" && status.database === "connected";
   const n = data?.counts;

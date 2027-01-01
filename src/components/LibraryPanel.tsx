@@ -1,4 +1,5 @@
 "use client";
+import { useStored } from "./useStored";
 import { LockedPreview } from "./LockedPreview";
 import { readLocks } from "@/lib/noteLock";
 import { uploadPresigned } from "@vercel/blob/client";
@@ -31,7 +32,7 @@ const csrf = async () => (await (await fetch("/api/v1/auth/session", { cache: "n
 
 export function LibraryPanel() {
   const { guest, can } = useAccess();
-  const [files, setFiles] = useState<LibraryFile[]>([]);
+  const [files, setFiles] = useStored<LibraryFile[]>("files", []);
   const [usage, setUsage] = useState<{ used: number; limit: number | null } | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -64,7 +65,7 @@ export function LibraryPanel() {
     if (!withUsage || guest) return;
     const u = await fetch("/blob/upload", { cache: "no-store" });
     setUsage(u.ok ? await u.json() : null);
-  }, [guest]);
+  }, [guest, setFiles]);
   useEffect(() => { load().catch(() => { setLoading(false); setError("Could not load the Library. Check your connection."); }); }, [load]);
   useEffect(() => { try { setView(localStorage.getItem("view:LibraryPanel") ?? "tiles"); } catch { /* storage blocked */ } }, []);
   const choose = (next: string) => { setView(next); try { localStorage.setItem("view:LibraryPanel", next); } catch { /* storage blocked */ } };
@@ -151,7 +152,7 @@ export function LibraryPanel() {
   useCreate("library", () => { document.querySelector<HTMLButtonElement>(".head .add")?.focus(); picker.current?.click(); });
   const input = <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) void add(e.target.files); e.target.value = ""; }} />;
   // The picker is there while loading too, so the shortcut does not wait for the file list.
-  if (loading) return <><h1>Library</h1>{input}<Skeleton lines={5} /></>;
+  if (loading && !files.length) return <><h1>Library</h1>{input}<Skeleton lines={5} /></>;
 
   return <section onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(e.dataTransfer.files); }}>
     <Head title="Library" onAdd={() => picker.current?.click()} />

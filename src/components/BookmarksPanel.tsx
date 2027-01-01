@@ -1,4 +1,5 @@
 "use client";
+import { useStored } from "./useStored";
 import { useRouter } from "next/navigation";
 import { saveToReading } from "@/lib/saveToReading";
 
@@ -17,7 +18,7 @@ const blank: BookmarkInput = { title: "", url: "", description: "", category: "G
 export function BookmarksPanel() {
   const router = useRouter();
   const { guest, can } = useAccess();
-  const [items, setItems] = useState<Bookmark[]>([]);
+  const [items, setItems] = useStored<Bookmark[]>("bookmarks", []);
   const [draft, setDraft] = useState<BookmarkInput>(blank);
   const [editing, setEditing] = useState<string | null>(null);
   const [tags, setTags] = useState("");
@@ -33,7 +34,7 @@ export function BookmarksPanel() {
       .catch(() => { if (!controller.signal.aborted) setError("Could not load your bookmarks."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [setItems]);
 
   const ordered = useMemo(() => [...items].sort((a,b) => a.category.localeCompare(b.category) || b.updated_at.localeCompare(a.updated_at)), [items]);
   const look = useView("BookmarksPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "));
@@ -76,7 +77,7 @@ export function BookmarksPanel() {
     await home.toggle(item.id, items.filter((x) => x.visibility === "public").map((x) => x.id));
   }
   useCreate("bookmark", () => { reset(); setAdding(true); }, !loading);
-  if (loading) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
+  if (loading && !items.length) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
   return <section>
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}

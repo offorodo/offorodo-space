@@ -29,6 +29,7 @@ export function NotesPanel() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [vaultName, setVaultName] = useState("Personal");
+  const [newVault, setNewVault] = useState(false);
   const [loading, setLoading] = useState(true);
   const [online, setOnline] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
@@ -164,7 +165,7 @@ export function NotesPanel() {
   }, [guest]);
   const refreshVaults = useCallback(async () => {
     const cached = guest ? [] : await offlineStore.getVaults().catch(() => []);
-    if (cached.length) { setVaults(cached); setVaultId(current => current || cached[0]!.id); }
+    if (cached.length) { setVaults(cached); setVaultId(current => current || cached[0]!.id); setLoading(false); }
     try {
       const fresh = await getApi().getVaults();
       if (!guest) await offlineStore.putVaults(fresh);
@@ -208,7 +209,7 @@ export function NotesPanel() {
       return;
     }
     const cached = await offlineStore.getNotes(id).catch(() => []);
-    if (!signal?.aborted) setNotes(cached.map(asNote));
+    if (!signal?.aborted) setNotes(cached.map(asNote).sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
     try {
       await syncNow();
       const fresh = await refreshVaultCache(id, editing.current, signal);
@@ -318,7 +319,7 @@ export function NotesPanel() {
     try {
       const vault = await getApi().createVault(vaultName.trim());
       if (!guest) await offlineStore.putVaults([...vaults, vault]);
-      setVaults((old) => [...old, vault]); setVaultId(vault.id);
+      setVaults((old) => [...old, vault]); setVaultId(vault.id); setNewVault(false);
     } catch { setError("Could not create the vault. Check the name and try again."); }
     finally { setBusy(false); }
   }
@@ -338,30 +339,27 @@ export function NotesPanel() {
           : <path d="M4 4h7v10H4zM13 4h7v6h-7zM13 12h7v8h-7zM4 16h7v4H4z" />}</svg>
       </button>
     </Head>
-    {picking && <div className="pick-bar" role="toolbar" aria-label="Selected notes">
-      <button type="button" onClick={() => setPicked([])}>Cancel</button>
-      <strong role="status">{picked.length} selected</strong>
-      <button type="button" onClick={() => setPicked(shown.filter((n) => !isLocked(n.id)).map((n) => n.id))}>Select all</button>
-      <button type="button" className="danger" onClick={() => void removePicked()}><Icon name="trash" /> Delete</button>
-    </div>}
-    {!guest && (!online || pendingCount > 0) && <p className="muted" role="status" style={{ marginTop: 8 }}>{!online ? "Offline — changes are saved on this device and will sync when connected." : `${pendingCount} note change${pendingCount === 1 ? "" : "s"} waiting to sync.`}</p>}
-    {error && <ErrorNote text={error} />}
-    {notes.length > 5 && <Search value={query} onChange={setQuery} />}
     {!vaults.length ? <section className="card" style={{ maxWidth: 520, marginTop: 20 }}>
       <h2>Create your first vault</h2>
       <Field id="vault-name" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
       <Button primary disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
     </section> : <>
-      <div className="vaults">
-        <label htmlFor="vault-select" className="muted">Vault</label>
-        <select id="vault-select" value={vaultId} onChange={(e) => setVaultId(e.target.value)}>
+      {picking ? <div className="pick-bar" role="toolbar" aria-label="Selected notes">
+        <button type="button" onClick={() => setPicked([])}>Cancel</button>
+        <strong role="status">{picked.length} selected</strong>
+        <button type="button" onClick={() => setPicked(shown.filter((n) => !isLocked(n.id)).map((n) => n.id))}>Select all</button>
+        <button type="button" className="danger" onClick={() => void removePicked()}><Icon name="trash" /> Delete</button>
+      </div> : <div className="notes-bar">
+        <select aria-label="Vault" value={newVault ? "+" : vaultId} onChange={(e) => { setNewVault(e.target.value === "+"); if (e.target.value !== "+") setVaultId(e.target.value); }}>
           {vaults.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+          <option value="+">New vault…</option>
         </select>
-      </div>
-      <details><summary>New vault</summary>
+        {notes.length > 5 && <Search value={query} onChange={setQuery} />}
+      </div>}
+      {newVault && !picking && <div>
         <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
-      </details>
+      </div>}
       <ul className={view === "grid" ? "notes grid" : "notes"} ref={masonry}>
         {shown.map(note => <li data-note={note.id} data-picked={picked.includes(note.id) || undefined} className="note-card" data-size={isLocked(note.id) ? "m" : note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
           <button type="button" className="note-main" aria-pressed={picking ? picked.includes(note.id) : undefined}

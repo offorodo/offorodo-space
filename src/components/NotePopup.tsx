@@ -153,7 +153,13 @@ export function NotePopup(props: Props) {
     <section ref={dialog} className={full ? "npop full" : "npop"} data-tint={props.tint} role="dialog" aria-modal="true" aria-label={title || "Note"}>
       <div className="npop-drag-handle" aria-hidden="true" onPointerDown={startSwipe} onPointerMove={moveSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe} />
       <header className="npop-head">
-        <input aria-label="Title" value={title} readOnly={props.sealed || lockedOut} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => { if (!props.readOnly) void save(true); }} />
+        <input aria-label="Title" enterKeyHint="next" onKeyDown={(e) => {
+          // Enter moves on to the note itself.
+          if (e.key !== "Enter" || e.nativeEvent.isComposing || !body.current) return;
+          e.preventDefault();
+          body.current.focus();
+          window.getSelection()?.collapse(body.current.firstElementChild ?? body.current, 0);
+        }} value={title} readOnly={props.sealed || lockedOut} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => { if (!props.readOnly) void save(true); }} />
         <div className="npop-window">
           {!props.readOnly && note.id && <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />}
           <IconButton icon={full ? "shrink" : "expand"} label={full ? "Smaller" : "Full screen"} onClick={() => setFull(!full)} />
