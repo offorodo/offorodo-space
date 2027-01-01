@@ -149,8 +149,8 @@ function thumbnail(url: string) {
   return found;
 }
 
-/** The page's preview image, looked up when the item has none of its own. */
-export function useThumbnail(url?: string | null, image?: string | null) {
+/** Preview card. Clicking it opens the link, or calls `onOpen` when given. Without a `url` it shows the initial. */
+export function Card({ url, title, sub, image, onOpen, selected, meta, pressed, children }: { meta?: ReactNode; pressed?: boolean; selected?: boolean; url?: string | null; title: string; sub: ReactNode; image?: string | null; onOpen?: () => void; children: ReactNode }) {
   const [found, setFound] = useState<Thumb>({});
   useEffect(() => {
     let live = true;
@@ -158,15 +158,9 @@ export function useThumbnail(url?: string | null, image?: string | null) {
     if (url && !image) void thumbnail(url).then((next) => { if (live) setFound(next); });
     return () => { live = false; };
   }, [url, image]);
-  return image || found.image;
-}
-
-/** Preview card. Clicking it opens the link, or calls `onOpen` when given. Without a `url` it shows the initial. */
-export function Card({ url, title, sub, image, onOpen, selected, meta, pressed, children }: { meta?: ReactNode; pressed?: boolean; selected?: boolean; url?: string | null; title: string; sub: ReactNode; image?: string | null; onOpen?: () => void; children: ReactNode }) {
-  const shot = useThumbnail(url, image);
   const letter = <b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>;
   const body = <>
-    <span className="tile-shot">{url ? <Shot url={url} image={shot} fallback={letter} /> : letter}</span>
+    <span className="tile-shot">{url ? <Shot url={url} image={image || found.image} fallback={letter} /> : letter}</span>
     <strong>{title}</strong>
     <span className="muted">{sub}</span>
     {meta && <span className="tile-meta">{meta}</span>}

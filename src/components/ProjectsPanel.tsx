@@ -5,10 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { getApi } from "@/lib/api";
 import type { Project, ProjectInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
-import { Icon } from "./icons";
-import { Head, Modal, useHomepage, useView, useThumbnail, ErrorNote } from "./library";
-import { Entry, CopyItem } from "./entries";
-import { Shot } from "./Shot";
+import { Icon, IconButton, More } from "./icons";
+import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { useCreate } from "./Shortcuts";
 import { useAccess } from "./Access";
 import { LinkPreview } from "./LinkPreview";
@@ -74,12 +72,6 @@ function decodeSavedSnippet(value: string): string {
 
 function isEmbedSnippet(value: string) {
   return /<\s*(?:div|script|iframe)\b/i.test(value);
-}
-
-function ProjectShot({ project }: { project: Project }) {
-  const image = useThumbnail(project.url, project.preview_url);
-  const letter = <b aria-hidden="true">{project.title.charAt(0).toUpperCase()}</b>;
-  return <span className="project-shot"><Shot url={project.url} image={image} fallback={letter} /></span>;
 }
 
 export function ProjectsPanel() {
@@ -210,24 +202,23 @@ export function ProjectsPanel() {
     {error && <ErrorNote text={error} />}
     {look.toolbar}
     {look.none && <p className="muted">Nothing matches your search.</p>}
-    <ul className={`entries sheet projects as-${look.view}`}>
-      {look.shown.map(project => <Entry key={project.id} title={project.title} onOpen={() => openProject(project, undefined, router)}
-        lead={<ProjectShot project={project} />}
-        summary={project.description}
-        meta={[isSavedSubstackEmbed(project.url) ? "Substack embed" : new URL(project.url).hostname.replace(/^www\./, ""), project.visibility !== "private" && project.visibility, home.has(project.id) && "on homepage"].filter(Boolean).join(" · ")}>
+    <ul className={`tiles ${look.view}`}>
+      {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || (isSavedSubstackEmbed(project.url) ? "Substack embed" : new URL(project.url).hostname)}`} image={project.preview_url} onOpen={() => openProject(project, undefined, router)}>
+        {!guest && <IconButton icon="edit" label="Edit" onClick={() => startEdit(project)} />}
+        <CopyButton text={project.url} label="Copy link" icon="link" />
+        {!guest && <IconButton icon={home.has(project.id) ? "homeOff" : "home"} label={home.has(project.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(project.id)} onClick={() => void publish(project)} />}
+        <More>
           <button type="button" onClick={() => openProject(project, undefined, router)}>Open</button>
-          {!guest && <button type="button" onClick={() => startEdit(project)}>Edit</button>}
-          <CopyItem text={project.url} label="Copy link" />
-          {project.repository_url && <CopyItem text={project.repository_url} label="Copy repository link" />}
-          {!guest && <button type="button" onClick={() => void publish(project)}>{home.has(project.id) ? "Remove from homepage" : "Add to homepage"}</button>}
           {!guest && <button type="button" disabled={busy} onClick={() => void setVisibility(project)}>{project.visibility === "public" ? "Make private" : "Make public"}</button>}
           <button type="button" disabled={busy} onClick={() => void duplicate(project)}>Duplicate</button>
+          {project.repository_url && <CopyButton text={project.repository_url} label="Copy repository link" />}
           {!guest && look.sort === "default" && look.shown.length === ordered.length && <>
             <button type="button" disabled={busy || ordered.indexOf(project) === 0} onClick={() => void move(ordered.indexOf(project), -1)}>Move earlier</button>
             <button type="button" disabled={busy || ordered.indexOf(project) === ordered.length - 1} onClick={() => void move(ordered.indexOf(project), 1)}>Move later</button>
           </>}
           {!guest && <button type="button" className="danger" disabled={busy} onClick={() => void remove(project)}>Delete</button>}
-      </Entry>)}
+        </More>
+      </Card>)}
     </ul>
     {!ordered.length && !error && <Empty title="No projects yet" hint="Paste a link and the name and preview are filled in for you." action="Add a project" onAction={() => { reset(); setAdding(true); }} />}
     {previewing && <SitePreview url={previewing.url} title={previewing.title} onClose={() => setPreviewing(null)} />}

@@ -6,8 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
-import { Entry, Favicon, CopyItem } from "./entries";
-import { Head, Modal, useHomepage, useView, ErrorNote } from "./library";
+import { IconButton, More } from "./icons";
+import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { useCreate } from "./Shortcuts";
 import { useAccess } from "./Access";
 import { LinkPreview } from "./LinkPreview";
@@ -82,22 +82,17 @@ export function BookmarksPanel() {
     {error && <ErrorNote text={error} />}
     {look.toolbar}
     {look.none && <p className="muted">Nothing matches your search.</p>}
-    {/* In the default order the list is already sorted by category, so each gets its own heading. */}
-    {[...new Set(look.shown.map(item => look.sort === "default" ? item.category : ""))].map(category => <div key={category}>
-      {category && <h2 className="category">{category}</h2>}
-      <ul className={`entries sheet bookmarks as-${look.view}`}>
-        {look.shown.filter(item => !category || item.category === category).map(item => <Entry key={item.id} href={item.url} title={item.title}
-          lead={<Favicon url={item.url} title={item.title} />}
-          summary={item.description}
-          meta={[new URL(item.url).hostname.replace(/^www\./, ""), home.has(item.id) && "on homepage"].filter(Boolean).join(" · ")}>
-          {!guest && <button type="button" onClick={() => edit(item)}>Edit</button>}
-          <CopyItem text={item.url} label="Copy link" />
-          {!guest && <button type="button" onClick={() => void publish(item)}>{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>}
+    <ul className={`tiles ${look.view}`}>
+      {look.shown.map(item => <Card key={item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
+        {!guest && <IconButton icon="edit" label="Edit" onClick={() => edit(item)} />}
+        <CopyButton text={item.url} label="Copy link" icon="link" />
+        {!guest && <IconButton icon={home.has(item.id) ? "homeOff" : "home"} label={home.has(item.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(item.id)} onClick={() => void publish(item)} />}
+        {(!guest || can("reading")) && <More>
           {can("reading") && <button type="button" onClick={() => void toReading(item)}>Save to Reading</button>}
           {!guest && <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>}
-        </Entry>)}
-      </ul>
-    </div>)}
+        </More>}
+      </Card>)}
+    </ul>
     {!ordered.length && !error && <Empty title="No bookmarks yet" hint="Keep the links you want to come back to." action="Add a bookmark" onAction={() => { reset(); setAdding(true); }} />}
     {(adding || editing) && <Modal title={editing ? "Edit bookmark" : "New bookmark"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}
