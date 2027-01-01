@@ -14,6 +14,7 @@ import { Motion } from "./Motion";
 import { Shortcuts } from "./Shortcuts";
 import { hintFor } from "@/lib/shortcuts";
 import { toggleTheme } from "@/lib/theme";
+import { hideBarsOnScroll } from "@/lib/hideBars";
 import { offlineStore } from "@/lib/offline/store";
 import { watchSync } from "@/lib/offline/sync";
 import { closeTopLayer, visit } from "@/lib/back";
@@ -68,6 +69,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("offorodo:back", back);
     return () => window.removeEventListener("offorodo:back", back);
   }, [path, router]);
+  // A new page starts with both bars showing.
+  useEffect(() => hideBarsOnScroll(), [path]);
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);

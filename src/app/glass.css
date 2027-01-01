@@ -32,3 +32,21 @@
 /* Solid again for anyone who asks their device for less transparency, and where blur is unsupported. */
 @media(prefers-reduced-transparency:reduce){.shell,.center,.j{--frost:var(--surface,var(--paper,var(--bg)));--frost-blur:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.shell,.center,.j{--frost:var(--surface,var(--paper,var(--bg)))}}
+
+/* Phones: the bars move out of the way while reading down (see lib/hideBars). The top bar moves with `top`,
+   not a transform, which would drag the floating + button inside it off the screen too. */
+@media(max-width:820px){
+  .shell .side{top:calc(var(--bars,0) * -64px)}
+  .shell .tabbar{transform:translateY(calc(var(--bars,0) * 100%))}
+  .shell .side>.button{bottom:calc(76px - var(--bars,0) * 60px + env(safe-area-inset-bottom))}
+  /* Anyone moving by keyboard keeps the bar they are on. */
+  .shell .side:has(:focus-visible),.shell .side:has(.scrim){top:0}
+  .shell .tabbar:has(:focus-visible){transform:none}
+  .bars-settle .shell .side{transition:top .28s cubic-bezier(.22,1,.36,1)}
+  .bars-settle .shell .tabbar{transition:transform .28s cubic-bezier(.22,1,.36,1)}
+  .bars-settle .shell .side>.button{transition:bottom .28s cubic-bezier(.22,1,.36,1)}
+  /* Icons only. The names stay in the markup, so screen readers still announce them. */
+  .shell .tabbar :is(a,button){font-size:0;gap:0;align-content:center;justify-content:center}
+  .shell .tabbar svg{width:24px;height:24px}
+}
+@media(prefers-reduced-motion:reduce){.shell :is(.side,.tabbar,.side>.button){transition:none!important}}
