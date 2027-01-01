@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebView;
 
@@ -23,6 +24,7 @@ public class MainActivity extends BridgeActivity {
                 handleBack();
             }
         });
+        useCutoutArea();
         hideStatusBar();
     }
 
@@ -64,6 +66,15 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         );
+    }
+
+    /* Without this, Android leaves a black strip beside the camera cutout when the status bar is hidden. */
+    private void useCutoutArea() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            WindowManager.LayoutParams params = getWindow().getAttributes();
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(params);
+        }
     }
 
     private void hideStatusBar() {

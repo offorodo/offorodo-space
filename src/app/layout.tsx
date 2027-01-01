@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./owner.css";
 import "./dock.css";
@@ -39,6 +39,9 @@ export const metadata: Metadata = {
     description: "The personal website and digital space of Offorodo.",
   },
 };
+
+// Lets the page reach behind the camera cutout; glass.css keeps the controls clear of it.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
