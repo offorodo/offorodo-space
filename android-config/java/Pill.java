@@ -16,12 +16,12 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-/** The small card at the bottom of the screen that says what is being saved, and how it went. */
+/** The small pill at the bottom of the screen that says how saving went. */
 final class Pill {
     private final Activity screen;
     private final LinearLayout card;
     private final ProgressBar spinner;
-    private final TextView badge, headline, detail;
+    private final TextView badge, headline;
     private final Runnable leave = new Runnable() {
         @Override public void run() {
             card.animate().translationY(dp(40)).alpha(0f).setDuration(220).setInterpolator(new DecelerateInterpolator())
@@ -35,46 +35,38 @@ final class Pill {
     };
     private boolean leaving;
 
-    Pill(Activity screen, String preview) {
+    Pill(Activity screen) {
         this.screen = screen;
         card = new LinearLayout(screen);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(14), dp(12), dp(22), dp(12));
+        card.setPadding(dp(8), dp(7), dp(14), dp(7));
         GradientDrawable glass = new GradientDrawable();
         glass.setColor(Color.parseColor("#F21C1C1E"));
-        glass.setCornerRadius(dp(32));
+        glass.setCornerRadius(dp(24));
         glass.setStroke(dp(1), Color.parseColor("#26FFFFFF"));
         card.setBackground(glass);
-        card.setElevation(dp(10));
+        card.setElevation(dp(6));
 
         FrameLayout icon = new FrameLayout(screen);
         spinner = new ProgressBar(screen);
         spinner.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
-        icon.addView(spinner, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
-        badge = text(18, Color.parseColor("#101012"));
+        icon.addView(spinner, new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
+        badge = text(12, Color.parseColor("#101012"));
         badge.setGravity(Gravity.CENTER);
         badge.setTypeface(Typeface.DEFAULT_BOLD);
         badge.setVisibility(View.GONE);
-        icon.addView(badge, new FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER));
-        card.addView(icon, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        icon.addView(badge, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        card.addView(icon, new LinearLayout.LayoutParams(dp(22), dp(22)));
 
-        LinearLayout words = new LinearLayout(screen);
-        words.setOrientation(LinearLayout.VERTICAL);
-        headline = text(15, Color.WHITE);
+        headline = text(13, Color.WHITE);
         headline.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        headline.setMaxWidth(dp(250));
+        headline.setMaxWidth(dp(240));
+        headline.setMaxLines(2);
+        headline.setEllipsize(TextUtils.TruncateAt.END);
         headline.setText("Saving…");
-        words.addView(headline);
-        detail = text(12, Color.parseColor("#A8A8AD"));
-        detail.setMaxWidth(dp(250));
-        detail.setSingleLine(true);
-        detail.setEllipsize(TextUtils.TruncateAt.END);
-        detail.setText(preview);
-        detail.setVisibility(preview.isEmpty() ? View.GONE : View.VISIBLE);
-        words.addView(detail);
         LinearLayout.LayoutParams beside = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        beside.leftMargin = dp(12);
-        card.addView(words, beside);
+        beside.leftMargin = dp(8);
+        card.addView(headline, beside);
 
         FrameLayout root = new FrameLayout(screen);
         root.setClipChildren(false);
@@ -94,7 +86,6 @@ final class Pill {
     void result(String message) {
         boolean saved = message.startsWith("Saved");
         headline.setText(message.endsWith(".") ? message.substring(0, message.length() - 1) : message);
-        if (!saved) detail.setVisibility(View.GONE);
         spinner.setVisibility(View.GONE);
         GradientDrawable circle = new GradientDrawable();
         circle.setShape(GradientDrawable.OVAL);

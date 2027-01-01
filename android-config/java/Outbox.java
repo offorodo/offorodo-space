@@ -2,6 +2,7 @@ package com.offorodo.space;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.webkit.CookieManager;
@@ -63,9 +64,12 @@ final class Outbox {
         });
     }
 
-    /** The first three words, without characters a note title cannot hold. */
+    /** The first three words, leaving links out; a bare link is named after its site. */
     static String noteTitle(String text) {
-        String[] words = text.replaceAll("[\\\\/\\p{Cntrl}]+", " ").trim().split("(?U)\\s+");
+        String plain = text.replaceAll("https?://\\S+", " ").trim();
+        if (plain.isEmpty()) plain = Uri.parse(find(text)).getHost();
+        if (plain == null) plain = "";
+        String[] words = plain.replaceAll("[\\\\/\\p{Cntrl}]+", " ").trim().split("[\\s\\p{Z}]+");
         StringBuilder title = new StringBuilder();
         for (int i = 0; i < words.length && i < 3; i++) title.append(i == 0 ? "" : " ").append(words[i]);
         String out = title.length() > 60 ? title.substring(0, 60).trim() : title.toString();

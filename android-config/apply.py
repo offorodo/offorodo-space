@@ -11,14 +11,14 @@ shutil.copytree(config / "res", main / "res", dirs_exist_ok=True)
 
 share = ['<activity android:name=".ShareActivity" android:exported="false" android:excludeFromRecents="true"'
          ' android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar" />']
-for alias, icon, label in (("ToBookmarks", "ic_bookmark", "Save to Bookmarks"), ("ToReading", "ic_reading", "Save to Reading")):
+for alias, icon, label in (("ToNote", "offorodo_icon", "Save to Note"), ("ToReading", "ic_reading", "Save to Reading")):
     share.append(f'<activity-alias android:name=".{alias}" android:targetActivity=".ShareActivity" android:exported="true"'
                  f' android:icon="@mipmap/{icon}" android:label="{label}"><intent-filter>'
                  '<action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />'
                  '<data android:mimeType="text/plain" /></intent-filter></activity-alias>')
 
 # "Save to Note" in the menu that appears on selected text, in any app that offers it.
-share.append('<activity-alias android:name=".ToNote" android:targetActivity=".ShareActivity" android:exported="true"'
+share.append('<activity-alias android:name=".SelectionToNote" android:targetActivity=".ShareActivity" android:exported="true"'
              ' android:icon="@mipmap/offorodo_icon" android:label="Save to Note"><intent-filter>'
              '<action android:name="android.intent.action.PROCESS_TEXT" /><category android:name="android.intent.category.DEFAULT" />'
              '<data android:mimeType="text/plain" /></intent-filter></activity-alias>')

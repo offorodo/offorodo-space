@@ -5,7 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.WindowManager;
 
-/** Target of "Save to Bookmarks" and "Save to Reading" in the share sheet, and "Save to Note" on selected text; shows no screen. */
+/** Target of "Save to Note" and "Save to Reading" in the share sheet, and "Save to Note" on selected text. */
 public class ShareActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
@@ -19,27 +19,23 @@ public class ShareActivity extends Activity {
             finish();
             return;
         }
-        if (selection) {
-            CharSequence picked = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
-            String text = picked == null ? "" : picked.toString().trim();
-            if (text.isEmpty()) {
-                finish();
-                return;
-            }
-            show(Outbox.noteTitle(text));
-            Outbox.addNote(getApplicationContext(), text, closeIfQuiet);
+        CharSequence raw = intent.getCharSequenceExtra(selection ? Intent.EXTRA_PROCESS_TEXT : Intent.EXTRA_TEXT);
+        String text = raw == null ? "" : raw.toString().trim();
+        if (text.isEmpty()) {
+            finish();
             return;
         }
-        String url = Outbox.find(intent.getStringExtra(Intent.EXTRA_TEXT));
-        if (url.isEmpty()) {
-            show("");
-            pill.result("No link found in what you shared.");
+        String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+        String title = subject == null ? "" : subject.trim();
+        String url = Outbox.find(text);
+        show();
+        // Android offers both share entries for any text, so Reading without a link saves a note.
+        if (!url.isEmpty() && intent.getComponent().getClassName().endsWith(".ToReading")) {
+            Outbox.add(getApplicationContext(), url, title, false, closeIfQuiet);
             return;
         }
-        boolean bookmark = intent.getComponent().getClassName().endsWith(".ToBookmarks");
-        String title = intent.getStringExtra(Intent.EXTRA_SUBJECT);
-        show(title == null || title.isEmpty() ? url : title);
-        Outbox.add(getApplicationContext(), url, title == null ? "" : title, bookmark, closeIfQuiet);
+        if (!selection && !url.isEmpty() && !title.isEmpty() && !text.contains(title)) text = title + "\n\n" + text;
+        Outbox.addNote(getApplicationContext(), text, closeIfQuiet);
     }
 
     private Pill pill;
@@ -49,8 +45,8 @@ public class ShareActivity extends Activity {
         @Override public void run() { if (!pill.isLeaving()) finish(); }
     };
 
-    private void show(String preview) {
-        pill = new Pill(this, preview);
+    private void show() {
+        pill = new Pill(this);
         screen = new Outbox.Screen() {
             @Override public void result(String text) { pill.result(text); }
         };
