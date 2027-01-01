@@ -32,11 +32,7 @@ function RecoveryCodes({ onChange }: { onChange: () => void }) {
 
   function download() {
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([`Offorodo Space recovery codes. Each works once.
-
-${codes!.join("
-")}
-`], { type: "text/plain" }));
+    link.href = URL.createObjectURL(new Blob([`Offorodo Space recovery codes. Each works once.\\n\\n${codes!.join("\\n")}\\n`], { type: "text/plain" }));
     link.download = "offorodo-recovery-codes.txt";
     link.click();
     URL.revokeObjectURL(link.href);
@@ -46,10 +42,8 @@ ${codes!.join("
     <p className="muted">These reset your password if you forget it. {remaining === null ? "" : remaining ? `${remaining} unused.` : "You have none yet."}</p>
     {codes ? <>
       <p><strong>Save these now. They are not shown again.</strong></p>
-      <pre>{codes.join("
-")}</pre>
-      <div className="quick"><Button primary onClick={download}>Download</Button><Button onClick={() => void navigator.clipboard.writeText(codes.join("
-")).then(() => toast("Codes copied"))}>Copy</Button><Button onClick={() => setCodes(null)}>I have saved them</Button></div>
+      <pre>{codes.join("\\n")}</pre>
+      <div className="quick"><Button primary onClick={download}>Download</Button><Button onClick={() => void navigator.clipboard.writeText(codes.join("\\n")).then(() => toast("Codes copied"))}>Copy</Button><Button onClick={() => setCodes(null)}>I have saved them</Button></div>
     </> : <form onSubmit={create} className="narrow">
       <Field id="recovery-password" label="Current password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       {error && <Notice>{error}</Notice>}
