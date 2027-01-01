@@ -658,3 +658,15 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .nav-edit .mini{min-width:40px;min-height:36px}
 /* An open article has its own highlights button where the add button would be. */
 .shell:has(.reading) .side>.button{display:none}
+
+.fl { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+.fl article { border: 1px solid #8884; border-radius: 12px; padding: 1rem; }
+.fl h3 { margin: 0; }
+.fl-row { display: flex; gap: .9rem; align-items: center; padding: .6rem 0; border-top: 1px solid #8883; }
+.fl-row small { display: block; }
+.fl-row input { max-width: 7rem; }
+.fl-ring { flex: none; width: 4rem; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.fl-ring::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--bg); }
+.fl-ring span { position: relative; font-size: .85rem; font-weight: 600; color: var(--fg); }
+.fl > article { padding: .25rem 1rem .5rem !important; }
+.fl .fl-row input { max-width: 7rem; min-height: 32px !important; padding: 4px 10px !important; margin-top: 4px; }

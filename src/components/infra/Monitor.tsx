@@ -6,6 +6,7 @@ import { COUNTERS, MIN_FORECAST_DAYS, READING_LABEL, dayOf, fmt, group, idOf, mo
 import { Connections } from "../Connections";
 import { Button, Notice, Skeleton } from "../ui";
 import { Chart } from "./Chart";
+import { FreeLimits } from "./FreeLimits";
 import { useInventory } from "./useInventory";
 import { useUsage, type Range } from "./useUsage";
 
@@ -91,6 +92,7 @@ export function Monitor() {
     {connect && <Connections onClose={() => setConnect(false)} onSaved={() => void usage.reload()} />}
     {usage.error && <Notice>{usage.error}{data && " Showing earlier data."}</Notice>}
     {!data && !usage.error && <Skeleton lines={6} />}
+    <FreeLimits accounts={inventory.listing?.accounts ?? []} />
 
     {data && <>
       <div className="mon-lanes">{HEADLINE.map(([name, source]) => <section key={name} aria-label={name}>
