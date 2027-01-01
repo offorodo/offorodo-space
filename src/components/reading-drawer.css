@@ -107,3 +107,5 @@
   .shell:has(> .drawer[data-open=true]) > .main:has(> .reading) { padding-right:0; padding-left:320px; }
 }
 @media (prefers-reduced-motion:reduce) { .shell .drawer, .shell .drawer[data-open=true], .shell .drawer-shade, .shell .drawer-shade[data-open=true], .shell > .main { transition:none; } }
+/* Phones: a slimmer panel, leaving more of the article in view. */
+@media (pointer:coarse) and (max-width:600px) { .shell .drawer { width:min(272px,74vw); } }
