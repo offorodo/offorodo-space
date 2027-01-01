@@ -40,3 +40,9 @@
   .shell .main:has(> .notes-page){max-width:none;padding-inline:32px}
   .shell .notes-bar>:not(select){max-width:520px}
 }
+
+/* Never more than four columns, however wide the window. */
+@media(min-width:821px){
+  .shell .notes{grid-template-columns:repeat(auto-fill,minmax(max(250px,calc((100% - 48px)/4)),1fr))}
+  .shell .notes.grid{grid-template-columns:repeat(auto-fill,minmax(max(220px,calc((100% - 30px)/4)),1fr))}
+}
