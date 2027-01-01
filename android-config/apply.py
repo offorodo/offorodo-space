@@ -17,6 +17,12 @@ for alias, icon, label in (("ToBookmarks", "ic_bookmark", "Save to Bookmarks"), 
                  '<action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" />'
                  '<data android:mimeType="text/plain" /></intent-filter></activity-alias>')
 
+# "Save to Note" in the menu that appears on selected text, in any app that offers it.
+share.append('<activity-alias android:name=".ToNote" android:targetActivity=".ShareActivity" android:exported="true"'
+             ' android:icon="@mipmap/offorodo_icon" android:label="Save to Note"><intent-filter>'
+             '<action android:name="android.intent.action.PROCESS_TEXT" /><category android:name="android.intent.category.DEFAULT" />'
+             '<data android:mimeType="text/plain" /></intent-filter></activity-alias>')
+
 manifest = main / "AndroidManifest.xml"
 text = manifest.read_text()
 for old, new in (

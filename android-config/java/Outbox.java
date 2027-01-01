@@ -22,7 +22,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Every shared link is written to disk first and removed only once the server has it.
+ * Every shared link or selected text is written to disk first and removed only once the server has it.
  * All work runs on one thread, so a link is never sent twice at the same time.
  */
 final class Outbox {
@@ -34,6 +34,9 @@ final class Outbox {
         final boolean stop;
         Later(String why, boolean stop) { super(why); this.stop = stop; }
     }
+
+    /** The title is already in use. */
+    private static final class Taken extends Exception {}
 
     static String find(String text) {
         if (text == null) return "";
@@ -54,6 +57,32 @@ final class Outbox {
                     drain(app, id);
                 } catch (JSONException e) {
                     toast(app, "Not saved: couldn't keep the link.");
+                }
+                new Handler(Looper.getMainLooper()).post(done);
+            }
+        });
+    }
+
+    /** The first three words, without characters a note title cannot hold. */
+    static String noteTitle(String text) {
+        String[] words = text.replaceAll("[\\\\/\\p{Cntrl}]+", " ").trim().split("(?U)\\s+");
+        StringBuilder title = new StringBuilder();
+        for (int i = 0; i < words.length && i < 3; i++) title.append(i == 0 ? "" : " ").append(words[i]);
+        String out = title.length() > 60 ? title.substring(0, 60).trim() : title.toString();
+        return out.isEmpty() ? "Saved text" : out;
+    }
+
+    static void addNote(final Context app, final String text, final Runnable done) {
+        WORKER.execute(new Runnable() {
+            @Override public void run() {
+                String id = UUID.randomUUID().toString();
+                try {
+                    JSONArray queue = load(app);
+                    queue.put(new JSONObject().put("id", id).put("text", text));
+                    store(app, queue);
+                    drain(app, id);
+                } catch (JSONException e) {
+                    toast(app, "Not saved: couldn't keep the text.");
                 }
                 new Handler(Looper.getMainLooper()).post(done);
             }
@@ -82,7 +111,7 @@ final class Outbox {
             JSONObject link = queue.optJSONObject(i);
             if (link == null) continue;
             boolean isFresh = link.optString("id").equals(fresh);
-            String to = name(link.optBoolean("bookmark"));
+            String to = link.has("text") ? "Notes" : name(link.optBoolean("bookmark"));
             String why = stopped;
             if (why == null) {
                 try {
@@ -93,16 +122,16 @@ final class Outbox {
                     why = e.getMessage();
                     if (e.stop) stopped = why;
                 } catch (Exception e) {
-                    // The server rejected the link itself: retrying would never work.
+                    // The server rejected the item itself: retrying would never work.
                     toast(app, "Not saved to " + to + ": " + e.getMessage());
                     continue;
                 }
             }
             left.put(link);
-            if (isFresh) toast(app, why + " Link kept; it will be saved later.");
+            if (isFresh) toast(app, why + " Kept; it will be saved later.");
         }
         store(app, left);
-        if (older > 0) toast(app, "Saved " + older + " waiting link" + (older == 1 ? "." : "s."));
+        if (older > 0) toast(app, "Saved " + older + " waiting item" + (older == 1 ? "." : "s."));
     }
 
     private static void send(JSONObject link) throws Exception {
@@ -110,6 +139,10 @@ final class Outbox {
         if (cookie == null) throw new Later("You're signed out.", true);
         String csrf = new JSONObject(call("/api/v1/auth/session", cookie, null, null))
                 .getJSONObject("data").getString("csrf_token");
+        if (link.has("text")) {
+            sendNote(link.getString("text"), cookie, csrf);
+            return;
+        }
         String url = link.getString("url"), title = link.optString("title");
         boolean bookmark = link.optBoolean("bookmark");
         if (title.trim().isEmpty() || !find(title).isEmpty()) title = pageTitle(url);
@@ -118,6 +151,30 @@ final class Outbox {
         JSONObject body = new JSONObject().put("url", url);
         if (!title.isEmpty()) body.put("title", title);
         call(bookmark ? "/api/v1/bookmarks" : "/api/v1/reading/save", cookie, body, csrf);
+    }
+
+    /** Saves into the first vault, the one Notes opens with. A taken title gets a number. */
+    private static void sendNote(String text, String cookie, String csrf) throws Exception {
+        JSONArray vaults = new JSONObject(call("/api/v1/vaults", cookie, null, null)).getJSONArray("data");
+        JSONObject vault = vaults.length() > 0 ? vaults.getJSONObject(0)
+                : new JSONObject(call("/api/v1/vaults", cookie, new JSONObject().put("name", "Personal"), csrf)).getJSONObject("data");
+        String notes = "/api/v1/vaults/" + vault.getString("id") + "/notes";
+        String title = noteTitle(text);
+        for (int n = 1; n <= 20; n++) {
+            String path = "/" + title + (n > 1 ? " " + n : "") + ".md";
+            try {
+                call(notes, cookie, new JSONObject().put("path", path).put("content", text), csrf);
+                return;
+            } catch (Taken e) {
+                // The same text under the same title is already saved, e.g. the reply was lost last time.
+                JSONArray saved = new JSONObject(call(notes + "?include=content", cookie, null, null)).getJSONArray("data");
+                for (int i = 0; i < saved.length(); i++) {
+                    JSONObject note = saved.getJSONObject(i);
+                    if (note.optString("path").equalsIgnoreCase(path) && note.optString("content").equals(text)) return;
+                }
+            }
+        }
+        throw new IOException("too many notes already have this title.");
     }
 
     private static String call(String path, String cookie, JSONObject body, String csrf) throws Exception {
@@ -144,6 +201,7 @@ final class Outbox {
             throw new Later("Can't reach the server.", true);
         }
         if (status >= 200 && status < 300) return text;
+        if (status == 409) throw new Taken();
         if (status == 401) throw new Later("You're signed out.", true);
         if (status == 400 || status == 413 || status == 422) {
             JSONObject error = new JSONObject(text).optJSONObject("error");
