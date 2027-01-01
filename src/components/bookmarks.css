@@ -1,33 +1,73 @@
-.bm-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -6px;padding:8px 6px 14px}
-.shell .bm-chips button{flex:none;padding:7px 16px;border:1px solid var(--line);border-radius:99px;background:var(--surface);color:var(--muted);font:500 13px var(--sans);cursor:pointer}
-.shell .bm-chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-.m-only{display:none!important}
-/* Phone: one quiet grouped list, a single menu per row. */
+/* Toolbar: one compact line, then categories. */
+.shell .bm .toolbar{align-items:center;gap:8px;margin-bottom:10px}
+.shell .bm .toolbar input.find,.shell .bm .toolbar select{height:40px;min-height:0;border-radius:10px}
+.shell .bm .toolbar .tool-icon{border-radius:10px}
+.bm-chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-bottom:16px;padding:2px}
+.shell .bm-chips button{flex:none;min-height:32px;padding:4px 12px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);font:500 13px var(--sans);cursor:pointer}
+.shell .bm-chips button:hover{color:var(--fg)}
+.shell .bm-chips button[aria-pressed=true]{border-color:var(--line);background:var(--surface);color:var(--fg)}
+
+/* Grid */
+.shell .bm-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin:0 0 24px;padding:0;list-style:none}
+.shell .bm-card{position:relative;display:flex;min-width:0;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.shell .bm-card:has(.more[open]){z-index:5}
+.shell .bm-card>a{display:flex;flex:1;flex-direction:column;min-width:0;border-radius:inherit;color:var(--fg);text-decoration:none}
+.shell .bm-card>a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.bm-shot{position:relative;display:grid;place-items:center;flex:none;aspect-ratio:16/9;overflow:hidden;border-bottom:1px solid var(--line);border-radius:13px 13px 0 0;background:var(--soft,var(--surface))}
+.bm-shot>*{grid-area:1/1}
+.bm-shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center}
+.bm-shot b{color:var(--muted);font:400 30px var(--serif)}
+.bm-text{display:flex;flex:1;flex-direction:column;justify-content:space-between;gap:8px;padding:10px 12px 12px}
+.bm-text>strong{display:-webkit-box;min-height:2.7em;overflow:hidden;overflow-wrap:anywhere;-webkit-line-clamp:2;-webkit-box-orient:vertical;font:550 14px/1.35 var(--sans)}
+.bm-source{display:flex;align-items:center;gap:6px;min-width:0;color:var(--muted);font-size:12px;line-height:16px}
+.bm-source>span:not(.bm-home){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bm-source>img,.bm-source>.icon{flex:none;width:14px;height:14px;border-radius:3px}
+.bm-home{display:flex;flex:none;margin-left:auto}
+.bm-home .icon{width:13px;height:13px}
+
+/* One menu per bookmark. It is placed against the card so it stays on screen. */
+.shell .bm-card .more{position:static}
+.shell .bm-card .more summary{position:absolute;top:8px;right:8px;width:32px;height:32px;border:1px solid var(--frost-line,var(--line));border-radius:9px;background:var(--frost,var(--surface));-webkit-backdrop-filter:var(--frost-blur,none);backdrop-filter:var(--frost-blur,none);color:var(--fg);line-height:normal;cursor:pointer}
+.shell .bm-card .menu{top:44px;right:8px;min-width:208px;max-width:calc(100vw - 32px)}
+.shell .bm-card .menu button{display:flex;align-items:center;gap:10px;min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:none;color:var(--fg);font:14px var(--sans);text-align:left;white-space:nowrap;cursor:pointer}
+.shell .bm-card .menu button:hover{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.shell .bm-card .menu button:disabled{opacity:.4}
+.shell .bm-card .menu .danger{color:var(--warn)}
+@media(hover:hover) and (pointer:fine){
+  .shell .bm-card .more:not([open]) summary{opacity:0}
+  .shell .bm-card:hover .more summary,.shell .bm-card:focus-within .more summary{opacity:1}
+  .shell .bm-card:hover{border-color:color-mix(in srgb,var(--fg) 22%,transparent);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+}
+@media(pointer:coarse){
+  .shell .bm-card .more summary{width:34px;height:34px}
+  .shell .bm-card .more summary::after{content:"";position:absolute;inset:-5px}
+  .shell .bm-card .menu{top:46px}
+  .shell .bm-card .menu button{min-height:44px}
+  .shell .bm-chips button{min-height:40px}
+}
+
+/* List */
+.shell .bm-items.rows{grid-template-columns:minmax(0,1fr);gap:8px}
+.shell .bm-items.rows .bm-card>a{flex-direction:row;align-items:center;gap:12px;padding:8px 56px 8px 8px}
+.shell .bm-items.rows .bm-shot{width:96px;border:1px solid var(--line);border-radius:8px}
+.shell .bm-items.rows .bm-text{min-width:0;justify-content:center;gap:4px;padding:0}
+.shell .bm-items.rows .bm-text>strong{min-height:0;-webkit-line-clamp:1}
+.shell .bm-items.rows .bm-home{margin-left:4px}
+.shell .bm-items.rows .more summary{top:50%;translate:0 -50%;opacity:1;border-color:transparent;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.shell .bm-items.rows .menu{top:calc(100% - 8px)}
+
 @media(max-width:600px){
-  .shell .bm .m-only{display:flex!important;align-items:center;gap:10px}
-  .shell .bm .tiles{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
-  .shell .bm .tile{display:flex;flex-direction:row;align-items:center;padding:10px 4px 10px 12px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;transform:none}
-  .shell .bm .tile+.tile{border-top:1px solid var(--line)}
-  .shell .bm .tile button.tile-main,.shell .bm .tile a.tile-main{flex:1;min-width:0;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:22px 22px;column-gap:12px;padding:0;align-items:center}
-  .shell .bm .tile-shot{grid-row:1/-1;width:44px;height:44px;aspect-ratio:1;border-radius:12px}
-  .shell .bm .tile-shot b{font:600 17px var(--sans)}
-  .shell .bm .tile-main>strong{margin:0;padding:0;font:500 14.5px/22px var(--sans);display:block;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-  .shell .bm .tile-main>.muted{padding:0;font-size:12px}
-  .shell .bm .tile .item-actions{position:static;display:flex;flex:none;width:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
-  .shell .bm.owner .item-actions>button{display:none}
-  .shell .bm .item-actions summary{display:grid;place-items:center;width:40px;height:40px;color:var(--muted)}
+  .shell .bm-items{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .shell .bm-items.tiles .bm-card:nth-child(odd) .menu{right:auto;left:0}
+  .shell .bm-items.tiles .bm-card:nth-child(even) .menu{right:0}
+  .bm-text{padding:8px 10px 10px}
+  .bm-text>strong{font-size:13px}
+  .shell .bm-items.rows .bm-shot{width:72px}
 }
+
 @media(prefers-reduced-motion:no-preference){
-  .shell .bm .tile{animation:bm-in .38s cubic-bezier(.22,1,.36,1) backwards}
-  .shell .bm .tile.leaving{animation:bm-out .32s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none;overflow:hidden}
-  .shell .bm .bm-chips button{transition:background .2s,color .2s,scale .2s}
-  .shell .bm .bm-chips button:active,.shell .bm .item-actions button:active{scale:.9}
-  .shell .bm .item-actions [aria-pressed=true]{animation:bm-pop .35s ease}
+  .shell .bm-card{transition:border-color .2s,box-shadow .2s}
+  .shell .bm-card .more summary{transition:opacity .2s}
+  .shell .bm-card.leaving{animation:bm-out .32s ease forwards;pointer-events:none}
 }
-@keyframes bm-in{from{opacity:0;scale:.96;translate:0 8px}}
-@keyframes bm-out{to{opacity:0;scale:.95;translate:-24px 0}}
-@keyframes bm-pop{50%{scale:1.3}}
-@media(max-width:600px) and (prefers-reduced-motion:no-preference){
-  .shell .bm .tile.leaving{animation-name:bm-collapse}
-}
-@keyframes bm-collapse{0%{max-height:220px}55%{opacity:0;translate:-40px 0;max-height:220px}100%{opacity:0;translate:-40px 0;max-height:0;padding-block:0;border-width:0;border-top-width:0}}
+@keyframes bm-out{to{opacity:0;scale:.96}}

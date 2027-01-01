@@ -140,7 +140,7 @@ export function ErrorNote({ text }: { text: string }) {
 
 type Thumb = { image?: string };
 const thumbs = new Map<string, Promise<Thumb>>();
-function thumbnail(url: string) {
+export function thumbnail(url: string) {
   let found = thumbs.get(url);
   if (!found) {
     found = fetch(`/link-preview?url=${encodeURIComponent(url)}`)

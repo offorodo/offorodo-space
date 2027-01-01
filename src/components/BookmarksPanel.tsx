@@ -6,16 +6,52 @@ import { saveToReading } from "@/lib/saveToReading";
 import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
-import "./overview.css";
 import "./bookmarks.css";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
-import { Icon, IconButton, More } from "./icons";
-import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
+import { Icon, More } from "./icons";
+import { Shot } from "./Shot";
+import { toast } from "./toast";
+import { Head, Modal, thumbnail, useHomepage, useView, ErrorNote } from "./library";
 import { useCreate } from "./Shortcuts";
 import { useAccess } from "./Access";
 import { LinkPreview } from "./LinkPreview";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
+
+function parts(url: string) {
+  try {
+    const u = new URL(url);
+    return { host: u.hostname.replace(/^www\./, ""), icon: /^https?:$/.test(u.protocol) ? `${u.origin}/favicon.ico` : "" };
+  } catch { return { host: url, icon: "" }; }
+}
+
+/** Preview, title and source. The whole card is the link; everything else sits in one menu. */
+function BookmarkCard({ item, leaving, onHome, children }: { item: Bookmark; leaving: boolean; onHome: boolean; children: React.ReactNode }) {
+  const [image, setImage] = useState("");
+  const [noIcon, setNoIcon] = useState(false);
+  useEffect(() => {
+    let live = true;
+    setImage(""); setNoIcon(false);
+    void thumbnail(item.url).then((found) => { if (live) setImage(found.image ?? ""); });
+    return () => { live = false; };
+  }, [item.url]);
+  const { host, icon } = parts(item.url);
+  const letter = <b aria-hidden="true">{(host.charAt(0) || "?").toUpperCase()}</b>;
+  return <li className={`bm-card${leaving ? " leaving" : ""}`}>
+    <a href={item.url} target="_blank" rel="noopener noreferrer">
+      <span className="bm-shot"><Shot url={item.url} image={image} fallback={letter} /></span>
+      <span className="bm-text">
+        <strong>{item.title}</strong>
+        <span className="bm-source">
+          {icon && !noIcon ? <img src={icon} alt="" width={16} height={16} loading="lazy" referrerPolicy="no-referrer" onError={() => setNoIcon(true)} /> : <Icon name="globe" />}
+          <span>{host}</span>
+          {onHome && <span className="bm-home" title="On your homepage" role="img" aria-label="On your homepage"><Icon name="home" /></span>}
+        </span>
+      </span>
+    </a>
+    <More>{children}</More>
+  </li>;
+}
 
 export function BookmarksPanel() {
   const router = useRouter();
@@ -73,6 +109,10 @@ export function BookmarksPanel() {
     catch { setError("Could not remove this bookmark."); }
     finally { setBusy(false); setLeaving(""); }
   }
+  async function copy(url: string) {
+    try { await navigator.clipboard.writeText(url); toast("Link copied"); }
+    catch { toast("Copy failed"); }
+  }
   async function publish(item: Bookmark) {
     if (!home.has(item.id) && item.visibility !== "public") {
       if (!window.confirm(`Make “${item.title}” public and show it on your homepage?`)) return;
@@ -85,7 +125,7 @@ export function BookmarksPanel() {
   }
   useCreate("bookmark", () => { reset(); setAdding(true); }, !loading);
   if (loading && !items.length) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
-  return <section className={guest ? "bm" : "bm owner"}>
+  return <section className="bm">
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}
     {look.toolbar}
@@ -93,21 +133,14 @@ export function BookmarksPanel() {
       {["", ...cats].map((c) => <button type="button" key={c} aria-pressed={active === c} onClick={() => setCat(c)}>{c || "All"}</button>)}
     </div>}
     {look.none && <p className="muted">Nothing matches your search.</p>}
-    <ul className={`tiles ${look.view}`}>
-      {shown.map(item => <Card key={item.id} leaving={leaving === item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
-        {!guest && <IconButton icon="edit" label="Edit" onClick={() => edit(item)} />}
-        <CopyButton text={item.url} label="Copy link" icon="copy" />
-        {!guest && <IconButton icon={home.has(item.id) ? "homeOff" : "home"} label={home.has(item.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(item.id)} onClick={() => void publish(item)} />}
-        {(!guest || can("reading")) && <More>
-          {!guest && <>
-            <button type="button" className="m-only" onClick={() => edit(item)}><Icon name="edit" />Edit</button>
-            <button type="button" className="m-only" onClick={() => void navigator.clipboard.writeText(item.url)}><Icon name="copy" />Copy link</button>
-            <button type="button" className="m-only" onClick={() => void publish(item)}><Icon name={home.has(item.id) ? "homeOff" : "home"} />{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>
-          </>}
-          {can("reading") && <button type="button" onClick={() => void toReading(item)}>Save to Reading</button>}
-          {!guest && <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>}
-        </More>}
-      </Card>)}
+    <ul className={`bm-items ${look.view}`}>
+      {shown.map(item => <BookmarkCard key={item.id} item={item} leaving={leaving === item.id} onHome={!guest && home.has(item.id)}>
+        {!guest && <button type="button" onClick={() => edit(item)}><Icon name="edit" />Edit</button>}
+        <button type="button" onClick={() => void copy(item.url)}><Icon name="copy" />Copy link</button>
+        {!guest && <button type="button" onClick={() => void publish(item)}><Icon name={home.has(item.id) ? "homeOff" : "home"} />{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>}
+        {can("reading") && <button type="button" onClick={() => void toReading(item)}><Icon name="book" />Save to Reading</button>}
+        {!guest && <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}><Icon name="trash" />Delete</button>}
+      </BookmarkCard>)}
     </ul>
     {!ordered.length && !error && <Empty title="No bookmarks yet" hint="Keep the links you want to come back to." action="Add a bookmark" onAction={() => { reset(); setAdding(true); }} />}
     {(adding || editing) && <Modal title={editing ? "Edit bookmark" : "New bookmark"} onClose={reset}>

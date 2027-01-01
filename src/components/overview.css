@@ -91,15 +91,14 @@
 }
 
 /* Frosted glass */
-.ov,.bm{--glass:color-mix(in srgb,var(--surface) 45%,transparent);--edge:color-mix(in srgb,#fff 55%,transparent);position:relative;isolation:isolate}
-.shell .ov :is(.ov-hero,.ov-card,.ov-tile),.shell .ov header nav.ov-actions>.btn:not(.primary),.shell .bm .tile,.shell .bm .bm-chips button:not([aria-pressed=true]){background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 28px rgba(20,20,50,.10)}
-:root[data-theme=dark] :is(.ov,.bm){--edge:rgba(255,255,255,.14)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.ov,.bm){--edge:rgba(255,255,255,.14)}}
+.ov{--glass:color-mix(in srgb,var(--surface) 45%,transparent);--edge:color-mix(in srgb,#fff 55%,transparent);position:relative;isolation:isolate}
+.shell .ov :is(.ov-hero,.ov-card,.ov-tile),.shell .ov header nav.ov-actions>.btn:not(.primary){background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 28px rgba(20,20,50,.10)}
+:root[data-theme=dark] .ov{--edge:rgba(255,255,255,.14)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ov{--edge:rgba(255,255,255,.14)}}
 .ov-stats p{background:color-mix(in srgb,var(--surface) 40%,transparent)}
-.shell .bm .bm-chips button:not([aria-pressed=true]){box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 
 /* Refinement: neutral glass, sans headings, staggered entrance. */
-.ov,.bm{--glass:color-mix(in srgb,var(--surface) 72%,transparent);--edge:var(--line)}
+.ov{--glass:color-mix(in srgb,var(--surface) 72%,transparent);--edge:var(--line)}
 .shell .ov .ov-hero h1,.ov h2,.ov-big,.ov-stats strong,.ov-tile strong{font-family:var(--sans);font-weight:600}
 .shell .ov header nav.ov-actions>.btn:not(.primary){color:var(--fg)}
 @media(prefers-reduced-motion:no-preference){
