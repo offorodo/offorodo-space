@@ -1,0 +1,31 @@
+/* The view switch sits beside the title, where the plus used to be on phones. */
+.shell .notes-page .head h1{margin-right:auto}
+.shell .view-switch{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:none;color:var(--fg);cursor:pointer}
+.view-switch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+
+/* Grid view: compact tiles, every action inside the opened note. */
+.shell .notes.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));column-gap:10px}
+.shell .notes.grid>.note-card{margin-bottom:10px;border-radius:14px}
+.shell .notes.grid :is(.note-foot,.note-date){display:none}
+.shell .notes.grid .note-main{gap:10px;padding:16px;border-radius:14px}
+.shell .notes.grid .note-text{-webkit-line-clamp:10;color:var(--fg);font-size:14px;line-height:1.45}
+.shell .notes.grid .note-pinned{display:block}
+.note-pinned{display:none;align-self:flex-end;margin:-8px -8px -14px 0;color:var(--muted)}
+.note-pinned .icon{width:14px;height:14px;fill:currentColor}
+@media(max-width:820px){.shell .notes.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Picking several notes. */
+.shell .notes .note-main{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.shell .notes .note-card[data-picked]{outline:3px solid var(--fg);outline-offset:-1px}
+.shell .notes-page.picking .note-foot{visibility:hidden}
+.pick-bar{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;gap:6px;margin-bottom:12px;padding:6px 8px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.pick-bar strong{margin-right:auto;font-size:14px;white-space:nowrap}
+.shell .pick-bar button{display:flex;align-items:center;gap:4px;min-height:40px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--fg);font:500 13px var(--sans);white-space:nowrap;cursor:pointer}
+.shell .pick-bar button.danger{color:var(--warn)}
+.pick-bar .icon{width:18px;height:18px}
+
+/* Phones: the plus floats by the right thumb, above the tab bar. */
+@media(max-width:820px){
+  .shell .notes-page .head .add{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:21;width:56px;height:56px;font-size:30px;font-weight:300}
+  .shell .notes-page.picking .head .add{display:none}
+}

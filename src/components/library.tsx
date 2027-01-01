@@ -11,8 +11,8 @@ import { editHomepage, listedChange } from "@/lib/publish";
 import { addNote, removeNote, syncNote, noteSectionId, MAX_SECTIONS } from "@/lib/homeNotes";
 import type { Section } from "@/lib/api/types";
 
-export function Head({ title, onAdd }: { title: string; onAdd: () => void }) {
-  return <div className="head"><h1>{title}</h1><button type="button" className="add" onClick={onAdd} aria-label={`Add to ${title}`} title="Add (Space)" aria-keyshortcuts="Space">+</button></div>;
+export function Head({ title, onAdd, children }: { title: string; onAdd: () => void; children?: ReactNode }) {
+  return <div className="head"><h1>{title}</h1>{children}<button type="button" className="add" onClick={onAdd} aria-label={`Add to ${title}`} title="Add (Space)" aria-keyshortcuts="Space">+</button></div>;
 }
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {

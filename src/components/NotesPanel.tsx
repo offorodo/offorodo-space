@@ -6,8 +6,9 @@ import { PinDialog } from "./PinDialog";
 import { LockedPreview } from "./LockedPreview";
 import { addLock, readLocks, removeLock, type Locks } from "@/lib/noteLock";
 import "./note-tints.css";
+import "./note-views.css";
 import { flushNoteMeta, markMeta, readTints, saveTint } from "@/lib/noteMeta";
-import { IconButton } from "./icons";
+import { Icon, IconButton } from "./icons";
 import { getApi } from "@/lib/api";
 import { offlineStore, type OfflineNote } from "@/lib/offline/store";
 import { deleteOfflineNote, refreshVaultCache, saveOfflineNote, syncOfflineNotes } from "@/lib/offline/sync";
@@ -71,7 +72,8 @@ export function NotesPanel() {
   const masonry = useCallback((list: HTMLUListElement | null) => {
     if (!list) return;
     const sizes = new ResizeObserver((entries) => entries.forEach(({ target }) => {
-      (target as HTMLElement).style.gridRowEnd = `span ${Math.ceil(((target as HTMLElement).offsetHeight + 16) / 2)}`;
+      const card = target as HTMLElement;
+      card.style.gridRowEnd = `span ${Math.ceil((card.offsetHeight + parseFloat(getComputedStyle(card).marginBottom)) / 2)}`;
     }));
     const watch = () => Array.from(list.children).forEach((card) => sizes.observe(card));
     const cards = new MutationObserver(watch);
@@ -79,6 +81,41 @@ export function NotesPanel() {
     watch();
     return () => { sizes.disconnect(); cards.disconnect(); };
   }, []);
+  // How the notes look: "list" is the cards with actions, "grid" is compact tiles. Kept on this device.
+  const [view, setView] = useState<"list" | "grid">("list");
+  useEffect(() => {
+    try { if (localStorage.getItem("notes:view") === "grid") setView("grid"); } catch { /* storage blocked */ }
+  }, []);
+  function switchView() {
+    const next = view === "grid" ? "list" : "grid";
+    setView(next);
+    try { localStorage.setItem("notes:view", next); } catch { /* storage blocked */ }
+  }
+  // Long press (or right click) starts picking notes; taps then add and remove them.
+  const [picked, setPicked] = useState<string[]>([]);
+  const press = useRef({ timer: 0, x: 0, y: 0, held: false });
+  const cancelPress = () => clearTimeout(press.current.timer);
+  function hold(id: string) {
+    cancelPress();
+    press.current.held = true;
+    if (guest) return;
+    // Locked notes cannot be deleted without the PIN, here as on their own cards.
+    if (isLocked(id)) { setError("Locked notes cannot be selected. Remove the lock first."); return; }
+    setPicked((old) => old.includes(id) ? old : [...old, id]);
+  }
+  const togglePick = (id: string) => {
+    if (isLocked(id)) return;
+    setPicked((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
+  };
+  const picking = picked.length > 0;
+  useEffect(() => {
+    if (!picking) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setPicked([]); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [picking]);
+  useEffect(() => { setPicked([]); }, [vaultId]);
+  useEffect(() => () => clearTimeout(press.current.timer), []);
   // Pins and the unsaved new note stay in this browser; the API has no field for them.
   const [pins, setPins] = useState<string[]>([]);
   // Colours and locks sync through the server; this browser keeps a copy for offline use.
@@ -232,6 +269,27 @@ export function NotesPanel() {
       if (locks[note.id]) setLocks(removeLock(note.id));
     } catch { setError("Could not delete this note."); }
   }
+  async function removePicked() {
+    if (guest) return;
+    const chosen = notes.filter((n) => picked.includes(n.id) && !isLocked(n.id));
+    if (!chosen.length || !window.confirm(`Delete ${chosen.length} note${chosen.length === 1 ? "" : "s"}?`)) return;
+    setError("");
+    setPicked([]);
+    const gone: string[] = [];
+    for (const note of chosen) {
+      try {
+        const cached = await offlineStore.getNote(note.id);
+        if (cached) await deleteOfflineNote(cached);
+        else await getApi().deleteNote(note.id);
+        gone.push(note.id);
+      } catch { /* reported below */ }
+    }
+    void syncNow();
+    await Promise.all(gone.map((id) => leave(id, 0)));
+    glide(() => setNotes((old) => old.filter((n) => !gone.includes(n.id))));
+    for (const id of gone) await home.unpublish(id);
+    if (gone.length < chosen.length) setError(`Could not delete ${chosen.length - gone.length} of the notes.`);
+  }
   async function togglePublish(note: Note) {
     if (guest) return;
     setError("");
@@ -270,9 +328,22 @@ export function NotesPanel() {
     : open;
 
   useCreate("note", startNote, !loading && vaults.length > 0);
+  const shown = notes.filter(x => matches(query, x.name, isLocked(x.id) ? "" : x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id)));
   if (loading) return <><h1>Notes</h1><Skeleton lines={5} /></>;
-  return <div>
-    <Head title="Notes" onAdd={startNote} />
+  return <div className={picking ? "notes-page picking" : "notes-page"}>
+    <Head title="Notes" onAdd={startNote}>
+      <button type="button" className="view-switch" onClick={switchView} aria-label={view === "grid" ? "Show as cards" : "Show as grid"} title={view === "grid" ? "Show as cards" : "Show as grid"}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">{view === "grid"
+          ? <path d="M4 4h16v6H4zM4 14h16v6H4z" />
+          : <path d="M4 4h7v10H4zM13 4h7v6h-7zM13 12h7v8h-7zM4 16h7v4H4z" />}</svg>
+      </button>
+    </Head>
+    {picking && <div className="pick-bar" role="toolbar" aria-label="Selected notes">
+      <button type="button" onClick={() => setPicked([])}>Cancel</button>
+      <strong role="status">{picked.length} selected</strong>
+      <button type="button" onClick={() => setPicked(shown.filter((n) => !isLocked(n.id)).map((n) => n.id))}>Select all</button>
+      <button type="button" className="danger" onClick={() => void removePicked()}><Icon name="trash" /> Delete</button>
+    </div>}
     {!guest && (!online || pendingCount > 0) && <p className="muted" role="status" style={{ marginTop: 8 }}>{!online ? "Offline — changes are saved on this device and will sync when connected." : `${pendingCount} note change${pendingCount === 1 ? "" : "s"} waiting to sync.`}</p>}
     {error && <ErrorNote text={error} />}
     {notes.length > 5 && <Search value={query} onChange={setQuery} />}
@@ -291,9 +362,24 @@ export function NotesPanel() {
         <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </details>
-      <ul className="notes" ref={masonry}>
-        {notes.filter(x => matches(query, x.name, isLocked(x.id) ? "" : x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))).map(note => <li data-note={note.id} className="note-card" data-size={isLocked(note.id) ? "m" : note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
-          <button type="button" className="note-main" onClick={() => { setUnlocked(""); setOpenId(note.id); }}>
+      <ul className={view === "grid" ? "notes grid" : "notes"} ref={masonry}>
+        {shown.map(note => <li data-note={note.id} data-picked={picked.includes(note.id) || undefined} className="note-card" data-size={isLocked(note.id) ? "m" : note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
+          <button type="button" className="note-main" aria-pressed={picking ? picked.includes(note.id) : undefined}
+            onPointerDown={(e) => {
+              cancelPress();
+              press.current = { timer: 0, x: e.clientX, y: e.clientY, held: false };
+              if (!guest && e.button === 0) press.current.timer = window.setTimeout(() => hold(note.id), 450);
+            }}
+            onPointerMove={(e) => { if (Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) cancelPress(); }}
+            onPointerUp={cancelPress} onPointerCancel={cancelPress} onPointerLeave={cancelPress}
+            onContextMenu={(e) => { if (!guest) { e.preventDefault(); hold(note.id); } }}
+            onClick={() => {
+              // The click that ends a long press has already been handled.
+              if (press.current.held) { press.current.held = false; return; }
+              if (picking) togglePick(note.id);
+              else { setUnlocked(""); setOpenId(note.id); }
+            }}>
+            {pins.includes(note.id) && <span className="note-pinned" aria-label="Pinned"><Icon name="pin" /></span>}
             <strong>{note.name.replace(/\.md$/i, "")}</strong>
             {isLocked(note.id) ? <LockedPreview /> : <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>}
             <small className="note-date">{new Date(note.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}{home.has(note.id) && " · On homepage"}</small>

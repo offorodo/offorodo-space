@@ -18,6 +18,8 @@ export function closeTopLayer(doc: Document = document): boolean {
     escape(active && dialog.contains(active) ? active : dialog.querySelector("input") ?? dialog);
     return true;
   }
+  const picking = doc.querySelector(".pick-bar");
+  if (picking) { escape(picking); return true; }
   const menu = doc.querySelector<HTMLDetailsElement>("details.more[open]");
   if (menu) { menu.open = false; return true; }
   const dock = doc.querySelector(".dock-panel") && doc.querySelector<HTMLButtonElement>('.dock [aria-expanded="true"]');
