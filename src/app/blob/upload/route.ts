@@ -48,6 +48,7 @@ export async function DELETE(request: Request) {
   if (!found.ok) return new Response(null, { status: found.status });
   const file = (await found.json()).data;
   if (!file.deleted_at) return new Response(null, { status: 409 });
-  await del(file.pathname);
+  // The API removes Koofr files itself.
+  if (!file.pathname.startsWith("koofr/")) await del(file.pathname);
   return new Response(null, { status: (await api(request, `library/${id}`)).status });
 }

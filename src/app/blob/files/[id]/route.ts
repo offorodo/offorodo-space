@@ -10,6 +10,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const file = (await found.json()).data;
   // No path means FILE_KEY differs between this app and the API.
   if (!file.pathname) return new Response(null, { status: 503 });
+  // Koofr files are streamed by the API, which checks access again.
+  if (file.pathname.startsWith("koofr/")) return new Response(null, { status: 307, headers: { location: `/api/v1/library/${id}/content${new URL(request.url).search}`, "cache-control": "private, no-cache" } });
   const range = request.headers.get("range");
   const blob = await get(file.pathname, { access: "private", headers: range ? { range } : undefined, ifNoneMatch: range ? undefined : request.headers.get("if-none-match") ?? undefined });
   // The access check above runs every time; an unchanged file is just not sent again.
