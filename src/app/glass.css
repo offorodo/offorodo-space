@@ -52,6 +52,17 @@
   .shell .tabbar :is(a,button){font-size:0;gap:0;align-content:center;justify-content:center}
   .shell .tabbar svg{width:24px;height:24px}
 }
+/* Phones, away from the top: moving up brings back only search, theme and compact, as a capsule.
+   The whole header returns at the very top. */
+@media(max-width:820px){
+  .scrolled .shell .side:not(:has(.scrim),:has(:focus-visible)){border-color:transparent;pointer-events:none}
+  .scrolled .shell .side:not(:has(.scrim),:has(:focus-visible))::before,
+  .scrolled .shell .side:not(:has(.scrim),:has(:focus-visible))>.brand{transform:translateY(calc(-100% - 24px - env(safe-area-inset-top)))}
+  .scrolled:not(.bars-hidden) .shell .side .side-foot{margin-left:auto;gap:2px;padding:4px;border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);border-radius:99px;background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.24);pointer-events:auto}
+  .scrolled .shell .side .side-foot>.btn{width:42px;min-height:40px;padding:0;justify-content:center;gap:0;font-size:0;border-color:transparent;background:transparent}
+  /* An open article and a note selection have their own bar up there, so the capsule stays out of their way. */
+  .scrolled .shell:has(.reading,.notes-page.picking) .side:not(:has(.scrim),:has(:focus-visible)) .side-foot{visibility:hidden}
+}
 @media(prefers-reduced-motion:reduce){.shell :is(.side,.side>*,.tabbar),.shell .side::before{transition:none!important}}
 
 /* Every plus button, as frosted glass: page colour showing through, a bright top edge, a soft shadow. */
