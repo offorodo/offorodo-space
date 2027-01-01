@@ -15,7 +15,7 @@ export function Head({ title, onAdd, children }: { title: string; onAdd: () => v
   return <div className="head"><h1>{title}</h1>{children}<button type="button" className="add" onClick={onAdd} aria-label={`Add to ${title}`} title="Add (Space)" aria-keyshortcuts="Space">+</button></div>;
 }
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ title, onClose, children, heading, className, scrimClass }: { title: string; onClose: () => void; children: ReactNode; heading?: ReactNode; className?: string; scrimClass?: string }) {
   const box = useRef<HTMLElement>(null);
   // Captured during the first render, before autoFocus moves focus into the dialog.
   const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
@@ -38,9 +38,9 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
   // Rendered at the top of the shell, so an animated or hidden parent cannot move or hide it.
-  return createPortal(<div className="scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="dialog">
-      <div className="dialog-head"><h2>{title}</h2><button type="button" className="btn" onClick={onClose} aria-label="Close">×</button></div>
+  return createPortal(<div className={scrimClass ? `scrim ${scrimClass}` : "scrim"} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={className ? `dialog ${className}` : "dialog"}>
+      <div className="dialog-head"><h2>{heading ?? title}</h2><button type="button" className="btn" onClick={onClose} aria-label="Close">×</button></div>
       {children}
     </section>
   </div>, document.querySelector(".shell") ?? document.body);
@@ -205,5 +205,5 @@ export function useView<T extends Sortable>(name: string, items: T[], text: (ite
     <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="default">Default</option><option value="recent">Recent</option><option value="name">Name</option></select>
     <LayoutToggle view={view} onChange={choose} />
   </div>;
-  return { shown, view, sort, toolbar, none: items.length > 0 && !shown.length };
+  return { shown, view, sort, query, toolbar, none: items.length > 0 && !shown.length };
 }

@@ -24,7 +24,8 @@ export function closeTopLayer(doc: Document = document): boolean {
   if (menu) { menu.open = false; return true; }
   const dock = doc.querySelector(".dock-panel") && doc.querySelector<HTMLButtonElement>('.dock [aria-expanded="true"]');
   if (dock) { dock.click(); return true; }
-  const shade = doc.querySelector<HTMLElement>(".drawer-shade");
-  if (shade && shade.offsetParent !== null) { shade.click(); return true; }
+  // The shade is fixed, so it has no offsetParent; it is hidden by CSS on wide screens.
+  const shade = doc.querySelector<HTMLElement>('.drawer-shade[data-open="true"]');
+  if (shade && getComputedStyle(shade).display !== "none") { shade.click(); return true; }
   return false;
 }

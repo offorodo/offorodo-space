@@ -204,6 +204,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!session || (resuming && path === "/dashboard")) return <main className="center" aria-busy="true"><div className="card"><Skeleton /></div></main>;
 
   const allowed = canOpen(path, sections);
+  // An open article has the screen to itself; its own bar leads back to Reading.
+  const article = allowed && path.startsWith("/read/");
   const current = tabs.findIndex((href) => tapped ? href === tapped : within(path, href));
   const active = current < 0 ? tabs.length : current;
   const lockOf = (href: string) => canOpen(href, sections) ? null : <Lock />;
@@ -222,7 +224,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AccessProvider value={access}><div className={`shell${compact ? " compact" : ""}${path === "/dashboard" ? "" : " plain-head"}`}>
+    <AccessProvider value={access}><div className={`shell${compact ? " compact" : ""}${path === "/dashboard" ? "" : " plain-head"}${article ? " article-open" : ""}`}>
       <a className="skip" href="#content">Skip to content</a>
       <aside className="side">
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
@@ -263,7 +265,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Button onClick={signOut}>Sign out</Button>
         </>}
       </Modal>}
-      {compact && <CompactDock path={path} onExpand={() => switchMode(false)} onSignOut={signOut} />}
+      {compact && !article && <CompactDock path={path} onExpand={() => switchMode(false)} onSignOut={signOut} />}
       {/* The palette is search, which guests cannot open. */}
       {!access.guest && <CommandPalette />}
       <Shortcuts path={path} />
