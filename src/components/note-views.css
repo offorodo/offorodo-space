@@ -31,7 +31,7 @@
 
 /* Phones: the plus floats by the right thumb, above the tab bar. */
 @media(max-width:820px){
-  .shell .notes-page .head .add{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:21;width:56px;height:56px;font-size:30px;font-weight:300}
+  .shell .notes-page .head .add{position:fixed;right:30px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:21;width:56px;height:56px;font-size:30px;font-weight:300}
   .shell .notes-page.picking .head .add{display:none}
 }
 

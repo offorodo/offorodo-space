@@ -45,6 +45,8 @@ export function ReadingDrawer({ children, slot }: { children: (dismiss: () => vo
   return <>
     {slot && createPortal(<IconButton className="reading-highlights-trigger" icon="highlight" label="Highlights" aria-pressed={open} aria-expanded={open} aria-controls="highlights-drawer" onClick={() => toggle(!open)} />, slot)}
     {createPortal(<>
+      {/* Phones: the same button again, down where the thumb is. */}
+      <IconButton className="reading-fab" icon="highlight" label="Open highlights" aria-expanded={open} aria-controls="highlights-drawer" onClick={() => toggle(true)} />
       {open && <div className="drawer-shade" onClick={() => toggle(false)} />}
       <aside id="highlights-drawer" className="drawer" data-open={open} inert={!open} aria-label="Highlights">
         <header><h2>Highlights</h2><button type="button" className="drawer-close" aria-label="Close highlights" onClick={() => toggle(false)}>✕</button></header>

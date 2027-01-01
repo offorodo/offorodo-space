@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { CompactDock } from "./CompactDock";
+import { TabEditor } from "./TabEditor";
 import { ApiError, getApi, type Session } from "@/lib/api";
 import { ICONS, NAV, NAV_GROUPS } from "@/lib/nav";
 import { inOrder, useNavPrefs } from "@/lib/navPrefs";
@@ -40,8 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const prefs = useNavPrefs();
   const ordered = inOrder(prefs.order);
-  // The first four sections make up the phone's tab bar.
-  const tabs: string[] = prefs.order.slice(0, 4);
+  const tabs = prefs.tabs;
   // A custom order is one list; the headings only fit the built-in one.
   const groups = prefs.custom ? [{ label: "Sections", items: ordered }] : NAV_GROUPS;
   // The trail survives the full page loads that happen when navigating offline.
@@ -73,7 +73,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useResume(path, !!session && !session.guest);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  const [editingTabs, setEditingTabs] = useState(false);
   useEffect(() => setMore(false), [path]);
+  useEffect(() => { if (!more) setEditingTabs(false); }, [more]);
   const [compact, setCompact] = useState(false);
   useEffect(() => { try { setCompact(localStorage.getItem("nav:compact") === "1"); } catch { /* storage blocked */ } }, []);
   function switchMode(next: boolean) {
@@ -186,6 +188,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (!session) return <main className="center" aria-busy="true"><div className="card"><Skeleton /></div></main>;
 
   const allowed = canOpen(path, sections);
+  const current = tabs.findIndex((href) => within(path, href));
+  const active = current < 0 ? tabs.length : current;
   const lockOf = (href: string) => canOpen(href, sections) ? null : <Lock />;
   const hint = (href: string) => lockOf(href) ?? (hintFor(href) && <kbd aria-hidden="true">{hintFor(href)}</kbd>);
 
@@ -219,18 +223,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {expired && !access.guest && <Notice>Your session has expired. <a href="/login" target="_blank" rel="noopener">Sign in in a new tab</a>, then try again.</Notice>}
         {allowed ? children : <Locked onBack={() => router.replace(lastOpen.current ?? `/${sections![0]}`)} />}
       </main>
-      <nav className="tabbar" aria-label="Sections">
-        {ordered.filter((n) => tabs.includes(n.href)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{lockOf(n.href)}</Link>)}
-        <button type="button" aria-haspopup="dialog" aria-current={tabs.some((t) => path.startsWith(t)) ? undefined : "page"} onClick={() => setMore(true)}>
+      {/* Bends the page behind the pill. From liquid-glass-nav (MIT), see THIRD_PARTY_NOTICES.md. */}
+      <svg className="tab-lens" aria-hidden="true" focusable="false">
+        <filter id="tab-lens" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="1" seed="11" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      {/* One pill slides under the current tab; the columns are equal, so its place is just an index. */}
+      <nav className="tabbar" aria-label="Sections" style={{ "--tabs": tabs.length + 1, "--at": active } as React.CSSProperties}>
+        <i className="tab-thumb" aria-hidden="true" />
+        {tabs.map((href) => { const n = NAV.find((x) => x.href === href)!; return <Link key={href} href={href} aria-current={within(path, href) ? "page" : undefined}><Icon href={href} />{n.label}{lockOf(href)}</Link>; })}
+        <button type="button" aria-haspopup="dialog" aria-current={active === tabs.length ? "page" : undefined} onClick={() => setMore(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" /></svg>More
         </button>
       </nav>
-      {more && <Modal title="More" onClose={() => setMore(false)}>
-        <div className="sheet-links">
-          {ordered.filter((n) => !tabs.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hint(n.href)}</Link>)}
-        </div>
-        <Button onClick={() => switchMode(true)}>Compact mode</Button>
-        <Button onClick={signOut}>Sign out</Button>
+      {more && <Modal title={editingTabs ? "Edit navigation" : "More"} onClose={() => setMore(false)}>
+        {editingTabs ? <TabEditor onDone={() => setEditingTabs(false)} /> : <>
+          <div className="sheet-links">
+            {ordered.filter((n) => !tabs.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hint(n.href)}</Link>)}
+          </div>
+          <Button onClick={() => setEditingTabs(true)}>Edit navigation</Button>
+          <Button onClick={() => switchMode(true)}>Compact mode</Button>
+          <Button onClick={signOut}>Sign out</Button>
+        </>}
       </Modal>}
       {compact && <CompactDock path={path} onExpand={() => switchMode(false)} onSignOut={signOut} />}
       {/* The palette is search, which guests cannot open. */}
