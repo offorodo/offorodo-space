@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { NAV_GROUPS } from "@/lib/nav";
+import { ICONS } from "@/lib/nav";
+import { inOrder, useNavPrefs } from "@/lib/navPrefs";
+import { Icon } from "./icons";
 import { toggleTheme } from "@/lib/theme";
 import { hintFor } from "@/lib/shortcuts";
 import { Lock, useAccess } from "./Access";
@@ -17,7 +19,6 @@ const PATHS = {
   more: "M5 12h.01M12 12h.01M19 12h.01",
   exit: "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16M13 9l3 3-3 3",
 };
-const PINNED = [["notes", "Notes"], ["projects", "Projects"], ["bookmarks", "Bookmarks"], ["library", "Library"], ["settings", "Settings"]] as const;
 const Glyph = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 const EDGE = 12;
 type Pos = { x: number; y: number };
@@ -25,6 +26,10 @@ type Pos = { x: number; y: number };
 export function CompactDock({ path, onExpand, onSignOut }: { path: string; onExpand: () => void; onSignOut: () => void }) {
   const router = useRouter();
   const { guest, can } = useAccess();
+  const prefs = useNavPrefs();
+  const pinned = inOrder(prefs.order).filter((n) => prefs.dock.includes(n.href));
+  const reading = path.startsWith("/read/");
+  const glyphs: Record<string, string> = PATHS;
   const box = useRef<HTMLDivElement>(null);
   const grab = useRef<{ dx: number; dy: number; sx: number; sy: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
@@ -50,7 +55,7 @@ export function CompactDock({ path, onExpand, onSignOut }: { path: string; onExp
     setUpright(window.innerWidth > 640 && (pos.x === 0 || pos.x === 1));
     const free = () => ({ left: EDGE + pos.x * (window.innerWidth - el.offsetWidth - EDGE * 2), top: EDGE + pos.y * (window.innerHeight - el.offsetHeight - EDGE * 2) });
     setAt(free());
-  }, [pos, upright, size, dragging]);
+  }, [pos, upright, size, dragging, prefs]);
 
   function move(next: Pos) {
     setPos(next);
@@ -102,7 +107,7 @@ export function CompactDock({ path, onExpand, onSignOut }: { path: string; onExp
   useLayoutEffect(() => {
     const on = box.current?.querySelector<HTMLElement>("nav button[data-on]");
     setThumb(on ? { x: on.offsetLeft, y: on.offsetTop } : undefined);
-  }, [path, open, upright, size]);
+  }, [path, open, upright, size, prefs]);
   const side = `${pos.y > 0.5 ? "above" : "below"} ${pos.x > 0.5 ? "from-right" : "from-left"}`;
 
   return <div ref={box} className={`dock${upright ? " upright" : ""}${dragging ? " dragging" : ""}`} style={at ?? { visibility: "hidden" }}
@@ -111,14 +116,16 @@ export function CompactDock({ path, onExpand, onSignOut }: { path: string; onExp
     <nav aria-label="Compact navigation. Drag, or use Alt and arrow keys, to move.">
       {thumb && <i className="dock-thumb" style={{ translate: `${thumb.x}px ${thumb.y}px` }} />}
       <span className="dock-grip" title="Drag to move" />
-      <button type="button" title="Add" aria-label="Add" onClick={() => { setOpen(false); window.dispatchEvent(new Event("quick-capture")); }}><Glyph d={PATHS.add} /></button>
-      {PINNED.map(([key, label]) => <button type="button" key={key} title={`${label} (${hintFor(`/${key}`)})`} aria-label={label} data-on={!open && path.startsWith(`/${key}`) || undefined} onClick={() => { setOpen(false); router.push(`/${key}`); }}><Glyph d={PATHS[key]} />{!can(key) && <Lock />}</button>)}
+      {reading
+        ? <button type="button" title="Highlights" aria-label="Highlights" onClick={() => { setOpen(false); window.dispatchEvent(new Event("toggle-highlights")); }}><Icon name="highlight" /></button>
+        : <button type="button" title="Add" aria-label="Add" onClick={() => { setOpen(false); window.dispatchEvent(new Event("quick-capture")); }}><Glyph d={PATHS.add} /></button>}
+      {pinned.map(({ href, label }) => <button type="button" key={href} title={hintFor(href) ? `${label} (${hintFor(href)})` : label} aria-label={label} data-on={!open && path.startsWith(href) || undefined} onClick={() => { setOpen(false); router.push(href); }}><Glyph d={glyphs[href.slice(1)] ?? ICONS[href]!} />{!can(href.slice(1)) && <Lock />}</button>)}
       <span className="dock-rule" />
       <button type="button" title="More" aria-label="More features" aria-expanded={open} data-on={open || undefined} onClick={() => setOpen(!open)}><Glyph d={PATHS.more} /></button>
       <button type="button" title="Exit compact mode" aria-label="Exit compact mode" onClick={onExpand}><Glyph d={PATHS.exit} /></button>
     </nav>
     {open && <div className={`dock-panel ${side}`} onPointerDown={(e) => e.stopPropagation()}>
-      {NAV_GROUPS.flatMap((g) => [...g.items]).filter((n) => !PINNED.some(([key]) => n.href === `/${key}`)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined} onClick={() => setOpen(false)}>{n.label}{!can(n.href.slice(1)) ? <Lock /> : hintFor(n.href) && <kbd aria-hidden="true">{hintFor(n.href)}</kbd>}</Link>)}
+      {inOrder(prefs.order).filter((n) => !prefs.dock.includes(n.href)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined} onClick={() => setOpen(false)}>{n.label}{!can(n.href.slice(1)) ? <Lock /> : hintFor(n.href) && <kbd aria-hidden="true">{hintFor(n.href)}</kbd>}</Link>)}
       <hr />
       {!guest && <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new Event("command-palette")); }}>Search</button>}
       <button type="button" onClick={toggleTheme}>Light or dark</button>

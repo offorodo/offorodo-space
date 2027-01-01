@@ -7,7 +7,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { CompactDock } from "./CompactDock";
 import { ApiError, getApi, type Session } from "@/lib/api";
-import { NAV, NAV_GROUPS } from "@/lib/nav";
+import { ICONS, NAV, NAV_GROUPS } from "@/lib/nav";
+import { inOrder, useNavPrefs } from "@/lib/navPrefs";
 import { Modal } from "./library";
 import { QuickCapture } from "./QuickCapture";
 import { CommandPalette } from "./CommandPalette";
@@ -27,22 +28,6 @@ import { Icon as Glyph } from "./icons";
 import { AccessProvider, accessFor, Lock, Locked } from "./Access";
 import { canOpen } from "@/lib/access";
 
-const ICONS: Record<string, string> = {
-  "/dashboard": "M3 11 12 4l9 7M5 10v10h14V10",
-  "/reading": "M3 5c4-2 7-1 9 1 2-2 5-3 9-1v14c-4-2-7-1-9 1-2-2-5-3-9-1z",
-  "/library": "M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-.7L22.5 19 19 19.7z",
-  "/notes": "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
-  "/projects": "M3 6h6l2 2h10v11H3z",
-  "/bookmarks": "M6 3h12v18l-6-4-6 4z",
-  "/collections": "M4 8h16v12H4zM7 4h10",
-  "/admin": "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
-  "/infrastructure": "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
-  "/trash": "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
-  "/settings": "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
-  "/themes": "M12 3a9 9 0 1 0 0 18c3 0 0-4 3-5s6 1 6-4a9 9 0 0 0-9-9zM8 9h.01M13 7h.01M7 14h.01",
-};
-/** Shown in the phone tab bar; everything else is under More. */
-const TABS = ["/dashboard", "/projects", "/notes", "/bookmarks"];
 /** An open article lives at /read/:id and still belongs to Reading. */
 const within = (path: string, href: string) => path.startsWith(href) || (href === "/reading" && path.startsWith("/read/"));
 const Icon = ({ href }: { href: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[href]} /></svg>;
@@ -53,6 +38,12 @@ const SAVED: Session = { session: { id: "offline", expires_at: "", created_at: "
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
+  const prefs = useNavPrefs();
+  const ordered = inOrder(prefs.order);
+  // The first four sections make up the phone's tab bar.
+  const tabs: string[] = prefs.order.slice(0, 4);
+  // A custom order is one list; the headings only fit the built-in one.
+  const groups = prefs.custom ? [{ label: "Sections", items: ordered }] : NAV_GROUPS;
   // The trail survives the full page loads that happen when navigating offline.
   const trail = useRef<string[] | null>(null);
   useEffect(() => {
@@ -212,7 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
         <QuickCapture />
         <nav className="nav" aria-label="Main">
-          {NAV_GROUPS.map((group) => <div className="nav-group" key={group.label}>
+          {groups.map((group) => <div className="nav-group" key={group.label}>
             <span className="nav-title">{group.label}</span>
             {group.items.map((n) => <Link key={n.href} href={n.href} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hint(n.href)}</Link>)}
           </div>)}
@@ -229,14 +220,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {allowed ? children : <Locked onBack={() => router.replace(lastOpen.current ?? `/${sections![0]}`)} />}
       </main>
       <nav className="tabbar" aria-label="Sections">
-        {NAV.filter((n) => TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{lockOf(n.href)}</Link>)}
-        <button type="button" aria-haspopup="dialog" aria-current={TABS.some((t) => path.startsWith(t)) ? undefined : "page"} onClick={() => setMore(true)}>
+        {ordered.filter((n) => tabs.includes(n.href)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{lockOf(n.href)}</Link>)}
+        <button type="button" aria-haspopup="dialog" aria-current={tabs.some((t) => path.startsWith(t)) ? undefined : "page"} onClick={() => setMore(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" /></svg>More
         </button>
       </nav>
       {more && <Modal title="More" onClose={() => setMore(false)}>
         <div className="sheet-links">
-          {NAV.filter((n) => !TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hint(n.href)}</Link>)}
+          {ordered.filter((n) => !tabs.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hint(n.href)}</Link>)}
         </div>
         <Button onClick={() => switchMode(true)}>Compact mode</Button>
         <Button onClick={signOut}>Sign out</Button>

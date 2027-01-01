@@ -1,4 +1,5 @@
 "use client";
+import { NavSettings } from "./NavSettings";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, getApi, type ActiveSession, type Activity, type ApiStatus, type Session } from "@/lib/api";
@@ -130,6 +131,7 @@ export function SettingsPanel() {
       <h2>Appearance</h2>
       <div className="quick"><Button onClick={toggleTheme}>Switch theme</Button><Button onClick={() => window.dispatchEvent(new Event("compact-mode"))}>Use compact mode</Button></div>
     </section>
+    <NavSettings />
     {error && <Notice>{error}</Notice>}
     <section className="sec">
       <h2>Change password</h2>
