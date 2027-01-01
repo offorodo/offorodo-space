@@ -52,14 +52,13 @@ export function Dashboard() {
     { key: "bookmark", label: "Bookmarks", value: n.bookmarks, note: "saved links" },
     { key: "collection", label: "Collections", value: n.collections, note: "grouped items" },
   ] as const);
-  const total = (kinds ?? []).reduce((t, k) => t + k.value, 0);
   const share = n?.projects ? Math.round((n.public_projects / n.projects) * 100) : 0;
 
   return <div className="ov">
-    <header>
+    <header className="ov-hero">
       <div><p className="muted">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p><h1>{hello}</h1>
         <p className="muted"><span className={`dot ${status === null ? "" : healthy ? "ok" : "bad"}`} />{status === null ? "Checking services…" : healthy ? "API and database are healthy" : "The API or database is not responding"}</p></div>
-      <nav>
+      <nav className="ov-actions">
         <Button primary onClick={() => window.dispatchEvent(new Event("quick-capture"))}><Icon name="plus" />Quick capture</Button>
         <Link className="btn" href="/projects"><Icon name="code" />Manage projects</Link>
         <Link className="btn" href="/admin?tab=homepage"><Icon name="home" />Edit homepage</Link>
@@ -70,11 +69,9 @@ export function Dashboard() {
     {!!data?.failed_logins_7d && <Notice>{data.failed_logins_7d} failed sign-in attempt{data.failed_logins_7d === 1 ? "" : "s"} in the last 7 days. <Link href="/settings">Review security</Link></Notice>}
     {!data && !failed && <Skeleton lines={5} />}
     {data && kinds && <div className="ov-grid">
-      <section className="ov-card ov-full"><h2>Library</h2>
-        <p className="ov-big">{total}<small> items</small></p>
-        <div className="ov-meter" aria-hidden="true">{kinds.map((k) => k.value > 0 && <i key={k.key} className={`k-${k.key}`} style={{ flexGrow: k.value }} />)}</div>
-        <div className="ov-kinds">{kinds.map((k) => <Link key={k.key} className={`k-${k.key}`} href={`/${k.key}s`}><span>{k.label}</span><strong>{k.value}</strong><small>{k.note}</small></Link>)}</div>
-      </section>
+      <nav className="ov-full ov-tiles" aria-label="Library">
+        {kinds.map((k) => <Link key={k.key} className={`ov-tile k-${k.key}`} href={`/${k.key}s`}><Icon name={k.key === "project" ? "code" : k.key === "bookmark" ? "bookmark" : k.key === "note" ? "note" : "folder"} /><strong>{k.value}</strong><span>{k.label}</span><small>{k.note}</small></Link>)}
+      </nav>
       <OverviewSections />
       {activity && <Week activity={activity} />}
       <section className="ov-card"><h2>Visibility</h2>

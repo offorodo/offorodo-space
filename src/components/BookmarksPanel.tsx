@@ -6,8 +6,10 @@ import { saveToReading } from "@/lib/saveToReading";
 import { useEffect, useMemo, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
+import "./overview.css";
+import "./bookmarks.css";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
-import { IconButton, More } from "./icons";
+import { Icon, IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { useCreate } from "./Shortcuts";
 import { useAccess } from "./Access";
@@ -38,6 +40,11 @@ export function BookmarksPanel() {
 
   const ordered = useMemo(() => [...items].sort((a,b) => a.category.localeCompare(b.category) || b.updated_at.localeCompare(a.updated_at)), [items]);
   const look = useView("BookmarksPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "));
+  const [leaving, setLeaving] = useState("");
+  const [cat, setCat] = useState("");
+  const cats = [...new Set(ordered.map((x) => x.category))];
+  const active = cats.includes(cat) ? cat : "";
+  const shown = active ? look.shown.filter((x) => x.category === active) : look.shown;
   function reset() { setDraft(blank); setTags(""); setEditing(null); setAdding(false); }
   function edit(item: Bookmark) {
     setEditing(item.id);
@@ -62,9 +69,9 @@ export function BookmarksPanel() {
   }
   async function remove(item: Bookmark) {
     setBusy(true); setError("");
-    try { await getApi().deleteBookmark(item.id); setItems(current=>current.filter(x=>x.id!==item.id)); if(editing===item.id) reset(); }
+    try { await getApi().deleteBookmark(item.id); setLeaving(item.id); await new Promise((done) => setTimeout(done, 320)); setItems(current=>current.filter(x=>x.id!==item.id)); if(editing===item.id) reset(); }
     catch { setError("Could not remove this bookmark."); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setLeaving(""); }
   }
   async function publish(item: Bookmark) {
     if (!home.has(item.id) && item.visibility !== "public") {
@@ -78,17 +85,25 @@ export function BookmarksPanel() {
   }
   useCreate("bookmark", () => { reset(); setAdding(true); }, !loading);
   if (loading && !items.length) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
-  return <section>
+  return <section className={guest ? "bm" : "bm owner"}>
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}
     {look.toolbar}
+    {cats.length > 1 && <div className="bm-chips" role="group" aria-label="Category">
+      {["", ...cats].map((c) => <button type="button" key={c} aria-pressed={active === c} onClick={() => setCat(c)}>{c || "All"}</button>)}
+    </div>}
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`tiles ${look.view}`}>
-      {look.shown.map(item => <Card key={item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
+      {shown.map(item => <Card key={item.id} leaving={leaving === item.id} url={item.url} title={item.title} sub={item.description || new URL(item.url).hostname}>
         {!guest && <IconButton icon="edit" label="Edit" onClick={() => edit(item)} />}
-        <CopyButton text={item.url} label="Copy link" icon="link" />
+        <CopyButton text={item.url} label="Copy link" icon="copy" />
         {!guest && <IconButton icon={home.has(item.id) ? "homeOff" : "home"} label={home.has(item.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(item.id)} onClick={() => void publish(item)} />}
         {(!guest || can("reading")) && <More>
+          {!guest && <>
+            <button type="button" className="m-only" onClick={() => edit(item)}><Icon name="edit" />Edit</button>
+            <button type="button" className="m-only" onClick={() => void navigator.clipboard.writeText(item.url)}><Icon name="copy" />Copy link</button>
+            <button type="button" className="m-only" onClick={() => void publish(item)}><Icon name={home.has(item.id) ? "homeOff" : "home"} />{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>
+          </>}
           {can("reading") && <button type="button" onClick={() => void toReading(item)}>Save to Reading</button>}
           {!guest && <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}>Delete</button>}
         </More>}

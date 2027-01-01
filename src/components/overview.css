@@ -1,6 +1,4 @@
-.ov{--card:#fff;--sep:rgba(60,60,67,.14);--track:#e9e9eb;--ink2:#6e6e73;--blue:#0071e3;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ov{--card:#1c1c1e;--sep:rgba(235,235,245,.14);--track:#2c2c2e;--ink2:#98989d;--blue:#0a84ff}}
-:root[data-theme=dark] .ov{--card:#1c1c1e;--sep:rgba(235,235,245,.14);--track:#2c2c2e;--ink2:#98989d;--blue:#0a84ff}
+.ov{--card:var(--surface);--sep:var(--line);--track:var(--surface-soft);--ink2:var(--muted);--blue:var(--accent);font-variant-numeric:tabular-nums}
 .k-project{--k:#007aff}.k-note{--k:#ff9f0a}.k-bookmark{--k:#30b455}.k-collection{--k:#af52de}
 .ov .muted,.ov small{color:var(--ink2)}
 .ov header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:28px}
@@ -67,3 +65,52 @@
 }
 /* The service status sits under the greeting and stays visible. */
 @media(max-width:600px){.shell .ov header h1 + p.muted{display:block}}
+
+/* Warm redesign: hero, count tiles, soft cards. */
+.ov .ov-hero{padding:28px;margin-bottom:20px;border:1px solid var(--sep);border-radius:28px;background:var(--surface)}
+.shell .ov .ov-hero h1{font:500 38px/1.15 var(--serif);letter-spacing:-.02em;margin:4px 0}
+.ov h2{font:500 20px/1.3 var(--serif)}
+.ov-card{border:1px solid var(--sep);border-radius:24px}
+.ov-big,.ov-stats strong{font-family:var(--serif);font-weight:500}
+.ov-tiles.ov-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ov-tile{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px;padding:18px;border:1px solid var(--sep);border-radius:22px;background:var(--card);text-decoration:none;min-width:0}
+.ov-tile svg{grid-row:span 2;box-sizing:content-box;width:20px;height:20px;padding:11px;border-radius:14px;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent)}
+.ov-tile strong{font:500 28px/1 var(--serif)}
+.ov-tile small{display:none}
+.ov-stats{gap:8px}.ov-stats p{flex:1;justify-items:center;margin:0;padding:10px;border-radius:16px;background:var(--track)}
+@media(max-width:600px){
+  .shell .ov .ov-hero{padding:18px;margin-bottom:12px;border-radius:24px}
+  .shell .ov .ov-hero h1{font-size:28px}
+  .shell .ov header nav.ov-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px;overflow:visible}
+  .shell .ov header nav.ov-actions>*{display:grid;justify-items:center;align-content:start;gap:6px;padding:10px 2px;border-radius:16px;font-size:11px;line-height:1.25;white-space:normal;text-align:center}
+  .ov-grid{gap:12px}.ov-card{padding:18px;border-radius:22px}
+  .ov-tiles.ov-tiles{gap:8px}
+  .ov-tile{display:flex;flex-direction:column;gap:6px;padding:12px 4px;border-radius:18px}
+  .ov-tile svg{padding:8px;width:18px;height:18px}
+  .ov-tile strong{font-size:22px}.ov-tile span{font-size:11px}
+}
+
+/* Frosted glass */
+.ov,.bm{--glass:color-mix(in srgb,var(--surface) 45%,transparent);--edge:color-mix(in srgb,#fff 55%,transparent);position:relative;isolation:isolate}
+.shell .ov :is(.ov-hero,.ov-card,.ov-tile),.shell .ov header nav.ov-actions>.btn:not(.primary),.shell .bm .tile,.shell .bm .bm-chips button:not([aria-pressed=true]){background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 28px rgba(20,20,50,.10)}
+:root[data-theme=dark] :is(.ov,.bm){--edge:rgba(255,255,255,.14)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.ov,.bm){--edge:rgba(255,255,255,.14)}}
+.ov-stats p{background:color-mix(in srgb,var(--surface) 40%,transparent)}
+.shell .bm .bm-chips button:not([aria-pressed=true]){box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+
+/* Refinement: neutral glass, sans headings, staggered entrance. */
+.ov,.bm{--glass:color-mix(in srgb,var(--surface) 72%,transparent);--edge:var(--line)}
+.shell .ov .ov-hero h1,.ov h2,.ov-big,.ov-stats strong,.ov-tile strong{font-family:var(--sans);font-weight:600}
+.shell .ov header nav.ov-actions>.btn:not(.primary){color:var(--fg)}
+@media(prefers-reduced-motion:no-preference){
+  .ov-hero,.ov-tile,.ov-card{animation:ov-in .5s cubic-bezier(.22,1,.36,1) backwards}
+  .ov-tile:nth-child(2){animation-delay:.04s}.ov-tile:nth-child(3){animation-delay:.08s}.ov-tile:nth-child(4){animation-delay:.12s}
+  .ov-card{animation-delay:.14s}
+  .ov-tile,.ov-actions>*,.ov-item{transition:scale .2s,opacity .2s}
+  .ov-tile:active,.ov-actions>*:active,.ov-item:active{scale:.97}
+}
+@keyframes ov-in{from{opacity:0;translate:0 10px}}
+.ov .icon{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ov h2{display:flex;align-items:center;gap:10px}
+.ov h2 .icon{width:18px;height:18px;color:var(--ink2)}
+.shell .ov header nav.ov-actions .icon{width:20px;height:20px}
