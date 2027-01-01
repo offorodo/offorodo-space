@@ -55,11 +55,14 @@
   .shell .bm-ghost .bm-card{animation:bm-lift .18s ease-out}
   .shell .scrim.fold-scrim{animation:fold-fade .24s ease both}
   .shell .dialog.fold{animation:fold-in .34s cubic-bezier(.22,1,.36,1) both}
-  .shell .scrim.fold-scrim.closing{animation:fold-fade .2s ease reverse forwards;pointer-events:none}
-  .shell .scrim.fold-scrim.closing .dialog.fold{animation:fold-out .2s ease forwards}
+  /* Closing: the ghost copy left by Motion, which lasts 260ms. */
+  .shell .scrim.fold-scrim[data-ghost]{animation:fold-clear .24s ease forwards}
+  .shell .scrim.fold-scrim[data-ghost] .dialog.fold{animation:fold-out .22s ease forwards}
 }
 @keyframes bm-lift{from{scale:1}}
-@keyframes fold-fade{from{opacity:0}}
+/* The dim and blur change, not the scrim's opacity, which would break the dialog's own frosting. */
+@keyframes fold-fade{from{background:transparent;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
+@keyframes fold-clear{to{background:transparent;-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0)}}
 @keyframes fold-in{from{opacity:0;transform:scale(.86) translateY(12px)}}
 @keyframes fold-out{to{opacity:0;transform:scale(.9) translateY(8px)}}
 .shell .dialog.fold:focus{outline:0}

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Bookmark } from "@/lib/api/types";
 import { FOLDER_NAME_MAX } from "@/lib/bookmarkFolders";
 import { Modal, thumbnail } from "./library";
@@ -33,19 +33,11 @@ export function FolderDialog({ name, readOnly, onRename, onClose, children }: {
   name: string; readOnly: boolean; onRename: (next: string) => void; onClose: () => void; children: React.ReactNode;
 }) {
   const [draft, setDraft] = useState(name);
-  const [closing, setClosing] = useState(false);
-  const timer = useRef(0);
   useEffect(() => { setDraft(name); }, [name]);
-  useEffect(() => () => clearTimeout(timer.current), []);
   const rename = () => { const next = draft.trim(); if (next && next !== name) onRename(next); else setDraft(name); };
-  // Let the closing animation play before the dialog goes.
-  const close = () => {
-    rename();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return onClose();
-    setClosing(true);
-    timer.current = window.setTimeout(onClose, 200);
-  };
-  return <Modal title={`Folder ${name}`} className="fold" scrimClass={`fold-scrim${closing ? " closing" : ""}`} onClose={close}
+  // The app's Motion component animates a copy of every dialog that closes; the CSS shapes this one.
+  const close = () => { rename(); onClose(); };
+  return <Modal title={`Folder ${name}`} className="fold" scrimClass="fold-scrim" onClose={close}
     heading={<input aria-label="Folder name" value={draft} readOnly={readOnly} maxLength={FOLDER_NAME_MAX} enterKeyHint="done"
       onChange={(e) => setDraft(e.target.value)} onBlur={rename}
       onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />}>
