@@ -85,13 +85,13 @@ function KoofrStorage() {
 }
 
 
-type BackupRun = { id: number; status: string; conclusion: string | null; created_at: string; updated_at: string; html_url: string; event: string };
+type BackupRun = { id: number; status: string; conclusion: string | null; created_at: string; updated_at: string; html_url: string; event: string };\ntype BackupArchive = { tier: string; name: string; size: number; modified_at: string | null; destination: string };
 function BackupControls() {
-  const [runs, setRuns] = useState<BackupRun[] | null>(null);
+  const [runs, setRuns] = useState<BackupRun[] | null>(null);\n  const [archives, setArchives] = useState<BackupArchive[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const load = async () => {
-    try { const response = await fetch("/api/v1/backups", { cache: "no-store" }); if (!response.ok) throw new Error("Backup history is unavailable. Check the server-side GitHub Actions connection."); setRuns((await response.json()).data); setError(""); }
+    try { const response = await fetch("/api/v1/backups", { cache: "no-store" }); if (!response.ok) throw new Error("Backup history is unavailable. Check the server-side GitHub Actions connection."); const data = (await response.json()).data; setRuns(data.runs); setArchives(data.archives ?? []); setError(""); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load backup history."); }
   };
   useEffect(() => { void load(); }, []);
@@ -102,7 +102,7 @@ function BackupControls() {
     catch (e) { setError(e instanceof Error ? e.message : "Could not start backup."); }
     finally { setBusy(false); }
   };
-  return <section className="sec"><h2>Backups to Koofr</h2><p className="muted">Automated daily backups, with weekly and monthly snapshots. Retention: 7 daily, 4 weekly and 6 monthly.</p><div className="quick"><Button primary onClick={() => void run()} disabled={busy}>{busy ? "Starting…" : "Back up now"}</Button><Button onClick={() => void load()}>Refresh history</Button></div>{error && <Notice>{error}</Notice>}{!runs && !error ? <Skeleton lines={2} /> : null}{runs && !runs.length ? <p className="muted">No backup runs found yet.</p> : null}{runs?.map((r) => <div className="row" key={r.id}><span>{new Date(r.created_at).toLocaleString()}<br /><small className="muted">{r.event} · {r.status === "completed" ? r.conclusion ?? "completed" : r.status}</small></span><a href={r.html_url} target="_blank" rel="noreferrer">Details</a></div>)}</section>;
+  return <section className="sec"><h2>Backups to Koofr</h2><p className="muted">Automated daily backups, with weekly and monthly snapshots. Retention: 7 daily, 4 weekly and 6 monthly.</p><div className="quick"><Button primary onClick={() => void run()} disabled={busy}>{busy ? "Starting…" : "Back up now"}</Button><Button onClick={() => void load()}>Refresh history</Button></div>{error && <Notice>{error}</Notice>}{!runs && !error ? <Skeleton lines={2} /> : null}{archives.length > 0 && <><p className="muted">Verified archives in Koofr</p>{archives.map((a) => <div className="row" key={a.tier + a.name}><span>{a.tier} · {a.name}<br /><small className="muted">{a.destination} · {bytes(a.size)} · {a.modified_at ? fmtWhen(new Date(a.modified_at).toISOString()) : "Date unavailable"}</small></span></div>)}</>}{runs && !runs.length ? <p className="muted">No backup runs found yet.</p> : null}{runs?.map((r) => <div className="row" key={r.id}><span>{new Date(r.created_at).toLocaleString()}<br /><small className="muted">{r.event} · {r.status === "completed" ? r.conclusion ?? "completed" : r.status}</small></span><a href={r.html_url} target="_blank" rel="noreferrer">Details</a></div>)}</section>;
 }
 
 export function SettingsPanel() {
