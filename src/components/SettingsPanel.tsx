@@ -89,22 +89,80 @@ type BackupRun = { id: number; status: string; conclusion: string | null; create
 type BackupArchive = { tier: string; name: string; size: number; modified_at: string | null; destination: string };
 function BackupControls() {
   const [runs, setRuns] = useState<BackupRun[] | null>(null);
+  const [restores, setRestores] = useState<BackupRun[]>([]);
   const [archives, setArchives] = useState<BackupArchive[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const load = async () => {
-    try { const response = await fetch("/api/v1/backups", { cache: "no-store" }); if (!response.ok) throw new Error("Backup history is unavailable. Check the server-side GitHub Actions connection."); const data = (await response.json()).data; setRuns(data.runs); setArchives(data.archives ?? []); setError(""); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not load backup history."); }
+    try {
+      const response = await fetch("/api/v1/backups", { cache: "no-store" });
+      if (!response.ok) throw new Error("Backup history is unavailable. Check the server-side GitHub Actions connection.");
+      const data = (await response.json()).data;
+      setRuns(data.runs ?? []); setRestores(data.restores ?? []); setArchives(data.archives ?? []); setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not load backup history."); }
   };
   useEffect(() => { void load(); }, []);
+  const csrf = async () => {
+    const response = await fetch("/api/v1/auth/session", { cache: "no-store" });
+    if (!response.ok) throw new Error("Your session expired. Sign in again.");
+    const data = await response.json();
+    if (!data.data?.csrf_token) throw new Error("Could not validate this request.");
+    return data.data.csrf_token as string;
+  };
   const run = async () => {
     if (!window.confirm("Start a full D1, Blob and Koofr Library backup now?")) return;
     setBusy(true); setError("");
-    try { const session = await fetch("/api/v1/auth/session", { cache: "no-store" }).then((r) => r.json()); const response = await fetch("/api/v1/backups/run", { method: "POST", headers: { "X-CSRF-Token": session.data.csrf_token } }); if (!response.ok) throw new Error("Could not queue the backup. Check the GitHub Actions connection."); toast("Backup queued. Refresh history to see its progress."); await load(); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not start backup."); }
+    try {
+      const response = await fetch("/api/v1/backups/run", { method: "POST", headers: { "X-CSRF-Token": await csrf() } });
+      if (!response.ok) throw new Error("Could not queue the backup. Check the GitHub Actions connection.");
+      toast("Backup queued. Refresh history to see its progress."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not start backup."); }
     finally { setBusy(false); }
   };
-  return <section className="sec"><h2>Backups to Koofr</h2><p className="muted">Automated daily backups, with weekly and monthly snapshots. Retention: 7 daily, 4 weekly and 6 monthly.</p><div className="quick"><Button primary onClick={() => void run()} disabled={busy}>{busy ? "Starting…" : "Back up now"}</Button><Button onClick={() => void load()}>Refresh history</Button></div>{error && <Notice>{error}</Notice>}{!runs && !error ? <Skeleton lines={2} /> : null}{archives.length > 0 && <><p className="muted">Verified archives in Koofr</p>{archives.map((a) => <div className="row" key={a.tier + a.name}><span>{a.tier} · {a.name}<br /><small className="muted">{a.destination} · {bytes(a.size)} · {a.modified_at ? fmtWhen(new Date(a.modified_at).toISOString()) : "Date unavailable"}</small></span></div>)}</>}{runs && !runs.length ? <p className="muted">No backup runs found yet.</p> : null}{runs?.map((r) => <div className="row" key={r.id}><span>{new Date(r.created_at).toLocaleString()}<br /><small className="muted">{r.event} · {r.status === "completed" ? r.conclusion ?? "completed" : r.status}</small></span><a href={r.html_url} target="_blank" rel="noreferrer">Details</a></div>)}</section>;
+  const restore = async (archive: BackupArchive) => {
+    const confirmation = window.prompt(
+      "This restores the selected snapshot's files and creates a NEW D1 database. Production D1 will not be overwritten and no deployment will occur. Type RESTORE TO NEW DATABASE to continue."
+    );
+    if (confirmation !== "RESTORE TO NEW DATABASE") return;
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/v1/backups/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": await csrf() },
+        body: JSON.stringify({ tier: archive.tier, archive: archive.name, confirmation }),
+      });
+      if (!response.ok) throw new Error("Could not queue recovery. Check the GitHub Actions connection and repository secrets.");
+      toast("Recovery queued. Production will not be overwritten."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not start recovery."); }
+    finally { setBusy(false); }
+  };
+  const status = (r: BackupRun) => r.status === "completed" ? r.conclusion ?? "completed" : r.status;
+  return <section className="sec">
+    <h2>Backups to Koofr</h2>
+    <p className="muted">Daily backups, with weekly and monthly snapshots. Retention: 7 daily, 4 weekly and 6 monthly.</p>
+    <div className="quick"><Button primary onClick={() => void run()} disabled={busy}>{busy ? "Working…" : "Back up now"}</Button><Button onClick={() => void load()} disabled={busy}>Refresh history</Button></div>
+    {error && <Notice>{error}</Notice>}
+    {!runs && !error ? <Skeleton lines={2} /> : null}
+    {archives.length > 0 && <>
+      <p className="muted">Available Koofr snapshots</p>
+      {archives.map((a) => <div className="row" key={a.tier + a.name}>
+        <span>{a.tier} · {a.name}<br /><small className="muted">{a.destination} · {bytes(a.size)} · {a.modified_at ? fmtWhen(new Date(a.modified_at).toISOString()) : "Date unavailable"}</small></span>
+        <Button onClick={() => void restore(a)} disabled={busy}>Restore</Button>
+      </div>)}
+    </>}
+    {runs && !runs.length ? <p className="muted">No backup runs found yet.</p> : null}
+    {runs?.map((r) => <div className="row" key={r.id}>
+      <span>{new Date(r.created_at).toLocaleString()}<br /><small className="muted">{r.event} · {status(r)}</small></span>
+      <a href={r.html_url} target="_blank" rel="noreferrer">Details</a>
+    </div>)}
+    {restores.length > 0 && <>
+      <p className="muted">Recovery activity</p>
+      {restores.map((r) => <div className="row" key={r.id}>
+        <span>{new Date(r.created_at).toLocaleString()}<br /><small className="muted">{status(r)}</small></span>
+        <a href={r.html_url} target="_blank" rel="noreferrer">Details</a>
+      </div>)}
+    </>}
+  </section>;
 }
 
 export function SettingsPanel() {
