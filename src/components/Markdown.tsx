@@ -19,8 +19,12 @@ export function Markdown({ source, rich }: { source: string; rich?: boolean }) {
 }
 
 /* Notes use a fuller, line-based reading of Markdown. Public pages keep the small one above. */
-const fine = (text: string): React.ReactNode[] => text.split(/(`[^`\n]+`|\*\*[^\n]+?\*\*|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))/).map((part, i) => {
+const fine = (text: string): React.ReactNode[] => text.split(/(!\[[^\]\n]*\]\(https?:\/\/[^)\s]+\)|`[^`\n]+`|\*\*[^\n]+?\*\*|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))/).map((part, i) => {
   if (i % 2 === 0) return part;
+  if (part.startsWith("![")) {
+    const at = part.indexOf("](");
+    return <img key={i} className="reader-image" src={part.slice(at + 2, -1)} alt={part.slice(2, at)} loading="lazy" referrerPolicy="no-referrer" style={{ display: "block", maxWidth: "100%", height: "auto", margin: "1rem auto", borderRadius: 12 }} />;
+  }
   if (part[0] === "`") return <code key={i}>{part.slice(1, -1)}</code>;
   if (part.startsWith("**")) return <strong key={i}>{fine(part.slice(2, -2))}</strong>;
   if (part[0] === "*") return <em key={i}>{fine(part.slice(1, -1))}</em>;
