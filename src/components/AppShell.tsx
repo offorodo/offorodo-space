@@ -19,6 +19,8 @@ import { toggleTheme } from "@/lib/theme";
 import { hideBarsOnScroll } from "@/lib/hideBars";
 import { offlineStore } from "@/lib/offline/store";
 import { watchSync } from "@/lib/offline/sync";
+import { clearArticles, downloadArticles } from "@/lib/offline/articles";
+import { forgetPlace, useResume } from "@/lib/resume";
 import { closeTopLayer, visit } from "@/lib/back";
 import { Button, Notice, Skeleton } from "./ui";
 import { Icon as Glyph } from "./icons";
@@ -77,6 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // A new page starts with both bars showing.
   useEffect(() => hideBarsOnScroll(), [path]);
   const [session, setSession] = useState<Session | null>(null);
+  useResume(path, !!session && !session.guest);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [path]);
@@ -107,12 +110,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     getApi().getSession(c.signal).then(async value => {
       // A guest sign-in withdraws the device's offline access to the owner's saved notes.
       await offlineStore.setPreference("offline:trusted-device", !value.guest).catch(() => {});
-      if (value.guest) clearCache(); else rememberOwner();
+      if (value.guest) { clearCache(); await clearArticles(); } else rememberOwner();
       if (!c.signal.aborted) { setSession(value); setError(null); }
     }).catch(async (e) => {
       if (c.signal.aborted) return;
       if (e instanceof ApiError && e.kind === "unauthorized") {
         clearCache();
+        await clearArticles();
         await offlineStore.setPreference("offline:trusted-device", false);
         router.replace("/login");
         return;
@@ -130,6 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }).catch(async e => {
         if (e instanceof ApiError && e.kind === "unauthorized") {
           clearCache();
+          await clearArticles();
           await offlineStore.setPreference("offline:trusted-device", false);
           router.replace("/login");
         }
@@ -146,7 +151,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ type: "warm" }));
     // Load the other pages ahead, so moving to one does not wait for the server.
     NAV.forEach((n) => router.prefetch(n.href));
-    return watchSync(() => window.dispatchEvent(new Event("notes-synced")));
+    void downloadArticles();
+    const again = () => void downloadArticles();
+    window.addEventListener("online", again);
+    const stop = watchSync(() => window.dispatchEvent(new Event("notes-synced")));
+    return () => { window.removeEventListener("online", again); stop(); };
   }, [signedIn, router]);
 
   // Say so instead of redirecting, so nothing half-typed is thrown away.
@@ -192,7 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   async function signOut() {
     // The unsaved draft and offline trust belong to the owner, so a guest signing out leaves them alone.
     try { if (!access.guest) localStorage.removeItem("notes:draft"); } catch { /* storage blocked */ }
-    if (!access.guest) await offlineStore.setPreference("offline:trusted-device", false).catch(() => {});
+    if (!access.guest) { await clearArticles(); forgetPlace(); await offlineStore.setPreference("offline:trusted-device", false).catch(() => {}); }
     await getApi().logout().catch(() => {}); router.replace("/login");
   }
 

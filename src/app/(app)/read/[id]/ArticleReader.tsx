@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
 import { IconButton } from "@/components/icons";
 import { useAccess } from "@/components/Access";
+import { keepArticle, pendingProgress, readArticle, saveProgress } from "@/lib/offline/articles";
 import { Highlights } from "./Highlights";
 import "./reader.css";
 
@@ -76,6 +77,8 @@ export function ArticleReader({ id }: { id: string }) {
 
   const load = useCallback(async (extract: boolean) => {
     setBusy(true); setProblem("");
+    const kept = guest ? undefined : await readArticle<State>(id);
+    if (kept) { setState(kept.state); setPercent(kept.state.progress?.progress ?? 0); setHtml(kept.html); setBusy(false); }
     try {
       let now = await get<State>(base);
       // A link from before Reading and Bookmarks were split.
@@ -86,10 +89,17 @@ export function ArticleReader({ id }: { id: string }) {
         catch (e) { setProblem((e as Error).message); }
         now = await get<State>(base);
       }
+      // A place saved offline is newer than the server's.
+      const waiting = pendingProgress()[id];
+      if (waiting && !guest) now = { ...now, progress: { finished_at: null, ...now.progress, ...waiting } };
       setState(now);
       setPercent(now.progress?.progress ?? 0);
-      if (now.article?.status === "ready") { setHtml((await get<{ content: string }>(`${base}/content`)).content); setProblem(""); }
-    } catch (e) { setProblem((e as Error).message); }
+      if (now.article?.status === "ready") {
+        const text = (await get<{ content: string }>(`${base}/content`)).content;
+        setHtml(text); setProblem("");
+        if (!guest) await keepArticle(id, now, text);
+      }
+    } catch (e) { if (!kept) setProblem((e as Error).message); }
     finally { setBusy(false); }
   }, [base, get, guest, id, router]);
   useEffect(() => { void load(false); }, [load]);
@@ -106,7 +116,7 @@ export function ArticleReader({ id }: { id: string }) {
     let timer = 0, frame = 0, pending: { progress: number; position: number } | null = null, ready = false;
     const flush = (keepalive = false) => {
       clearTimeout(timer);
-      if (pending) { void send("PATCH", `${base}/progress`, pending, keepalive).catch(() => {}); pending = null; }
+      if (pending) { void saveProgress(id, pending, keepalive); pending = null; }
     };
     // Measuring the text forces layout, so do it at most once per frame.
     const scroll = () => { frame ||= requestAnimationFrame(measure); };
@@ -130,7 +140,7 @@ export function ArticleReader({ id }: { id: string }) {
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("pagehide", hide);
     return () => { cancelAnimationFrame(frame); clearTimeout(restore); window.removeEventListener("scroll", scroll); window.removeEventListener("pagehide", hide); flush(true); };
-  }, [html, base, guest]);
+  }, [html, base, guest, id]);
 
   // One session per visit, counting only visible time with recent activity.
   useEffect(() => {

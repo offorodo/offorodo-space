@@ -46,7 +46,9 @@ Back closes an open dialog or menu, then returns to the previous screen, then to
 - Notes and vault metadata are cached in IndexedDB. Create, edit, rename and delete operations are queued and sent to the existing API when connectivity returns.
 - After sign-in the service worker stores Dashboard, Notes, Bookmarks and Reading. Open each vault online once before relying on it offline.
 - Queued changes are sent from any screen after reconnecting. A title already in use gets an "(offline copy)" suffix; an edit to a note deleted elsewhere recreates it. For the same note edited in two places, the last sync wins.
-- Bookmarks and Reading are stored on the server and need a connection.
+- Reading: unarchived articles (up to 150) download while online and open offline. Reading places saved offline are sent later. Highlights, likes and archiving need a connection.
+- Bookmarks are stored on the server and need a connection.
+- The app reopens on the last page, scroll position and open note.
 - Existing browser preferences (theme, compact navigation, note pins and colours) remain local to the device.
 - Projects, Gallery, Files, account/security settings and other server-backed areas still require internet.
 - The wrapper uses the production website URL, so app updates are delivered by the website deployment. The website itself remains unchanged for normal browser users.
