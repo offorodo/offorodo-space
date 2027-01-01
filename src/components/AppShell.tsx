@@ -3,7 +3,7 @@ import { clearCache, isOwnerDevice, rememberOwner } from "@/lib/cache";
 import { animateNew } from "./animateNew";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { CompactDock } from "./CompactDock";
 import { TabEditor } from "./TabEditor";
@@ -23,7 +23,7 @@ import { offlineStore } from "@/lib/offline/store";
 import { watchSync } from "@/lib/offline/sync";
 import { clearArticles, downloadArticles } from "@/lib/offline/articles";
 import { warmData } from "@/lib/offline/warmData";
-import { forgetPlace, useResume } from "@/lib/resume";
+import { forgetPlace, pendingResume, useResume } from "@/lib/resume";
 import { closeTopLayer, visit } from "@/lib/back";
 import { Button, Notice, Skeleton } from "./ui";
 import { Icon as Glyph } from "./icons";
@@ -71,6 +71,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // A new page starts with both bars showing.
   useEffect(() => hideBarsOnScroll(), [path]);
   const [session, setSession] = useState<Session | null>(null);
+  // Decided before the first paint and before useResume runs: hold Overview back while reopening.
+  const [resuming, setResuming] = useState(false);
+  useLayoutEffect(() => { if (isOwnerDevice() && pendingResume(path)) setResuming(true); }, []);
+  useEffect(() => { if (path !== "/dashboard") setResuming(false); }, [path]);
   useResume(path, !!session && !session.guest);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
@@ -197,13 +201,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (session && canOpen(path, sections)) lastOpen.current = path; }, [path, session, sections]);
 
   if (error) return <main className="center"><Notice>{error}</Notice></main>;
-  if (!session) return <main className="center" aria-busy="true"><div className="card"><Skeleton /></div></main>;
+  if (!session || (resuming && path === "/dashboard")) return <main className="center" aria-busy="true"><div className="card"><Skeleton /></div></main>;
 
   const allowed = canOpen(path, sections);
   const current = tabs.findIndex((href) => tapped ? href === tapped : within(path, href));
   const active = current < 0 ? tabs.length : current;
   const lockOf = (href: string) => canOpen(href, sections) ? null : <Lock />;
   const hint = (href: string) => lockOf(href) ?? (hintFor(href) && <kbd aria-hidden="true">{hintFor(href)}</kbd>);
+
+  // Tabs slide in from the side they sit on; every other move just rises.
+  function slide(to: number) {
+    document.documentElement.dataset.slide = to === active ? "" : to > active ? "next" : "prev";
+  }
 
   async function signOut() {
     // The unsaved draft and offline trust belong to the owner, so a guest signing out leaves them alone.
@@ -239,7 +248,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* One pill slides under the current tab; the columns are equal, so its place is just an index. */}
       <nav className="tabbar" aria-label="Sections" style={{ "--tabs": tabs.length + 1, "--at": active } as React.CSSProperties}>
         <i className="tab-thumb" aria-hidden="true" />
-        {tabs.map((href) => { const n = NAV.find((x) => x.href === href)!; return <Link key={href} href={href} onClick={() => setTapped(href)} aria-current={within(path, href) ? "page" : undefined}><Icon href={href} />{n.label}{lockOf(href)}</Link>; })}
+        {tabs.map((href) => { const n = NAV.find((x) => x.href === href)!; return <Link key={href} href={href} onClick={() => { slide(tabs.indexOf(href)); setTapped(href); }} aria-current={within(path, href) ? "page" : undefined}><Icon href={href} />{n.label}{lockOf(href)}</Link>; })}
         <button type="button" aria-haspopup="dialog" aria-current={active === tabs.length ? "page" : undefined} onClick={() => setMore(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" /></svg>More
         </button>
@@ -247,7 +256,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {more && <Modal title={editingTabs ? "Edit navigation" : "More"} onClose={() => setMore(false)}>
         {editingTabs ? <TabEditor onDone={() => setEditingTabs(false)} /> : <>
           <div className="sheet-links">
-            {ordered.filter((n) => !tabs.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hint(n.href)}</Link>)}
+            {ordered.filter((n) => !tabs.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => { delete document.documentElement.dataset.slide; setMore(false); }} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hint(n.href)}</Link>)}
           </div>
           <Button onClick={() => setEditingTabs(true)}>Edit navigation</Button>
           <Button onClick={() => switchMode(true)}>Compact mode</Button>

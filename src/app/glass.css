@@ -60,13 +60,19 @@
   .scrolled .shell .side:not(:has(.scrim),:has(:focus-visible))>.brand{transform:translateY(calc(-100% - 24px - env(safe-area-inset-top)))}
   .shell.plain-head .side .side-foot,.scrolled:not(.bars-hidden) .shell .side .side-foot{margin-left:auto;gap:2px;padding:4px;border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);border-radius:99px;background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.24);pointer-events:auto}
   .shell.plain-head .side .side-foot>.btn,.scrolled .shell .side .side-foot>.btn{width:42px;min-height:40px;padding:0;justify-content:center;gap:0;font-size:0;border-color:transparent;background:transparent}
-  /* Every tab but Overview has only the capsule, at the top too. */
-  .shell.plain-head .side{border-color:transparent;pointer-events:none}
+  /* Every tab but Overview starts at its title, with the capsule on the same line:
+     the header floats, so it takes no room of its own. */
+  .shell.plain-head .side{position:fixed;inset:0 0 auto;padding-top:calc(12px + env(safe-area-inset-top));border-color:transparent;pointer-events:none}
   .shell.plain-head .side::before{display:none}
   .shell.plain-head .side>.brand{visibility:hidden}
   .shell.plain-head .side:has(.scrim){pointer-events:auto}
+  .shell.plain-head .main{padding-top:calc(14px + env(safe-area-inset-top))}
+  .shell.plain-head .main .head,.shell.plain-head .main h1:not(.head h1,.reading h1){padding-right:144px}
+  .shell.plain-head .main .head{flex-wrap:nowrap;min-height:48px}
+  /* The page's own plus moves to the thumb, where Notes already has it. */
+  .shell .main .head .add{position:fixed;right:30px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:20;width:54px;height:54px}
   /* An open article and a note selection have their own bar up there, so the capsule stays out of their way. */
-  .scrolled .shell:has(.reading,.notes-page.picking) .side:not(:has(.scrim),:has(:focus-visible)) .side-foot{visibility:hidden}
+  .shell:has(.reading,.notes-page.picking) .side:not(:has(.scrim),:has(:focus-visible)) .side-foot{visibility:hidden}
 }
 @media(prefers-reduced-motion:reduce){.shell :is(.side,.side>*,.tabbar),.shell .side::before{transition:none!important}}
 
@@ -88,3 +94,6 @@
 }
 /* The compact dock is dark, so its plus is a lighter pane. */
 .shell .dock nav button[title=Add]{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+
+/* Section titles, in a bookish display serif. Article titles keep the reader's own type. */
+.shell .main h1:not(.reading h1){font-family:"Fraunces Variable",var(--serif);font-optical-sizing:auto;font-weight:600;font-style:normal;font-size:36px;line-height:1.15;letter-spacing:-.015em;text-wrap:balance}
