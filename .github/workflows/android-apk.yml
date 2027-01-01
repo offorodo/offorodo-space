@@ -3,7 +3,7 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, android-one-apk]
     paths:
       - "capacitor.config.json"
       - "android-config/**"
@@ -61,13 +61,9 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          mkdir ../apks
-          cp app/build/outputs/apk/debug/app-debug.apk ../apks/offorodo.apk
-          cp save-bookmarks/build/outputs/apk/debug/save-bookmarks-debug.apk ../apks/save-to-bookmarks.apk
-          cp save-reading/build/outputs/apk/debug/save-reading-debug.apk ../apks/save-to-reading.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Offorodo-Space-Android-APK
-          path: apks/*.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

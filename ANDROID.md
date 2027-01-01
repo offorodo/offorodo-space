@@ -59,6 +59,6 @@ This first Android wrapper uses the WebView's persistent site storage. It does n
 
 `android-config/apply.py` adds these to the generated project:
 
-- **Share targets:** "Save to Note" in the app, plus "Save to Bookmarks" and "Save to Reading" as two small companion APKs (with no link they save a note), all using the WebView's sign-in.
+- **Share targets:** "Save to Note", "Save to Bookmarks" and "Save to Reading", all in the one APK, using the WebView's sign-in. With no link, Bookmarks and Reading save a note. Some phones group the three under one Offorodo icon; tap it to choose.
 - **Save to Note:** in the menu on selected text. Saves to the first vault, titled with the first three words.
 - **Waiting links:** a link that cannot be saved is kept on the device and retried when the app is open or the next link is shared. If a save succeeds but the reply is lost, a retried bookmark can appear twice.
