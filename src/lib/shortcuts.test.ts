@@ -25,7 +25,7 @@ describe("shortcuts", () => {
     expect(press(null, "z", "/x").handled).toBe(false);
   });
   it("labels links", () => {
-    expect(hintFor("/settings")).toBe("S S");
+    expect(hintFor("/infrastructure")).toBe("S C");
     expect(hintFor("/dashboard")).toBe("D");
     expect(hintFor("/trash")).toBe("");
   });

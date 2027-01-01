@@ -6,6 +6,7 @@ import { NotesPanel } from "@/components/NotesPanel";
 import { ProjectsPanel } from "@/components/ProjectsPanel";
 import { BookmarksPanel } from "@/components/BookmarksPanel";
 import { CollectionsPanel } from "@/components/CollectionsPanel";
+import { ControlCenter } from "@/components/infra/ControlCenter";
 import { ThemesPanel } from "@/components/ThemesPanel";
 import { ReadingPanel } from "@/components/ReadingPanel";
 import { LibraryPanel } from "@/components/LibraryPanel";
@@ -33,5 +34,6 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (section === "reading") return <ReadingPanel />;
   if (section === "library") return <LibraryPanel />;
   if (section === "trash") return <TrashPanel />;
+  if (section === "infrastructure") return <Suspense><ControlCenter /></Suspense>;
   notFound();
 }

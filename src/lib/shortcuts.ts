@@ -16,7 +16,7 @@ const make = (key: string, label: string, create: CreateId): Entry => ({ key, la
 export const SEQUENCES: Record<Prefix, { title: string; entries: Entry[] }> = {
   c: { title: "Content", entries: [go("n", "Notes", "/notes"), go("p", "Projects", "/projects"), go("b", "Bookmarks", "/bookmarks"), go("c", "Collections", "/collections"), go("r", "Reading", "/reading"), go("l", "Library", "/library")] },
   p: { title: "Publish", entries: [go("a", "Admin", "/admin"), go("t", "Themes", "/themes")] },
-  s: { title: "System", entries: [go("s", "Settings", "/settings")] },
+  s: { title: "System", entries: [go("c", "Control Center", "/infrastructure"), go("s", "Settings", "/settings")] },
   space: { title: "Create", entries: [make("n", "New note", "note"), make("b", "Add bookmark", "bookmark"), make("p", "New project", "project"), make("c", "New collection", "collection"), make("r", "Save to Reading", "reading"), make("l", "Add to Library", "library")] },
 };
 

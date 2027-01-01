@@ -65,6 +65,7 @@ function Status() {
     <div className="quick after">
       <Button onClick={() => setTick(tick + 1)}>Check again</Button>
       <Link className="btn" href="/settings">Passwords and sessions</Link>
+      <Link className="btn" href="/infrastructure">Provider usage</Link>
     </div>
   </>;
 }
