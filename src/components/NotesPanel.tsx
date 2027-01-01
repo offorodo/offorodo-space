@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback, useRef } from "react";
+import { flushSync } from "react-dom";
 import { NotePopup } from "./NotePopup";
 import { glide, leave } from "./noteMotion";
 import { PinDialog } from "./PinDialog";
@@ -89,7 +90,9 @@ export function NotesPanel() {
   }, []);
   function switchView() {
     const next = view === "grid" ? "list" : "grid";
-    setView(next);
+    // Cross-fade between the two layouts where the browser can.
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => flushSync(() => setView(next)));
+    else setView(next);
     try { localStorage.setItem("notes:view", next); } catch { /* storage blocked */ }
   }
   // Long press (or right click) starts picking notes; taps then add and remove them.
