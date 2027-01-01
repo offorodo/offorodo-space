@@ -4,7 +4,8 @@ import { moveLock, readLocks } from "./noteLock";
 import { offlineStore } from "./offline/store";
 
 /** null: never set on the server. "": cleared. Missing: an API that cannot store them yet. */
-export type ServerMeta = { color?: string | null; lock_salt?: string | null; lock_hash?: string | null };
+/** A temporary guest gets `locked` in place of the lock itself, and no text. */
+export type ServerMeta = { color?: string | null; lock_salt?: string | null; lock_hash?: string | null; locked?: boolean };
 type Field = "color" | "lock";
 /** Changes not yet accepted by the server, each stamped so a newer edit is not forgotten. */
 type Pending = Record<string, Partial<Record<Field, string>>>;

@@ -3,7 +3,9 @@
  * Cache successful authenticated pages, never login redirects or API responses.
  */
 const CACHE_PREFIX = "offorodo-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const CACHE_NAME = `${CACHE_PREFIX}v5`;
+/* Private data is never kept: API replies, stored files and link previews. */
+const PRIVATE = /^\/(api|blob|link-preview)(\/|$)/;
 const OFFLINE_PAGE = "/offline.html";
 const STATIC_PREFIXES = ["/_next/static/", "/fonts/"];
 const STATIC_EXACT = new Set(["/manifest.webmanifest", OFFLINE_PAGE]);
@@ -30,7 +32,7 @@ self.addEventListener("activate", (event) => {
     for (const key of previous) {
       const old = await caches.open(key);
       for (const request of await old.keys()) {
-        if (!(await current.match(request, { ignoreVary: true }))) {
+        if (!PRIVATE.test(new URL(request.url).pathname) && !(await current.match(request, { ignoreVary: true }))) {
           const response = await old.match(request, { ignoreVary: true });
           if (response) await current.put(request, response);
         }
@@ -88,8 +90,8 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  // API responses and authentication endpoints are always online-only.
-  if (url.pathname.startsWith("/api/")) return;
+  // API responses, authentication endpoints and private files are always online-only.
+  if (PRIVATE.test(url.pathname)) return;
 
   const navigation = request.mode === "navigate";
   const staticAsset = STATIC_EXACT.has(url.pathname) ||

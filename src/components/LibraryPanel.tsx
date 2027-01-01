@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, Head, Modal, Search, ErrorNote, CopyButton } from "./library";
 import { useCreate } from "./Shortcuts";
+import { useAccess } from "./Access";
 import { Button, Empty, Field, Skeleton } from "./ui";
 import { IconButton, LayoutToggle, More } from "./icons";
 import { toast } from "./toast";
@@ -29,6 +30,7 @@ async function addNote(name: string, content: string) {
 const csrf = async () => (await (await fetch("/api/v1/auth/session", { cache: "no-store" })).json()).data.csrf_token as string;
 
 export function LibraryPanel() {
+  const { guest, can } = useAccess();
   const [files, setFiles] = useState<LibraryFile[]>([]);
   const [usage, setUsage] = useState<{ used: number; limit: number | null } | null>(null);
   const [status, setStatus] = useState("");
@@ -43,10 +45,10 @@ export function LibraryPanel() {
   const [sort, setSort] = useState("new");
   const [favorites, setFavorites] = useState(false);
   const [picked, setPicked] = useState<string[] | null>(null);
-  const [notes, setNotes] = useState<{ id: string; name: string; content: string }[] | null>(null);
+  const [notes, setNotes] = useState<{ id: string; name: string; content: string; lock_hash?: string | null }[] | null>(null);
   const [placing, setPlacing] = useState<{ file: LibraryFile; section: string; from: string } | null>(null);
   const [off, setOff] = useState<string[]>([]);
-  useEffect(() => { getApi().getHomepageConfig().then((c) => setOff(c.hidden_blocks ?? [])).catch(() => {}); }, []);
+  useEffect(() => { if (!guest) getApi().getHomepageConfig().then((c) => setOff(c.hidden_blocks ?? [])).catch(() => {}); }, [guest]);
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (tab !== "Notes") return;
@@ -59,10 +61,10 @@ export function LibraryPanel() {
     if (!res.ok) { setLoading(false); return setError("Could not load the Library. Sign in and try again."); }
     setFiles((await res.json()).data);
     setLoading(false);
-    if (!withUsage) return;
+    if (!withUsage || guest) return;
     const u = await fetch("/blob/upload", { cache: "no-store" });
     setUsage(u.ok ? await u.json() : null);
-  }, []);
+  }, [guest]);
   useEffect(() => { load().catch(() => { setLoading(false); setError("Could not load the Library. Check your connection."); }); }, [load]);
   useEffect(() => { try { setView(localStorage.getItem("view:LibraryPanel") ?? "tiles"); } catch { /* storage blocked */ } }, []);
   const choose = (next: string) => { setView(next); try { localStorage.setItem("view:LibraryPanel", next); } catch { /* storage blocked */ } };
@@ -77,7 +79,7 @@ export function LibraryPanel() {
   };
   const add = async (list: FileList) => {
     for (const f of Array.from(list)) {
-      if (isNote(f.name)) {
+      if (isNote(f.name) && can("notes")) {
         try { await addNote(f.name, await f.text()); setStatus(`${f.name} was added to Notes.`); }
         catch { setError(`${f.name} could not be saved as a note.`); }
         continue;
@@ -155,11 +157,11 @@ export function LibraryPanel() {
     <Head title="Library" onAdd={() => picker.current?.click()} />
     {input}
     {error && <ErrorNote text={error} />}
-    <div className="segments tabs" role="group" aria-label="File type">{TABS.map((t) => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
+    <div className="segments tabs" role="group" aria-label="File type">{TABS.filter((t) => t !== "Notes" || can("notes")).map((t) => <button type="button" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</div>
     <p className="muted lib-status" role="status">{status}</p>
     {tab === "Notes" ? (!notes ? <Skeleton /> : !notes.length ? <Empty title="No notes yet" hint="Text and Markdown files you add here are saved as notes." /> :
       <ul className="notes">{notes.map((n) => <li className="note-card" key={n.id}><Link className="note-main" href="/notes">
-        <strong>{n.name.replace(/\.md$/i, "")}</strong>{readLocks()[n.id] ? <LockedPreview /> : <span className="note-text">{excerpt(n.content) || "Empty note"}</span>}
+        <strong>{n.name.replace(/\.md$/i, "")}</strong>{(guest ? !!n.lock_hash : readLocks()[n.id]) ? <LockedPreview /> : <span className="note-text">{excerpt(n.content) || "Empty note"}</span>}
       </Link></li>)}</ul>) : <>
       {files.length > 0 && <>
         <div className="toolbar">
@@ -170,8 +172,8 @@ export function LibraryPanel() {
         <div className="bar">
           <div className="inline-actions">
             <Button aria-pressed={favorites} onClick={() => setFavorites(!favorites)}>Favorites</Button>
-            <Button aria-pressed={trash} onClick={() => { setTrash(!trash); setPicked(null); }}>Trash</Button>
-            {!trash && <Button onClick={() => setPicked(picked ? null : [])}>{picked ? "Cancel selection" : "Select"}</Button>}
+            {!guest && <><Button aria-pressed={trash} onClick={() => { setTrash(!trash); setPicked(null); }}>Trash</Button>
+            {!trash && <Button onClick={() => setPicked(picked ? null : [])}>{picked ? "Cancel selection" : "Select"}</Button>}</>}
           </div>
           {!!picked?.length && <div className="inline-actions">
             <span className="muted">{picked.length} selected</span>
@@ -192,15 +194,15 @@ export function LibraryPanel() {
             <IconButton icon="refresh" label="Restore" onClick={() => void send(path, "PATCH", { restore: true })} />
             <IconButton icon="trash" label="Delete forever" className="danger" onClick={() => void send(`/blob/upload?id=${f.id}`, "DELETE")} />
           </> : <>
-            <IconButton icon="edit" label="Edit" onClick={() => setEditing({ id: f.id, name: f.name, description: f.description })} />
+            {!guest && <IconButton icon="edit" label="Edit" onClick={() => setEditing({ id: f.id, name: f.name, description: f.description })} />}
             <IconButton icon="download" label="Download" onClick={() => window.location.assign(`${url}?download`)} />
-            <IconButton icon="home" label={f.published ? "Homepage settings" : "Add to homepage"} aria-pressed={!!f.published} onClick={() => place(f)} />
+            {!guest && <IconButton icon="home" label={f.published ? "Homepage settings" : "Add to homepage"} aria-pressed={!!f.published} onClick={() => place(f)} />}
             {!!f.published && !scheduled(f) && <CopyButton text={`${window.location.origin}${url}`} label="Copy public link" icon="link" />}
-            <More>
+            {!guest && <More>
               <button type="button" onClick={() => void send(path, "PATCH", { favorite: !f.favorite })}>{f.favorite ? "Unfavorite" : "Favorite"}</button>
               {isNote(f.name) && <button type="button" onClick={() => void move(f)}>Move to Notes</button>}
               <button type="button" className="danger" onClick={() => void remove(f)}>Delete</button>
-            </More>
+            </More>}
           </>}
         </Card>;
       })}</ul>

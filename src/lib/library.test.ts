@@ -13,3 +13,9 @@ describe("placeOf", () => {
     expect(placeOf({ mime: "application/pdf", section: "photos" })).toBe("files");
   });
 });
+
+it("never renders a type that smuggles in a second one", async () => {
+  const { inline } = await import("./library");
+  expect(inline("audio/mpeg")).toBe(true);
+  expect(inline("audio/a, text/html")).toBe(false);
+});

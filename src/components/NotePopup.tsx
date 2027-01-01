@@ -14,6 +14,7 @@ import "./note-popup.css";
 type Note = { id: string; name: string; content: string; updated_at: string };
 type Props = {
   note: Note; pinned: boolean; published: boolean;
+  readOnly?: boolean;
   locked: boolean; onLock: () => void;
   sealed: boolean; onUnlock: () => void;
   tint: string; onTint: (tint: string) => void;
@@ -33,6 +34,9 @@ export function NotePopup(props: Props) {
   const [full, setFull] = useState(false);
   const [palette, setPalette] = useState(false);
   const [marking, setMarking] = useState(false);
+  // Guests can create a new note once, then view existing notes read-only.
+  const lockedOut = !!props.readOnly && !!note.id;
+  const viewOnly = marking || lockedOut;
   const body = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLElement>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -67,10 +71,11 @@ export function NotePopup(props: Props) {
     return queue.current = queue.current.then(async () => {
       const content = draft.current, old = stored.current;
       const next = base(name.current.trim());
+      if (props.readOnly && old.id) return true;
       if (!old.id) {
         // A new note is created once it has a title; until then it stays a draft in this browser.
         props.onDraft(name.current, content);
-        if (!next || !(rename || document.activeElement === body.current)) return true;
+        if (!next || !(rename || (!props.readOnly && document.activeElement === body.current))) return true;
         if (/[/\\]/.test(next)) { setStatus("Titles cannot contain slashes"); return false; }
         setStatus("Saving…");
         try {
@@ -98,10 +103,11 @@ export function NotePopup(props: Props) {
     draft.current = toMarkdown(body.current!);
     setStatus("Unsaved");
     clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void save(), 900);
+    // Guests save a new note explicitly so it does not turn read-only mid-sentence.
+    if (!props.readOnly) timer.current = window.setTimeout(() => void save(), 900);
   }
   async function close() {
-    if (!(await save(true)) && !window.confirm("Your latest changes are not saved. Close anyway?")) return;
+    if (!lockedOut && !(await save(true)) && !window.confirm("Your latest changes are not saved. Close anyway?")) return;
     aim();
     props.onClose(stored.current, changed.current ? first.current : null);
   }
@@ -119,10 +125,10 @@ export function NotePopup(props: Props) {
   }
   useLayoutEffect(aim, []);
   useEffect(() => {
-    if (!marking && body.current) toDom(body.current, draft.current);
-  }, [marking, props.sealed]);
+    if (!viewOnly && body.current) toDom(body.current, draft.current);
+  }, [viewOnly, props.sealed]);
   useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => { if (draft.current !== stored.current.content) e.preventDefault(); };
+    const warn = (e: BeforeUnloadEvent) => { if (!lockedOut && draft.current !== stored.current.content) e.preventDefault(); };
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") void close(); };
     window.addEventListener("beforeunload", warn);
     window.addEventListener("keydown", key);
@@ -147,21 +153,22 @@ export function NotePopup(props: Props) {
     <section ref={dialog} className={full ? "npop full" : "npop"} data-tint={props.tint} role="dialog" aria-modal="true" aria-label={title || "Note"}>
       <div className="npop-drag-handle" aria-hidden="true" onPointerDown={startSwipe} onPointerMove={moveSwipe} onPointerUp={finishSwipe} onPointerCancel={cancelSwipe} />
       <header className="npop-head">
-        <input aria-label="Title" value={title} readOnly={props.sealed} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => void save(true)} />
+        <input aria-label="Title" value={title} readOnly={props.sealed || lockedOut} placeholder="Title" autoFocus={!props.note.id} onChange={(e) => { setTitle(e.target.value); if (!stored.current.id) props.onDraft(e.target.value, draft.current); }} onBlur={() => { if (!props.readOnly) void save(true); }} />
         <div className="npop-window">
-          {note.id && <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />}
+          {!props.readOnly && note.id && <IconButton icon="pin" label={props.pinned ? "Unpin" : "Pin to top"} aria-pressed={props.pinned} onClick={props.onPin} />}
           <IconButton icon={full ? "shrink" : "expand"} label={full ? "Smaller" : "Full screen"} onClick={() => setFull(!full)} />
         </div>
       </header>
-      {!marking && !props.sealed && <div className="npop-format" role="toolbar" aria-label="Formatting">
+      {!viewOnly && !props.sealed && <div className="npop-format" role="toolbar" aria-label="Formatting">
         {format.map((group, n) => <Fragment key={n}>
           {n > 0 && <i className="npop-sep" aria-hidden="true" />}
           {group.map(([face, label, act]) => <button type="button" key={label} title={label} aria-label={label} aria-pressed={editing.active.includes(label)} onPointerDown={(e) => e.preventDefault()} onClick={act}>{face}</button>)}
         </Fragment>)}
       </div>}
       <div className="npop-scroll" onScroll={(e) => { editing.setBar(null); editing.setLink(null); e.currentTarget.dataset.scroll = String(e.currentTarget.scrollTop); }}>
-        {props.sealed ? <LockPanel id={note.id} onUnlock={props.onUnlock} />
-          : marking ? <Reader noteId={note.id} source={note.content} />
+        {props.sealed && props.readOnly ? <p className="muted">This note is locked.</p>
+          : props.sealed ? <LockPanel id={note.id} onUnlock={props.onUnlock} />
+          : viewOnly ? <Reader noteId={note.id} source={note.content} readOnly={props.readOnly} />
           : <div ref={body} className="npop-body" contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Note text" data-placeholder="Write something…"
             // Enter makes a <p>, as in a saved note, not the browser's default <div>.
             onFocus={() => document.execCommand("defaultParagraphSeparator", false, "p")}
@@ -192,30 +199,34 @@ export function NotePopup(props: Props) {
             onPaste={(e) => { e.preventDefault(); editing.paste(e.clipboardData.getData("text/plain")); }}
             onDrop={(e) => e.preventDefault()} />}
       </div>
-      {!marking && editing.bar && <div className={editing.bar.below ? "npop-pop npop-select below" : "npop-pop npop-select"} role="toolbar" aria-label="Selected text" style={{ left: editing.bar.x, top: editing.bar.y }} onPointerDown={(e) => e.preventDefault()}>
+      {!viewOnly && editing.bar && <div className={editing.bar.below ? "npop-pop npop-select below" : "npop-pop npop-select"} role="toolbar" aria-label="Selected text" style={{ left: editing.bar.x, top: editing.bar.y }} onPointerDown={(e) => e.preventDefault()}>
         <button type="button" onClick={() => void editing.copy(window.getSelection()?.toString() ?? "")}>{editing.copied ? "Copied" : "Copy"}</button>
         <button type="button" aria-label="Bold" aria-pressed={editing.active.includes("Bold")} onClick={() => run("bold")}><Icon name="bold" /></button>
         <button type="button" aria-label="Italic" aria-pressed={editing.active.includes("Italic")} onClick={() => run("italic")}><Icon name="italic" /></button>
         <button type="button" aria-label="Link" onClick={link}><Icon name="link" /></button>
       </div>}
-      {!marking && !editing.bar && editing.link && <div className="npop-pop npop-link" style={{ left: editing.link.x, top: editing.link.y }} onMouseEnter={editing.keepLink} onMouseLeave={editing.leaveLink} onPointerDown={(e) => e.preventDefault()}>
+      {!viewOnly && !editing.bar && editing.link && <div className="npop-pop npop-link" style={{ left: editing.link.x, top: editing.link.y }} onMouseEnter={editing.keepLink} onMouseLeave={editing.leaveLink} onPointerDown={(e) => e.preventDefault()}>
         <span title={editing.link.href}>{editing.link.href.replace(/^https?:\/\/(www\.)?/, "")}</span>
         <CopyButton text={editing.link.href} label="Copy link" icon="copy" />
         <IconButton icon="external" label="Open website" onClick={() => editing.open(editing.link!.href)} />
       </div>}
       <footer className="npop-foot">
         {note.id ? <>
+        {!props.readOnly && <>
         <button type="button" title="Colour" aria-label="Colour" aria-expanded={palette} onClick={() => setPalette(!palette)}><i className="npop-dot" data-tint={props.tint} /></button>
         {palette && <span className="npop-swatches" role="group" aria-label="Note colour">
           {TINTS.map((t) => <button type="button" key={t} title={t || "Default"} aria-label={t || "Default"} aria-pressed={props.tint === t} onClick={() => { props.onTint(t); setPalette(false); }}><i className="npop-dot" data-tint={t} /></button>)}
         </span>}
-        {props.sealed ? <IconButton icon="lock" label="Locked. Enter the PIN above." disabled /> : <>
+        </>}
+        {props.sealed ? <IconButton icon="lock" label={props.readOnly ? "Locked" : "Locked. Enter the PIN above."} disabled /> : <>
+        {!props.readOnly && <>
         <button type="button" aria-pressed={marking} onClick={async () => { if (marking || await save()) setMarking(!marking); }}>{marking ? "Write" : "Highlights"}</button>
         <IconButton icon="lock" label={props.locked ? "Remove lock" : "Lock with a PIN"} aria-pressed={props.locked} onClick={async () => { if (props.locked || await save(true)) props.onLock(); }} />
         {!props.locked && <IconButton icon={props.published ? "homeOff" : "home"} label={props.published ? "Remove from homepage" : "Publish to homepage"} onClick={async () => { if (await save(true)) props.onPublish(stored.current); }} />}
+        </>}
         <CopyButton text={note.content} label="Copy text" icon="copy" />
         <IconButton icon="download" label="Export .md" onClick={() => props.onDownload({ ...stored.current, content: draft.current })} />
-        <IconButton icon="trash" label="Delete" onClick={async () => { clearTimeout(timer.current); await queue.current; props.onDelete(stored.current); }} />
+        {!props.readOnly && <IconButton icon="trash" label="Delete" onClick={async () => { clearTimeout(timer.current); await queue.current; props.onDelete(stored.current); }} />}
         </>}
         </> : <>
           <label className="npop-import">Import .md<input type="file" accept=".md,text/markdown" hidden onChange={async (e) => {
@@ -224,6 +235,7 @@ export function NotePopup(props: Props) {
             setTitle(file.title); name.current = file.title; draft.current = file.text; toDom(body.current!, file.text); void save(true);
           }} /></label>
           <button type="button" onClick={() => { clearTimeout(timer.current); props.onDiscard(); }}>Discard</button>
+          {props.readOnly && <button type="button" disabled={!base(title.trim())} onClick={() => void save(true)}>Save note</button>}
         </>}
         <small role="status" key={status}>{status || (!note.id ? "Add a title to save" : `Edited ${new Date(note.updated_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`)}</small>
         <button type="button" className="npop-close" onClick={() => void close()}>Close</button>

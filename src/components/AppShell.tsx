@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { CompactDock } from "./CompactDock";
 import { ApiError, getApi, type Session } from "@/lib/api";
@@ -19,6 +19,8 @@ import { watchSync } from "@/lib/offline/sync";
 import { closeTopLayer, visit } from "@/lib/back";
 import { Button, Notice, Skeleton } from "./ui";
 import { Icon as Glyph } from "./icons";
+import { AccessProvider, accessFor, Lock, Locked } from "./Access";
+import { canOpen } from "@/lib/access";
 
 const ICONS: Record<string, string> = {
   "/dashboard": "M3 11 12 4l9 7M5 10v10h14V10",
@@ -89,7 +91,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const c = new AbortController();
     getApi().getSession(c.signal).then(async value => {
-      await offlineStore.setPreference("offline:trusted-device", true);
+      // A guest sign-in withdraws the device's offline access to the owner's saved notes.
+      await offlineStore.setPreference("offline:trusted-device", !value.guest).catch(() => {});
       if (!c.signal.aborted) { setSession(value); setError(null); }
     }).catch(async (e) => {
       if (c.signal.aborted) return;
@@ -106,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
     const reconnect = () => {
       getApi().getSession().then(async value => {
-        await offlineStore.setPreference("offline:trusted-device", true);
+        await offlineStore.setPreference("offline:trusted-device", !value.guest).catch(() => {});
         setSession(value); setError(null);
       }).catch(async e => {
         if (e instanceof ApiError && e.kind === "unauthorized") {
@@ -120,7 +123,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   // Once signed in: send queued note changes from any page, and keep the offline pages ready.
-  const signedIn = !!session && session.session.id !== "offline";
+  const signedIn = !!session && session.session.id !== "offline" && !session.guest;
   useEffect(() => {
     if (!signedIn) return;
     void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ type: "warm" }));
@@ -135,17 +138,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("auth-lost", lost);
   }, []);
 
+  // A temporary session ends on screen as soon as the API stops accepting it. The server decides,
+  // so a wrong clock on this device cannot end it early.
+  const guestUntil = session?.guest ? session.session.expires_at : null;
+  useEffect(() => {
+    if (!guestUntil) return;
+    // A full load, so nothing already on screen or in memory stays behind.
+    const check = () => void getApi().getSession().catch((e) => {
+      if (e instanceof ApiError && e.kind === "unauthorized") window.location.replace("/login#ended");
+    });
+    const every = window.setInterval(check, 30_000);
+    const atExpiry = window.setTimeout(check, Math.min(Math.max(Date.parse(guestUntil) - Date.now() + 1000, 1000), 2 ** 31 - 1));
+    window.addEventListener("auth-lost", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(every); clearTimeout(atExpiry);
+      window.removeEventListener("auth-lost", check); document.removeEventListener("visibilitychange", check);
+    };
+  }, [guestUntil]);
+
+  // Where "Go back" returns to: the last page this session could open.
+  const sections = session?.guest?.sections ?? null;
+  const access = useMemo(() => accessFor(sections), [sections]);
+  const lastOpen = useRef<string | null>(null);
+  useEffect(() => { if (session && canOpen(path, sections)) lastOpen.current = path; }, [path, session, sections]);
+
   if (error) return <main className="center"><Notice>{error}</Notice></main>;
   if (!session) return <main className="center" aria-busy="true"><div className="card"><Skeleton /></div></main>;
 
+  const allowed = canOpen(path, sections);
+  const lockOf = (href: string) => canOpen(href, sections) ? null : <Lock />;
+  const hint = (href: string) => lockOf(href) ?? (hintFor(href) && <kbd aria-hidden="true">{hintFor(href)}</kbd>);
+
   async function signOut() {
-    try { localStorage.removeItem("notes:draft"); } catch { /* storage blocked */ }
-    await offlineStore.setPreference("offline:trusted-device", false).catch(() => {});
+    // The unsaved draft and offline trust belong to the owner, so a guest signing out leaves them alone.
+    try { if (!access.guest) localStorage.removeItem("notes:draft"); } catch { /* storage blocked */ }
+    if (!access.guest) await offlineStore.setPreference("offline:trusted-device", false).catch(() => {});
     await getApi().logout().catch(() => {}); router.replace("/login");
   }
 
   return (
-    <div className={compact ? "shell compact" : "shell"}>
+    <AccessProvider value={access}><div className={compact ? "shell compact" : "shell"}>
       <a className="skip" href="#content">Skip to content</a>
       <aside className="side">
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
@@ -153,38 +186,39 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className="nav" aria-label="Main">
           {NAV_GROUPS.map((group) => <div className="nav-group" key={group.label}>
             <span className="nav-title">{group.label}</span>
-            {group.items.map((n) => <Link key={n.href} href={n.href} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hintFor(n.href) && <kbd aria-hidden="true">{hintFor(n.href)}</kbd>}</Link>)}
+            {group.items.map((n) => <Link key={n.href} href={n.href} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hint(n.href)}</Link>)}
           </div>)}
         </nav>
         <div className="side-foot">
-          <Button className="search-open" onClick={() => window.dispatchEvent(new Event("command-palette"))}><Glyph name="search" />Search <kbd>⌘K</kbd></Button>
+          {!access.guest && <Button className="search-open" onClick={() => window.dispatchEvent(new Event("command-palette"))}><Glyph name="search" />Search <kbd>⌘K</kbd></Button>}
           <Button className="tool" onClick={toggleTheme} aria-label="Switch between light and dark theme"><Glyph name="theme" />Theme</Button>
           <Button className="tool" onClick={() => switchMode(true)}><Glyph name="compact" />Compact</Button>
           <Button className="tool sign-out" onClick={signOut}><Glyph name="signOut" />Sign out</Button>
         </div>
       </aside>
       <main className="main" id="content" tabIndex={-1} key={path}>
-        {expired && <Notice>Your session has expired. <a href="/login" target="_blank" rel="noopener">Sign in in a new tab</a>, then try again.</Notice>}
-        {children}
+        {expired && !access.guest && <Notice>Your session has expired. <a href="/login" target="_blank" rel="noopener">Sign in in a new tab</a>, then try again.</Notice>}
+        {allowed ? children : <Locked onBack={() => router.replace(lastOpen.current ?? `/${sections![0]}`)} />}
       </main>
       <nav className="tabbar" aria-label="Sections">
-        {NAV.filter((n) => TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}</Link>)}
+        {NAV.filter((n) => TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} aria-current={path.startsWith(n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{lockOf(n.href)}</Link>)}
         <button type="button" aria-haspopup="dialog" aria-current={TABS.some((t) => path.startsWith(t)) ? undefined : "page"} onClick={() => setMore(true)}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" /></svg>More
         </button>
       </nav>
       {more && <Modal title="More" onClose={() => setMore(false)}>
         <div className="sheet-links">
-          {NAV.filter((n) => !TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hintFor(n.href) && <kbd aria-hidden="true">{hintFor(n.href)}</kbd>}</Link>)}
+          {NAV.filter((n) => !TABS.includes(n.href)).map((n) => <Link key={n.href} href={n.href} onClick={() => setMore(false)} aria-current={within(path, n.href) ? "page" : undefined}><Icon href={n.href} />{n.label}{hint(n.href)}</Link>)}
         </div>
         <Button onClick={() => switchMode(true)}>Compact mode</Button>
         <Button onClick={signOut}>Sign out</Button>
       </Modal>}
       {compact && <CompactDock path={path} onExpand={() => switchMode(false)} onSignOut={signOut} />}
-      <CommandPalette />
+      {/* The palette is search, which guests cannot open. */}
+      {!access.guest && <CommandPalette />}
       <Shortcuts path={path} />
       <Toaster />
       <Motion />
-    </div>
+    </div></AccessProvider>
   );
 }

@@ -8,6 +8,7 @@ import { Button, Field, Notice, Skeleton, Empty } from "./ui";
 import { Icon, IconButton, More } from "./icons";
 import { Head, Modal, Card, useHomepage, useView, ErrorNote, CopyButton } from "./library";
 import { useCreate } from "./Shortcuts";
+import { useAccess } from "./Access";
 import { LinkPreview } from "./LinkPreview";
 import { SitePreview } from "./SitePreview";
 import { ProjectViewer } from "./ProjectViewer";
@@ -32,7 +33,7 @@ function openProject(project: Project, mode = projectOpenMode(project.id), route
       const link = typeof DOMParser !== "undefined"
         ? new DOMParser().parseFromString(snippet, "text/html").querySelector(".substack-post-embed a[href]")?.getAttribute("href")
         : null;
-      if (link) destination = link;
+      if (link && /^https?:\/\//i.test(link)) destination = link;
     }
     window.open(destination, "_blank", "noopener,noreferrer");
     return;
@@ -74,6 +75,7 @@ function isEmbedSnippet(value: string) {
 }
 
 export function ProjectsPanel() {
+  const { guest } = useAccess();
   const [projects, setProjects] = useState<Project[]>([]);
   const [draft, setDraft] = useState<ProjectInput>(empty);
   const [linkInput, setLinkInput] = useState("");
@@ -202,19 +204,19 @@ export function ProjectsPanel() {
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`tiles ${look.view}`}>
       {look.shown.map(project => <Card key={project.id} url={project.url} title={project.title} sub={`${project.visibility} · ${project.description || (isSavedSubstackEmbed(project.url) ? "Substack embed" : new URL(project.url).hostname)}`} image={project.preview_url} onOpen={() => openProject(project, undefined, router)}>
-        <IconButton icon="edit" label="Edit" onClick={() => startEdit(project)} />
+        {!guest && <IconButton icon="edit" label="Edit" onClick={() => startEdit(project)} />}
         <CopyButton text={project.url} label="Copy link" icon="link" />
-        <IconButton icon={home.has(project.id) ? "homeOff" : "home"} label={home.has(project.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(project.id)} onClick={() => void publish(project)} />
+        {!guest && <IconButton icon={home.has(project.id) ? "homeOff" : "home"} label={home.has(project.id) ? "Remove from homepage" : "Add to homepage"} aria-pressed={home.has(project.id)} onClick={() => void publish(project)} />}
         <More>
           <button type="button" onClick={() => openProject(project, undefined, router)}>Open</button>
-          <button type="button" disabled={busy} onClick={() => void setVisibility(project)}>{project.visibility === "public" ? "Make private" : "Make public"}</button>
+          {!guest && <button type="button" disabled={busy} onClick={() => void setVisibility(project)}>{project.visibility === "public" ? "Make private" : "Make public"}</button>}
           <button type="button" disabled={busy} onClick={() => void duplicate(project)}>Duplicate</button>
           {project.repository_url && <CopyButton text={project.repository_url} label="Copy repository link" />}
-          {look.sort === "default" && look.shown.length === ordered.length && <>
+          {!guest && look.sort === "default" && look.shown.length === ordered.length && <>
             <button type="button" disabled={busy || ordered.indexOf(project) === 0} onClick={() => void move(ordered.indexOf(project), -1)}>Move earlier</button>
             <button type="button" disabled={busy || ordered.indexOf(project) === ordered.length - 1} onClick={() => void move(ordered.indexOf(project), 1)}>Move later</button>
           </>}
-          <button type="button" className="danger" disabled={busy} onClick={() => void remove(project)}>Delete</button>
+          {!guest && <button type="button" className="danger" disabled={busy} onClick={() => void remove(project)}>Delete</button>}
         </More>
       </Card>)}
     </ul>
@@ -243,7 +245,7 @@ export function ProjectsPanel() {
       <Field id="project-category" label="Category" value={draft.category ?? ""} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
       <Field id="project-tags" label="Tags (comma separated)" value={tagsText} onChange={(e) => setTagsText(e.target.value)} />
       <label className="field"><span>Description</span><textarea className="input" rows={3} maxLength={2000} value={draft.description ?? ""} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
-      <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as ProjectInput["visibility"] })}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
+      {!guest && <label className="field"><span>Visibility</span><select className="input" value={draft.visibility ?? "private"} onChange={(e) => setDraft({ ...draft, visibility: e.target.value as ProjectInput["visibility"] })}><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>}
       </details>
       <div className="dialog-actions"><Button primary type="submit" disabled={busy || !draft.title?.trim() || !linkInput.trim()}>{busy ? "Saving…" : editing ? "Save changes" : "Add project"}</Button></div>
     </form>
