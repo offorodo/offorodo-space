@@ -17,7 +17,7 @@ export function animateNew(root: HTMLElement) {
         { opacity: 0, translate: "0 -16px", scale: .94, boxShadow: "0 0 0 0 transparent" },
         { opacity: 1, translate: "0 0", scale: 1, boxShadow: "0 0 0 4px color-mix(in srgb, currentColor 22%, transparent)", offset: .55 },
         { opacity: 1, translate: "0 0", scale: 1, boxShadow: "0 0 0 0 transparent" },
-      ], { duration: 900, delay: Math.min(i, 6) * 70, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
+      ], { duration: 420, delay: Math.min(i, 3) * 30, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
     }
   });
   watch.observe(root, { childList: true, subtree: true });

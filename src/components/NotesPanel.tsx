@@ -23,16 +23,21 @@ import { MAX_BODY, plainText } from "@/lib/homeNotes";
 type Vault = { id: string; name: string };
 type Note = { id: string; name: string; content: string; updated_at: string };
 
+// The owner's notes as last shown, so coming back to this page needs no loading state.
+let lastSeen: { vaults: Vault[]; vaultId: string; notes: Note[] } | null = null;
+
 export function NotesPanel() {
   const { guest } = useAccess();
-  const [vaults, setVaults] = useState<Vault[]>([]);
-  const [vaultId, setVaultId] = useState("");
-  const [notes, setNotes] = useState<Note[]>([]);
+  const seen = guest ? null : lastSeen;
+  const [vaults, setVaults] = useState<Vault[]>(seen?.vaults ?? []);
+  const [vaultId, setVaultId] = useState(seen?.vaultId ?? "");
+  const [notes, setNotes] = useState<Note[]>(seen?.notes ?? []);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [vaultName, setVaultName] = useState("Personal");
   const [newVault, setNewVault] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!seen);
+  useEffect(() => { if (!guest && vaults.length) lastSeen = { vaults, vaultId, notes }; }, [guest, vaults, vaultId, notes]);
   const [online, setOnline] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
   const [busy, setBusy] = useState(false);

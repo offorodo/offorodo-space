@@ -4,6 +4,8 @@ const apiOrigin = process.env.API_ORIGIN?.replace(/\/$/, "");
 export default {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The app pages are prebuilt shells that load their data themselves, so a prefetched one stays good.
+  experimental: { staleTimes: { static: 3600 } },
   // The gallery reads this folder when a page is requested, so ship it with the server.
   outputFileTracingIncludes: { "/photographs": ["./public/photographs/**/*"] },
   async headers() {
