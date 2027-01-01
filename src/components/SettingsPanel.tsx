@@ -121,7 +121,7 @@ function BackupControls() {
   };
   const restore = async (archive: BackupArchive) => {
     const confirmation = window.prompt(
-      "This restores the selected snapshot's files into live Blob and Koofr storage (overwriting matching paths) and creates a NEW D1 database. Production D1 will not be overwritten and no deployment will occur. Type RESTORE TO NEW DATABASE to continue."
+      "This restores the selected snapshot's files under new unique paths in live Blob and Koofr storage (existing objects are not overwritten) and creates a NEW D1 database. Production D1 will not be overwritten and no deployment will occur. Type RESTORE TO NEW DATABASE to continue."
     );
     if (confirmation !== "RESTORE TO NEW DATABASE") return;
     setBusy(true); setError("");
