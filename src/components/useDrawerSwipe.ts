@@ -33,7 +33,8 @@ export function useDrawerSwipe(open: boolean, set: (open: boolean) => void) {
       if (e.touches.length !== 1 || !touch) return;
       panel = document.getElementById("highlights-drawer");
       shade = document.querySelector<HTMLElement>(".drawer-shade");
-      if (!panel) return;
+      // With a mouse the panel sits on the right and opens from its button.
+      if (!panel || !matchMedia("(pointer:coarse)").matches) return;
       opening = !latest.current.open;
       // Selected text and its handles, dialogs and the highlight toolbar keep their own touches.
       if (!getSelection()?.isCollapsed || target.closest(".hl-bar, [role=dialog]")) return;

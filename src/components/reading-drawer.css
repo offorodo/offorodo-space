@@ -1,28 +1,26 @@
 /* Dark frosted-glass surface matched to the More drawer reference.
    Preserve the existing Highlights drawer geometry, placement and behaviour. */
 .shell .drawer {
-  position:fixed; top:0; left:0; bottom:0; z-index:40;
+  position:fixed; top:0; right:0; bottom:0; z-index:40;
   display:flex; flex-direction:column; gap:12px;
   width:min(320px,88vw);
   padding:calc(20px + env(safe-area-inset-top)) 16px env(safe-area-inset-bottom);
   color:var(--fg);
   background:rgba(22,23,27,.66);
-  border-right:1px solid rgba(255,255,255,.10);
-  border-radius:0 22px 22px 0;
-  box-shadow:18px 0 48px rgba(0,0,0,.28),inset -1px 0 0 rgba(255,255,255,.06);
-  -webkit-backdrop-filter:blur(28px) saturate(160%);
-  backdrop-filter:blur(28px) saturate(160%);
-  touch-action:pan-y;
-  transform:translateX(-100%); visibility:hidden;
-  transition:transform .38s cubic-bezier(.32,.72,0,1),visibility 0s .38s; isolation:isolate;
+  border-left:1px solid rgba(255,255,255,.10);
+  box-shadow:-18px 0 48px rgba(0,0,0,.28),inset 1px 0 0 rgba(255,255,255,.06);
+  -webkit-backdrop-filter:blur(3px) saturate(120%);
+  backdrop-filter:blur(3px) saturate(120%);
+  transform:translateX(100%); visibility:hidden;
+  transition:transform .25s ease,visibility 0s .25s; isolation:isolate;
 }
-.shell .drawer[data-open=true] { transform:none; visibility:visible; transition:transform .38s cubic-bezier(.32,.72,0,1); }
+.shell .drawer[data-open=true] { transform:none; visibility:visible; transition:transform .25s ease; }
 
 :root[data-theme="light"] .shell .drawer {
   color:var(--fg);
   background:rgba(255,254,250,.68);
-  border-right-color:rgba(55,48,38,.12);
-  box-shadow:18px 0 48px rgba(45,37,27,.14),inset -1px 0 0 rgba(255,255,255,.72);
+  border-left-color:rgba(55,48,38,.12);
+  box-shadow:-18px 0 48px rgba(45,37,27,.14),inset 1px 0 0 rgba(255,255,255,.72);
 }
 :root[data-theme="light"] .shell .drawer-close {
   border-color:rgba(55,48,38,.12);
@@ -35,13 +33,13 @@
   -webkit-backdrop-filter:blur(2px);
   backdrop-filter:blur(2px);
 }
-/* The same when light comes from the system rather than the theme button. */
+/* The same light glass when light comes from the system rather than the theme button. */
 @media (prefers-color-scheme:light) {
   :root:not([data-theme="dark"]) .shell .drawer {
     color:var(--fg);
     background:rgba(255,254,250,.68);
-    border-right-color:rgba(55,48,38,.12);
-    box-shadow:18px 0 48px rgba(45,37,27,.14),inset -1px 0 0 rgba(255,255,255,.72);
+    border-left-color:rgba(55,48,38,.12);
+    box-shadow:-18px 0 48px rgba(45,37,27,.14),inset 1px 0 0 rgba(255,255,255,.72);
   }
   :root:not([data-theme="dark"]) .shell .drawer-close {
     border-color:rgba(55,48,38,.12);
@@ -72,16 +70,16 @@
 .shell .drawer article button.blue { background:#8ec3f0; }
 .shell .drawer article button.pink { background:#f2a0bd; }
 .shell .drawer-close:hover { background:rgba(255,255,255,.10); color:var(--fg); }
-.shell .drawer-shade { display:none; position:fixed; inset:0; z-index:39; background:rgba(0,0,0,.34); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); touch-action:none; opacity:0; visibility:hidden; transition:opacity .38s ease,visibility 0s .38s; }
-.shell .drawer-shade[data-open=true] { opacity:1; visibility:visible; transition:opacity .38s ease; }
+.shell .drawer-shade { display:none; position:fixed; inset:0; z-index:39; background:rgba(0,0,0,.34); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
 .shell .reading-highlights-trigger { display:inline-grid; place-items:center; }
 .shell .reading-highlights-trigger > svg.icon { display:block; width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 @media (min-width:1000px) {
-  .shell > .main { transition:padding-left .38s cubic-bezier(.32,.72,0,1); }
-  .shell:has(> .drawer[data-open=true]) > .main:has(> .reading) { max-width:none; padding-left:320px; }
+  .shell > .main { transition:padding-right .25s ease; }
+  .shell:has(> .drawer[data-open=true]) > .main { max-width:1420px; padding-right:calc(320px + 24px); }
+  .shell:has(> .drawer[data-open=true]) > .main:has(> .reading) { max-width:none; padding-right:320px; }
 }
 @media (max-width:999px) { .shell .drawer-shade { display:block; } }
-@media (prefers-reduced-motion:reduce) { .shell .drawer, .shell .drawer[data-open=true], .shell .drawer-shade, .shell .drawer-shade[data-open=true], .shell > .main { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .shell .drawer, .shell .drawer[data-open=true], .shell > .main { transition:none; } }
 
 /* Phones: highlights float by the right thumb, in place of the quick capture plus. */
 .shell .reading-fab { display:none; }
@@ -90,3 +88,22 @@
   .shell .reading-fab > svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   .shell:has(> .reading-fab) .side > .button { display:none; }
 }
+
+/* The shade stays in place so it can fade along with a swipe. */
+.shell .drawer-shade { opacity:0; visibility:hidden; touch-action:none; transition:opacity .25s ease,visibility 0s .25s; }
+.shell .drawer-shade[data-open=true] { opacity:1; visibility:visible; transition:opacity .25s ease; }
+
+/* Touch screens: same glass, but on the left, where the swipe comes from. With a mouse it stays on the right. */
+@media (pointer:coarse) {
+  .shell .drawer { right:auto; left:0; touch-action:pan-y; transform:translateX(-100%); border-left:0; border-right:1px solid rgba(255,255,255,.10); box-shadow:18px 0 48px rgba(0,0,0,.28),inset -1px 0 0 rgba(255,255,255,.06); transition:transform .38s cubic-bezier(.32,.72,0,1),visibility 0s .38s; }
+  .shell .drawer[data-open=true] { transform:none; transition:transform .38s cubic-bezier(.32,.72,0,1); }
+  :root[data-theme="light"] .shell .drawer, :root:not([data-theme="dark"]) .shell .drawer { border-right-color:rgba(55,48,38,.12); box-shadow:18px 0 48px rgba(45,37,27,.14),inset -1px 0 0 rgba(255,255,255,.72); }
+}
+@media (pointer:coarse) and (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) .shell .drawer { border-right-color:rgba(255,255,255,.10); box-shadow:18px 0 48px rgba(0,0,0,.28),inset -1px 0 0 rgba(255,255,255,.06); }
+}
+@media (pointer:coarse) and (min-width:1000px) {
+  .shell > .main { transition:padding-left .38s cubic-bezier(.32,.72,0,1); }
+  .shell:has(> .drawer[data-open=true]) > .main:has(> .reading) { padding-right:0; padding-left:320px; }
+}
+@media (prefers-reduced-motion:reduce) { .shell .drawer, .shell .drawer[data-open=true], .shell .drawer-shade, .shell .drawer-shade[data-open=true], .shell > .main { transition:none; } }
