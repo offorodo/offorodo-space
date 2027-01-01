@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Card } from "./library";
+import { Entry } from "./entries";
 import { useCreate } from "./Shortcuts";
 import { useAccess } from "./Access";
 import { saveToReading } from "@/lib/saveToReading";
-import { IconButton, LayoutToggle, More } from "./icons";
+import { IconButton, LayoutToggle } from "./icons";
 import { Empty, Skeleton } from "./ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
@@ -164,23 +164,24 @@ export function ReadingPanel() {
           <blockquote>{m.quote}</blockquote>
           {m.note && <span>{m.note}</span>}<small className="muted">{m.title}</small>
         </Link>)}</div>
-      : <ul className={`tiles ${layout}`}>{list.slice(0, shown).map((i) => <Card key={i.id} url={i.url} image={i.cover_url?.startsWith("https:") ? i.cover_url : null} title={i.title}
-          selected={picked.has(i.id)} pressed={selecting ? picked.has(i.id) : undefined}
-          onOpen={() => selecting ? toggle(i.id) : router.push(`/read/${i.id}`)}
-          sub={i.description || i.excerpt || domain(i.url)}
-          meta={<>
-            <span>{[domain(i.url), i.word_count ? `${Math.max(1, Math.round(i.word_count / 230))} min` : "", i.article_status === "failed" ? "fetch failed" : status(i) === "reading" ? `${Math.round(i.progress! * 100)}%` : status(i), counts.get(urlKey(i.url))! > 1 ? "duplicate" : ""].filter(Boolean).join(" · ")}</span>
-            <span className="track" aria-hidden="true"><i style={{ width: `${(i.finished_at ? 1 : i.progress ?? 0) * 100}%` }} /></span>
-          </>}>
-          {!guest && <><IconButton icon="heart" label={i.liked_at ? "Unlike" : "Like"} aria-pressed={!!i.liked_at} onClick={() => void flag(i, "liked")} />
-          <IconButton icon="archive" label={i.archived_at ? "Unarchive" : "Archive"} aria-pressed={!!i.archived_at} onClick={() => void flag(i, "archived")} /></>}
-          <More>
-            {!guest && i.article_status !== "ready" && <button type="button" onClick={() => { setMessage("Fetching the article…"); void send("POST", `reading/bookmarks/${i.id}/extract`, {}).then(() => setMessage(""), (e: Error) => setMessage(e.message)).then(load); }}>Retry fetching</button>}
+      : <ul className={`entries sheet reading-list as-${layout}`}>{list.slice(0, shown).map((i) => {
+          const state = i.article_status === "failed" ? "Fetch failed" : status(i) === "reading" ? `${Math.round(i.progress! * 100)}% read` : status(i) === "finished" ? "Finished" : "Unread";
+          return <Entry key={i.id} title={i.title} selected={picked.has(i.id)} pressed={selecting ? picked.has(i.id) : undefined}
+            onOpen={() => selecting ? toggle(i.id) : router.push(`/read/${i.id}`)}
+            kicker={domain(i.url).replace(/^www\./, "")}
+            summary={i.description || i.excerpt}
+            meta={<>
+              {[i.author, i.word_count ? `${Math.max(1, Math.round(i.word_count / 230))} min` : "", state, i.liked_at ? "Liked" : "", i.archived_at ? "Archived" : "", counts.get(urlKey(i.url))! > 1 ? "Duplicate" : ""].filter(Boolean).join(" · ")}
+              {status(i) === "reading" && <span className="track" aria-hidden="true"><i style={{ width: `${(i.progress ?? 0) * 100}%` }} /></span>}
+            </>}
+            aside={i.cover_url?.startsWith("https:") ? <img className="cover" src={i.cover_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : null}>
+            {!guest && <button type="button" onClick={() => void flag(i, "liked")}>{i.liked_at ? "Unlike" : "Like"}</button>}
+            {!guest && <button type="button" onClick={() => void flag(i, "archived")}>{i.archived_at ? "Unarchive" : "Archive"}</button>}
             {!guest && <button type="button" onClick={() => void change(() => send("PATCH", `reading/bookmarks/${i.id}/progress`, { progress: 1 }))}>Mark finished</button>}
             <button type="button" onClick={() => window.open(/^https?:/.test(i.url) ? i.url : "about:blank", "_blank", "noopener")}>Original page</button>
+            {!guest && i.article_status !== "ready" && <button type="button" onClick={() => { setMessage("Fetching the article…"); void send("POST", `reading/bookmarks/${i.id}/extract`, {}).then(() => setMessage(""), (e: Error) => setMessage(e.message)).then(load); }}>Retry fetching</button>}
             {!guest && <button type="button" className="danger" onClick={() => { void change(() => send("DELETE", `reading/bookmarks/${i.id}`)); }}>Delete</button>}
-          </More>
-        </Card>)}</ul>}
+          </Entry>; })}</ul>}
     {loaded && !(view === "highlights" ? quotes : list).length && <Empty {...empty} />}
     {(view === "highlights" ? quotes : list).length > shown && <button type="button" className="btn" onClick={() => setShown(shown + 40)}>Show more</button>}
   </section>;
