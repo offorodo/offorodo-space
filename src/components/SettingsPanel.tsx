@@ -85,9 +85,11 @@ function KoofrStorage() {
 }
 
 
-type BackupRun = { id: number; status: string; conclusion: string | null; created_at: string; updated_at: string; html_url: string; event: string };\ntype BackupArchive = { tier: string; name: string; size: number; modified_at: string | null; destination: string };
+type BackupRun = { id: number; status: string; conclusion: string | null; created_at: string; updated_at: string; html_url: string; event: string };
+type BackupArchive = { tier: string; name: string; size: number; modified_at: string | null; destination: string };
 function BackupControls() {
-  const [runs, setRuns] = useState<BackupRun[] | null>(null);\n  const [archives, setArchives] = useState<BackupArchive[]>([]);
+  const [runs, setRuns] = useState<BackupRun[] | null>(null);
+  const [archives, setArchives] = useState<BackupArchive[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const load = async () => {
