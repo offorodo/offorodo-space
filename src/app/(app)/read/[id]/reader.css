@@ -67,3 +67,12 @@
 .hl-dot[aria-pressed=true]::before { box-shadow:0 0 0 2px #1d1d1f,0 0 0 4px #fff; }
 .hl-bar textarea { box-sizing:border-box; width:min(280px,calc(100vw - 28px)); min-height:76px; padding:8px 10px; border:0; border-radius:14px; background:#fff; color:#1d1d1f; font:16px/1.4 var(--sans,system-ui,sans-serif); resize:vertical; -webkit-user-select:text; user-select:text; }
 ::highlight(pending) { background:#8fb4ff66; }
+
+/* An open article has the screen to itself: no sidebar, header or tab bar. */
+.shell.article-open { grid-template-columns:minmax(0,1fr); }
+.shell.article-open > :is(.side,.tabbar) { display:none; }
+.shell.article-open > .main { padding:0; }
+.shell.article-open .reading header { padding-top:calc(10px + env(safe-area-inset-top)); }
+.shell.article-open .reading main { padding-bottom:calc(18vh + env(safe-area-inset-bottom)); }
+/* A sideways swipe belongs to the panel, not to the browser's history. */
+html:has(.article-open) { overscroll-behavior-x:none; }
