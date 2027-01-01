@@ -7,7 +7,6 @@ import { describeActivity, fmtBytes, fmtWhen } from "@/lib/format";
 import { Button, Notice, Skeleton } from "./ui";
 import { Icon } from "./icons";
 import { OverviewSections } from "./OverviewSections";
-import { UsagePanel } from "./UsagePanel";
 import "./overview.css";
 
 /** Events per day over the last week. The API returns the newest 200 events. */
@@ -82,7 +81,6 @@ export function Dashboard() {
         </svg>
         <p className="muted">{data.counts.public_projects} of {data.counts.projects} projects are public</p>
       </section>
-      <UsagePanel />
       <section className="ov-card ov-full"><h2>Recent activity</h2>
         {activity?.length ? activity.slice(0, 5).map((a) => <div className="ov-row" key={a.id}><span>{describeActivity(a.action)}</span><small>{fmtWhen(a.created_at)}</small></div>) : <p className="muted">No activity recorded yet.</p>}
       </section>
