@@ -67,7 +67,7 @@ export function ThemesPanel() {
   return <section>
     <Head title="Themes" onAdd={add} />
     {error && <Notice>{error}</Notice>}
-    <p className="muted">Hover a theme and press Select. It saves straight away.</p>
+    <p className="muted">Choose a theme and press Select. It saves straight away.</p>
     <div className="themes">
       {all.map((t) => <article className="theme-card" key={t.id} data-active={state.active === t.id}>
         <div className="theme-shot">

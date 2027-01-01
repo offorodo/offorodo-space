@@ -76,3 +76,10 @@ html[data-theme=dark] .j{--paper:#1f1e1b;--sun:#8f7446;--hill:#4c4e40;--wood:#2b
 .leaf h3{margin:0 0 6px;font-size:24px;overflow-wrap:anywhere}
 .leaf>section{padding-top:48px;scroll-margin-top:16px}
 .j .leaf h2{text-transform:none;color:inherit}
+/* Phones: the site header is one name and one line of links, so the page starts sooner. */
+@media(max-width:600px){
+  .j > header,.j header{padding-block:12px;margin-bottom:0}
+  .j.j header nav{width:100%;flex-wrap:nowrap;justify-content:space-between;gap:0;font-size:14px;overflow-x:auto;scrollbar-width:none}
+  .j.j header nav :is(a,button){display:inline-flex;align-items:center;flex:none;min-height:40px;padding-inline:1px}
+  .j details > summary{min-height:40px;line-height:40px}
+}

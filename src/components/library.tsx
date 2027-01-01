@@ -200,7 +200,7 @@ export function useView<T extends Sortable>(name: string, items: T[], text: (ite
   if (sort === "recent") shown.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   const toolbar = items.length > 0 && <div className="toolbar">
     <Search value={query} onChange={setQuery} />
-    <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="default">Default order</option><option value="recent">Recently updated</option><option value="name">Name</option></select>
+    <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="default">Default</option><option value="recent">Recent</option><option value="name">Name</option></select>
     <LayoutToggle view={view} onChange={choose} />
   </div>;
   return { shown, view, sort, toolbar, none: items.length > 0 && !shown.length };

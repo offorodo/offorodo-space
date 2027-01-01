@@ -618,7 +618,7 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
   .shell .toolbar{gap:8px;margin-bottom:8px}
   .shell .toolbar input.find{flex:1 1 0;min-width:0}
   .shell .toolbar:has(input.find){flex-wrap:nowrap}
-  .shell .toolbar:has(input.find) select{flex:none;max-width:104px;text-overflow:ellipsis}
+  .shell .toolbar:has(input.find) select{flex:none;max-width:124px;padding-inline:10px 4px;text-overflow:ellipsis}
   .shell .segments.tabs{flex-wrap:nowrap;margin-bottom:8px}
   .shell .views{margin-bottom:8px}
   .shell .organise select{flex:1 1 130px}
@@ -634,4 +634,20 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
   .shell .vaults select{min-width:0;flex:1}
   .shell .bar{gap:8px}
   .shell .bar .inline-actions{gap:8px}
+}
+/* Touch screens: fields of at least 16px stop the browser zooming in when one is tapped. */
+@media(pointer:coarse){
+  :is(.shell,.center) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:max(16px,1em)}
+  .shell :is(.item-actions,.inline-actions) :is(button,summary){min-width:0;min-height:40px}
+  .shell details > summary{min-height:40px;line-height:40px}
+  .shell details.more > summary,.shell .drawer summary{line-height:normal}
+}
+@media(max-width:600px){
+  .shell .cc-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:12px;padding-bottom:8px}
+  .shell .cc-metric{display:flex;flex-direction:column-reverse;align-items:center;min-width:0;font-size:11px}
+  .shell .cc-bar{gap:8px;margin-bottom:8px}
+  .shell .cc-bar input.find{flex:1 1 0;min-width:0}
+  /* Reading's extra tools sit in two columns, not one button to a line. */
+  .shell .organise{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shell .organise > *{width:100%;min-width:0}
 }
