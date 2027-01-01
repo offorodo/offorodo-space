@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.WindowManager;
-import android.widget.Toast;
 
 /** Target of "Save to Bookmarks" and "Save to Reading" in the share sheet, and "Save to Note" on selected text; shows no screen. */
 public class ShareActivity extends Activity {
@@ -27,23 +26,40 @@ public class ShareActivity extends Activity {
                 finish();
                 return;
             }
-            Toast.makeText(this, "Saving to Notes…", Toast.LENGTH_SHORT).show();
-            Outbox.addNote(getApplicationContext(), text, new Runnable() {
-                @Override public void run() { finish(); }
-            });
+            show(Outbox.noteTitle(text));
+            Outbox.addNote(getApplicationContext(), text, closeIfQuiet);
             return;
         }
         String url = Outbox.find(intent.getStringExtra(Intent.EXTRA_TEXT));
         if (url.isEmpty()) {
-            Toast.makeText(this, "No link found in what you shared.", Toast.LENGTH_LONG).show();
-            finish();
+            show("");
+            pill.result("No link found in what you shared.");
             return;
         }
         boolean bookmark = intent.getComponent().getClassName().endsWith(".ToBookmarks");
         String title = intent.getStringExtra(Intent.EXTRA_SUBJECT);
-        Toast.makeText(this, "Saving to " + Outbox.name(bookmark) + "…", Toast.LENGTH_SHORT).show();
-        Outbox.add(getApplicationContext(), url, title == null ? "" : title, bookmark, new Runnable() {
-            @Override public void run() { finish(); }
-        });
+        show(title == null || title.isEmpty() ? url : title);
+        Outbox.add(getApplicationContext(), url, title == null ? "" : title, bookmark, closeIfQuiet);
+    }
+
+    private Pill pill;
+    private Outbox.Screen screen;
+    /** Closes the screen if no result reached it; otherwise the card closes it after showing. */
+    private final Runnable closeIfQuiet = new Runnable() {
+        @Override public void run() { if (!pill.isLeaving()) finish(); }
+    };
+
+    private void show(String preview) {
+        pill = new Pill(this, preview);
+        screen = new Outbox.Screen() {
+            @Override public void result(String text) { pill.result(text); }
+        };
+        Outbox.screen = screen;
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (Outbox.screen == screen) Outbox.screen = null;
+        super.onDestroy();
     }
 }

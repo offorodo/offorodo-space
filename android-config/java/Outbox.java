@@ -238,9 +238,16 @@ final class Outbox {
         }
     }
 
+    /** A visible save screen takes the messages; otherwise they show as ordinary toasts. */
+    interface Screen { void result(String text); }
+    static Screen screen; // Read and written on the main thread only.
+
     private static void toast(final Context app, final String text) {
         new Handler(Looper.getMainLooper()).post(new Runnable() {
-            @Override public void run() { Toast.makeText(app, text, Toast.LENGTH_LONG).show(); }
+            @Override public void run() {
+                if (screen != null) screen.result(text);
+                else Toast.makeText(app, text, Toast.LENGTH_LONG).show();
+            }
         });
     }
 }
