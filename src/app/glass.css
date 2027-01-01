@@ -58,8 +58,13 @@
   .scrolled .shell .side:not(:has(.scrim),:has(:focus-visible)){border-color:transparent;pointer-events:none}
   .scrolled .shell .side:not(:has(.scrim),:has(:focus-visible))::before,
   .scrolled .shell .side:not(:has(.scrim),:has(:focus-visible))>.brand{transform:translateY(calc(-100% - 24px - env(safe-area-inset-top)))}
-  .scrolled:not(.bars-hidden) .shell .side .side-foot{margin-left:auto;gap:2px;padding:4px;border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);border-radius:99px;background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.24);pointer-events:auto}
-  .scrolled .shell .side .side-foot>.btn{width:42px;min-height:40px;padding:0;justify-content:center;gap:0;font-size:0;border-color:transparent;background:transparent}
+  .shell.plain-head .side .side-foot,.scrolled:not(.bars-hidden) .shell .side .side-foot{margin-left:auto;gap:2px;padding:4px;border:1px solid color-mix(in srgb,var(--fg) 18%,transparent);border-radius:99px;background:color-mix(in srgb,var(--surface) 92%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.24);pointer-events:auto}
+  .shell.plain-head .side .side-foot>.btn,.scrolled .shell .side .side-foot>.btn{width:42px;min-height:40px;padding:0;justify-content:center;gap:0;font-size:0;border-color:transparent;background:transparent}
+  /* Every tab but Overview has only the capsule, at the top too. */
+  .shell.plain-head .side{border-color:transparent;pointer-events:none}
+  .shell.plain-head .side::before{display:none}
+  .shell.plain-head .side>.brand{visibility:hidden}
+  .shell.plain-head .side:has(.scrim){pointer-events:auto}
   /* An open article and a note selection have their own bar up there, so the capsule stays out of their way. */
   .scrolled .shell:has(.reading,.notes-page.picking) .side:not(:has(.scrim),:has(:focus-visible)) .side-foot{visibility:hidden}
 }

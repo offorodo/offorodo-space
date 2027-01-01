@@ -62,7 +62,7 @@ async function offlineFallback(cache) {
 }
 
 /* Pages that must open offline. In-app navigation never requests their HTML, so fetch it here. */
-const WARM = ["/dashboard", "/notes", "/bookmarks", "/reading"];
+const WARM = ["/dashboard", "/notes", "/projects", "/bookmarks", "/collections", "/reading", "/library", "/admin", "/themes", "/infrastructure", "/settings", "/trash"];
 
 async function warm(extra = []) {
   const cache = await caches.open(CACHE_NAME);

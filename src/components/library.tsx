@@ -133,6 +133,8 @@ export function CopyButton({ text, label, icon }: { text: string; label: string;
 }
 
 export function ErrorNote({ text }: { text: string }) {
+  // Offline, the banner already explains a failed load, and saved items show below it.
+  if (typeof navigator !== "undefined" && !navigator.onLine && text.startsWith("Could not load")) return null;
   return <div role="alert" className="notice">{text}{text.startsWith("Could not load") && <button type="button" className="btn" onClick={() => window.location.reload()}>Try again</button>}</div>;
 }
 

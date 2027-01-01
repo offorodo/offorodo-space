@@ -1,4 +1,5 @@
 "use client";
+import { useStored } from "./useStored";
 import { useEffect, useState } from "react";
 import { ApiError, getApi, type TrashItem } from "@/lib/api";
 import { fmtWhen } from "@/lib/format";
@@ -13,7 +14,7 @@ function formatBytes(bytes: number) {
 }
 
 export function TrashPanel() {
-  const [items, setItems] = useState<TrashItem[] | null>(null);
+  const [items, setItems] = useStored<TrashItem[] | null>("trash", null);
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -22,7 +23,7 @@ export function TrashPanel() {
 
   useEffect(() => {
     const c = new AbortController();
-    getApi().getTrash(c.signal).then(setItems).catch(() => { if (!c.signal.aborted) { setItems([]); setError("Could not load the trash."); } });
+    getApi().getTrash(c.signal).then(setItems).catch(() => { if (!c.signal.aborted) { setItems((saved) => saved ?? []); setError("Could not load the trash."); } });
     return () => c.abort();
   }, []);
 

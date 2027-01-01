@@ -22,6 +22,7 @@ import { hideBarsOnScroll } from "@/lib/hideBars";
 import { offlineStore } from "@/lib/offline/store";
 import { watchSync } from "@/lib/offline/sync";
 import { clearArticles, downloadArticles } from "@/lib/offline/articles";
+import { warmData } from "@/lib/offline/warmData";
 import { forgetPlace, useResume } from "@/lib/resume";
 import { closeTopLayer, visit } from "@/lib/back";
 import { Button, Notice, Skeleton } from "./ui";
@@ -144,8 +145,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ type: "warm" }));
     // Load the other pages ahead, so moving to one does not wait for the server.
     NAV.forEach((n) => router.prefetch(n.href));
-    void downloadArticles();
-    const again = () => void downloadArticles();
+    const again = () => { void warmData(); void downloadArticles(); };
+    again();
     window.addEventListener("online", again);
     const stop = watchSync(() => window.dispatchEvent(new Event("notes-synced")));
     return () => { window.removeEventListener("online", again); stop(); };
@@ -153,6 +154,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Say so instead of redirecting, so nothing half-typed is thrown away.
   const [expired, setExpired] = useState(false);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const check = () => setOffline(!navigator.onLine);
+    check();
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
+    return () => { window.removeEventListener("online", check); window.removeEventListener("offline", check); };
+  }, []);
   useEffect(() => {
     const lost = (e: Event) => setExpired((e as CustomEvent<number>).detail === 401);
     window.addEventListener("auth-lost", lost);
@@ -196,12 +205,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   async function signOut() {
     // The unsaved draft and offline trust belong to the owner, so a guest signing out leaves them alone.
     try { if (!access.guest) localStorage.removeItem("notes:draft"); } catch { /* storage blocked */ }
-    if (!access.guest) { await clearArticles(); forgetPlace(); await offlineStore.setPreference("offline:trusted-device", false).catch(() => {}); }
+    if (!access.guest) { clearCache(); await clearArticles(); forgetPlace(); await offlineStore.setPreference("offline:trusted-device", false).catch(() => {}); }
     await getApi().logout().catch(() => {}); router.replace("/login");
   }
 
   return (
-    <AccessProvider value={access}><div className={compact ? "shell compact" : "shell"}>
+    <AccessProvider value={access}><div className={`shell${compact ? " compact" : ""}${path === "/dashboard" ? "" : " plain-head"}`}>
       <a className="skip" href="#content">Skip to content</a>
       <aside className="side">
         <Link className="brand" href="/" aria-label="Offorodo Space home">Offorodo Space</Link>
@@ -220,6 +229,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <main ref={main} className="main" id="content" tabIndex={-1} key={path}>
+        {offline && <p className="offline-note" role="status">You’re offline</p>}
         {expired && !access.guest && <Notice>Your session has expired. <a href="/login" target="_blank" rel="noopener">Sign in in a new tab</a>, then try again.</Notice>}
         {allowed ? children : <Locked onBack={() => router.replace(lastOpen.current ?? `/${sections![0]}`)} />}
       </main>
