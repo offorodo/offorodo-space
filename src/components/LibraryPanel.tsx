@@ -197,7 +197,7 @@ export function LibraryPanel() {
         const url = `/blob/files/${f.id}`, path = `/api/v1/library/${f.id}`;
         const picture = isPicture(f.mime) && !f.deleted_at;
         return <Card key={f.id} selected={picked?.includes(f.id)} url={picture ? url : null} image={picture ? url : null} title={f.name}
-          sub={[picked?.includes(f.id) && "✓ Selected", !!f.favorite && "★", whereIs(f), size(f.size)].filter(Boolean).join(" · ")}
+          sub={[picked?.includes(f.id) && "✓ Selected", !!f.favorite && "★", whereIs(f), f.pathname.startsWith("koofr/") ? "Koofr" : "Vercel Blob", size(f.size)].filter(Boolean).join(" · ")}
           onOpen={() => { if (f.deleted_at) return; if (picked) setPicked(picked.includes(f.id) ? picked.filter((i) => i !== f.id) : [...picked, f.id]); else setOpen(f); }}>
           {f.deleted_at ? <>
             <IconButton icon="refresh" label="Restore" onClick={() => void send(path, "PATCH", { restore: true })} />
