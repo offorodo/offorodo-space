@@ -4,6 +4,7 @@ import "./owner.css";
 import "./dock.css";
 import "./motion.css";
 import "./glass.css";
+import "./tabbar.css";
 import { themeScript } from "@/lib/theme";
 import { ServiceWorker } from "@/components/ServiceWorker";
 

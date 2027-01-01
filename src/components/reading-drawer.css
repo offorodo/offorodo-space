@@ -60,3 +60,11 @@
 }
 @media (max-width:999px) { .shell .drawer-shade { display:block; } }
 @media (prefers-reduced-motion:reduce) { .shell .drawer, .shell .drawer[data-open=true], .shell > .main { transition:none; } }
+
+/* Phones: highlights float by the right thumb, in place of the quick capture plus. */
+.shell .reading-fab { display:none; }
+@media (max-width:820px) {
+  .shell:not(.compact) .reading-fab { position:fixed; right:30px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:21; display:grid; place-items:center; width:56px; height:56px; padding:0; border:1px solid color-mix(in srgb,var(--fg) 16%,transparent); border-radius:50%; background:color-mix(in srgb,var(--surface) 55%,transparent); color:var(--fg); box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 28px rgba(0,0,0,.22); cursor:pointer; -webkit-backdrop-filter:blur(18px) saturate(180%); backdrop-filter:blur(18px) saturate(180%); }
+  .shell .reading-fab > svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .shell:has(> .reading-fab) .side > .button { display:none; }
+}

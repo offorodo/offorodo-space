@@ -11,7 +11,7 @@ export function NavSettings() {
   };
   return <section className="sec">
     <h2>Navigation</h2>
-    <p className="muted">Arrows change the order; the first four are the phone tabs. Tick up to {DOCK_MAX} for compact mode.</p>
+    <p className="muted">Arrows change the order. Edit the phone tab bar from its More button. Tick up to {DOCK_MAX} for compact mode.</p>
     <ul className="nav-edit">
       {inOrder(order).map((n, i) => <li key={n.href}>
         <label><input type="checkbox" checked={dock.includes(n.href)} disabled={!dock.includes(n.href) && dock.length >= DOCK_MAX}
@@ -20,6 +20,6 @@ export function NavSettings() {
         <button type="button" className="mini" aria-label={`Move ${n.label} down`} disabled={i === order.length - 1} onClick={() => move(i, 1)}>↓</button>
       </li>)}
     </ul>
-    <div className="quick"><button type="button" className="button" onClick={() => { saveNav("order", null); saveNav("dock", null); }}>Reset</button></div>
+    <div className="quick"><button type="button" className="button" onClick={() => { saveNav("order", null); saveNav("dock", null); saveNav("tabs", null); }}>Reset</button></div>
   </section>;
 }
