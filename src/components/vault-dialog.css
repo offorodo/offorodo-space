@@ -14,11 +14,3 @@
 /* Confirmations sit above whatever asked, including an open note. */
 .shell .scrim.ask-scrim{z-index:1200}
 .shell .vault-dialog form>.field:first-child{margin-top:16px}
-/* Dropdown choices */
-.shell .option-list{display:grid;gap:2px;margin-top:14px}
-.shell .option-list button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:10px 14px;border:0;border-radius:14px;background:none;color:var(--fg);font:inherit;font-size:15px;text-align:left;cursor:pointer}
-.shell .option-list button:active{background:color-mix(in srgb,var(--fg) 10%,transparent)}
-.shell .option-list button[aria-selected=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
-.shell .option-list button:disabled{opacity:.4}
-.shell .option-list .icon{flex:none;width:18px;height:18px}
-.shell .dialog.options:focus,.shell .dialog.options:focus-visible{outline:0}
