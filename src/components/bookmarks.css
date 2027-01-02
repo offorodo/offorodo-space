@@ -80,3 +80,7 @@
 .shell .bm .toolbar input.find{flex:1 1 0;width:0;min-width:0}
 .shell .bm .toolbar .vault-picker select{flex:1 1 0;width:0;min-width:0;height:38px}
 @media(max-width:600px){.shell .bm .toolbar{gap:6px}.shell .bm .toolbar .vault-picker{flex:0 0 160px}}
+
+.shell .bm .bm-card[data-picked]{outline:3px solid var(--fg);outline-offset:-1px}
+.shell .bm .pick-bar{margin-bottom:10px}
+.shell .bm .bm-card>a[aria-pressed]{background:transparent;color:var(--fg)}

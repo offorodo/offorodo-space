@@ -1,6 +1,6 @@
 "use client";
 /*
- * On touch screens, a dropdown opens as a frosted menu beside it, instead of the system's own list.
+ * Every dropdown opens as a themed menu beside it, instead of the system's own list.
  * The real <select> stays and receives the choice, so no screen needs to change.
  */
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
@@ -14,15 +14,26 @@ export function SelectSheet() {
     const open = (e: Event) => {
       const target = e.target;
       if (!(target instanceof HTMLSelectElement) || target.disabled || target.multiple || target.size > 1) return;
-      if (!target.closest(".shell") || !matchMedia("(pointer: coarse)").matches) return;
+      if (!target.closest(".shell")) return;
+      // From the keyboard, only the keys that would open the system list.
+      if (e.type === "keydown" && !["Enter", " ", "ArrowDown", "ArrowUp"].includes((e as KeyboardEvent).key)) return;
       e.preventDefault(); // Keeps the system list closed.
-      if (e.type === "click") setSelect(target);
+      if (e.type !== "mousedown") setSelect(target);
     };
     document.addEventListener("mousedown", open, true);
     document.addEventListener("click", open, true);
-    return () => { document.removeEventListener("mousedown", open, true); document.removeEventListener("click", open, true); };
+    document.addEventListener("keydown", open, true);
+    return () => { document.removeEventListener("mousedown", open, true); document.removeEventListener("click", open, true); document.removeEventListener("keydown", open, true); };
   }, []);
-  const close = useCallback(() => setSelect(null), []);
+  const close = useCallback(() => setSelect((field) => { field?.focus(); return null; }), []);
+  // Arrow keys walk the choices.
+  function walk(e: React.KeyboardEvent<HTMLDivElement>) {
+    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const all = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+    all[(all.indexOf(document.activeElement as HTMLButtonElement) + step + all.length) % all.length]?.focus();
+  }
   // Escape and Android Back close only the sheet, not the dialog it was opened from.
   useEffect(() => {
     if (!select) return;
@@ -65,9 +76,9 @@ export function SelectSheet() {
   return createPortal(<div className="option-shade" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
     {/* A dialog, so that Android Back closes it. */}
     <div className="option-menu" role="dialog" aria-modal="true" aria-label={title} style={place}>
-      <div className="option-list" role="listbox" aria-label={title}>
+      <div className="option-list" role="listbox" aria-label={title} onKeyDown={walk}>
         {Array.from(select.options, (o, i) => <button type="button" role="option" key={i} disabled={o.disabled} aria-selected={o.selected}
-          ref={o.selected ? (node) => node?.scrollIntoView({ block: "nearest" }) : undefined} onClick={() => choose(o.value)}>
+          ref={o.selected ? (node) => { node?.scrollIntoView({ block: "nearest" }); node?.focus({ preventScroll: true }); } : undefined} onClick={() => choose(o.value)}>
           <span>{o.text}</span>{o.selected && <Icon name="check" />}
         </button>)}
       </div>

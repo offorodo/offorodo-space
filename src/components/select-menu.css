@@ -10,3 +10,5 @@
 .shell .option-list .icon{flex:none;width:18px;height:18px}
 @media(prefers-reduced-motion:no-preference){.shell .option-menu{animation:option-in .16s ease-out}}
 @keyframes option-in{from{opacity:0;transform:scale(.97)}}
+.shell .option-list button:hover:not(:disabled),.shell .option-list button:focus-visible{background:color-mix(in srgb,var(--fg) 7%,transparent);outline:0}
+@media(pointer:fine){.shell .option-list button{min-height:38px;padding:7px 12px;font-size:14px}}

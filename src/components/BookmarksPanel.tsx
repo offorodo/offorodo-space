@@ -10,6 +10,7 @@ import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import "./bookmarks.css";
 import "./bookmark-folders.css";
+import "./note-views.css";
 import { byPlace, folderOf, freeName, group, move, renumber, tagsOf, userTags, withFolder } from "@/lib/bookmarkFolders";
 import { FolderCard, FolderDialog } from "./BookmarkFolder";
 import { useDragArrange, type Drop } from "./useDragArrange";
@@ -33,10 +34,18 @@ function hostOf(url: string) {
 }
 
 /** Picture, title and source. The whole card is the link; everything else sits in one menu. */
-function BookmarkCard({ item, leaving, onHome, children }: { item: Bookmark; leaving: boolean; onHome: boolean; children: React.ReactNode }) {
+function BookmarkCard({ item, leaving, onHome, picking, picked, onPick, onHold, children }: { item: Bookmark; leaving: boolean; onHome: boolean; picking: boolean; picked: boolean; onPick: () => void; onHold: (touch: boolean) => void; children: React.ReactNode }) {
+  const press = useRef({ touch: false, held: false });
   const host = hostOf(item.url);
-  return <li className={`bm-card${leaving ? " leaving" : ""}`} data-drag={item.id}>
-    <a href={item.url} target="_blank" rel="noopener noreferrer">
+  return <li className={`bm-card${leaving ? " leaving" : ""}`} data-drag={item.id} data-picked={picked || undefined}>
+    <a href={item.url} target="_blank" rel="noopener noreferrer" aria-pressed={picking ? picked : undefined} role={picking ? "button" : undefined}
+      onPointerDown={(e) => { press.current = { touch: e.pointerType !== "mouse", held: false }; }}
+      onContextMenu={(e) => { e.preventDefault(); press.current.held = press.current.touch; onHold(press.current.touch); }}
+      onClick={(e) => {
+        // The tap that ends a long press has already been handled.
+        if (press.current.held) { press.current.held = false; e.preventDefault(); return; }
+        if (picking) { e.preventDefault(); onPick(); }
+      }}>
       <span className="bm-shot"><CardImage url={item.url} /></span>
       <span className="bm-text">
         <strong>{item.title}</strong>
@@ -47,7 +56,7 @@ function BookmarkCard({ item, leaving, onHome, children }: { item: Bookmark; lea
         </span>
       </span>
     </a>
-    <More>{children}</More>
+    {!picking && <More>{children}</More>}
   </li>;
 }
 
@@ -100,6 +109,46 @@ export function BookmarksPanel() {
       toast(`Moved to ${target.name}`);
     } catch { setError("Could not move this bookmark. Check your connection and try again."); }
   }
+  // Right click, a long press or "Select" starts picking; taps then add and remove.
+  const [picked, setPicked] = useState<string[]>([]);
+  const [choosing, setChoosing] = useState(false);
+  const picking = picked.length > 0;
+  useEffect(() => { if (!picking) setChoosing(false); }, [picking]);
+  useEffect(() => { setPicked([]); }, [vaultId]);
+  useEffect(() => {
+    if (!picking) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setPicked([]); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [picking]);
+  function hold(id: string) {
+    if (guest) return;
+    setOpenName(null);
+    setPicked((old) => old.includes(id) ? old : [...old, id]);
+  }
+  const togglePick = (id: string) => setPicked((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
+  async function removePicked() {
+    const ids = picked;
+    if (!(await askConfirm(`Delete ${ids.length} bookmark${ids.length === 1 ? "" : "s"}?`, { ok: "Delete", danger: true }))) return;
+    setError(""); setPicked([]);
+    const gone: string[] = [];
+    for (const id of ids) { try { await getApi().deleteBookmark(id); gone.push(id); } catch { /* reported below */ } }
+    setItems((current) => current.filter((x) => !gone.includes(x.id)));
+    if (gone.length < ids.length) setError(`Could not delete ${ids.length - gone.length} of the bookmarks.`);
+  }
+  async function movePicked(target: { id: string; name: string }) {
+    const chosen = items.filter((x) => picked.includes(x.id));
+    setError(""); setPicked([]);
+    let failed = 0;
+    for (const item of chosen) {
+      try {
+        const saved = await getApi().updateBookmark(item.id, { vault_id: target.id, tags: userTags(tagsOf(item)) });
+        setItems((current) => current.map((x) => x.id === saved.id ? saved : x));
+      } catch { failed++; }
+    }
+    if (failed) setError(`Could not move ${failed} of the bookmarks.`);
+    else toast(`Moved to ${target.name}`);
+  }
   const ordered = useMemo(() => items.filter(inVault).sort(byPlace), [items, vaults, vaultId]);
   const look = useView("BookmarksPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "),
     vaults.length > 0 && <VaultSelect vaults={vaults} vaultId={vaultId} guest={guest} store={store} onList={keepVaults} onSelect={openVault} />);
@@ -109,7 +158,8 @@ export function BookmarksPanel() {
   const active = cats.includes(cat) ? cat : "";
   const shown = active ? look.shown.filter((x) => x.category === active) : look.shown;
   // Folders show in the normal view. Search and other sort orders list every match on its own.
-  const grouped = look.sort === "default" && !look.query.trim();
+  // While picking, folder contents are listed too, so each one can be chosen.
+  const grouped = look.sort === "default" && !look.query.trim() && !picking;
   // A category shows every folder that holds one of its bookmarks, with all of that folder's contents.
   const entries = grouped
     ? group(look.shown).filter((e) => !active || e.items.some((x) => x.category === active))
@@ -190,9 +240,13 @@ export function BookmarksPanel() {
     arrange(all, new Map(all.filter((x) => folderOf(x) === from).map((x) => [x.id, name])));
     setOpenName((open) => open === from ? name : open);
   }
-  useDragArrange(!guest && grouped, dropped);
+  useDragArrange(!guest && grouped && !picking, dropped, (key) => { if (!key.startsWith("folder:") && openName === null) hold(key); });
 
-  const card = (item: Bookmark) => <BookmarkCard key={item.id} item={item} leaving={leaving === item.id} onHome={!guest && home.has(item.id)}>
+  const card = (item: Bookmark) => <BookmarkCard key={item.id} item={item} leaving={leaving === item.id} onHome={!guest && home.has(item.id)}
+        picking={picking} picked={picked.includes(item.id)} onPick={() => togglePick(item.id)}
+        // While cards can be dragged, a finger's long press is the drag's to handle.
+        onHold={(touch) => { if (!(touch && grouped && !picking && openName === null)) hold(item.id); }}>
+        {!guest && <button type="button" onClick={() => hold(item.id)}><Icon name="check" />Select</button>}
         {!guest && <button type="button" onClick={() => { setOpenName(null); edit(item); }}><Icon name="edit" />Edit</button>}
         <button type="button" onClick={() => void copy(item.url)}><Icon name="copy" />Copy link</button>
         {!guest && <button type="button" onClick={() => void publish(item)}><Icon name={home.has(item.id) ? "homeOff" : "home"} />{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>}
@@ -247,16 +301,26 @@ export function BookmarksPanel() {
   }
   useCreate("bookmark", () => { reset(); setAdding(true); }, !loading);
   if (loading && !items.length) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
-  return <section className="bm">
+  return <section className={picking ? "bm picking" : "bm"}>
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}
-    {look.toolbar}
+    {picking ? <div className="pick-bar" role="toolbar" aria-label="Selected bookmarks">
+      <button type="button" onClick={() => setPicked([])}>Cancel</button>
+      <strong role="status">{picked.length} <span className="pick-word">selected</span></strong>
+      <button type="button" onClick={() => setPicked(entries.flatMap((e) => e.folder === null ? [e.items[0]!.id] : e.items.map((x) => x.id)))}>Select all</button>
+      <button type="button" aria-label="Move" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)}><Icon name="folderOut" /> <span className="pick-label">Move</span></button>
+      <button type="button" aria-label="Delete" className="danger" onClick={() => void removePicked()}><Icon name="trash" /> <span className="pick-label">Delete</span></button>
+      {choosing && <div className="move-menu" role="group" aria-label="Move to vault">
+        {vaults.filter((v) => v.id !== vaultId).map((v) => <button type="button" key={v.id} onClick={() => void movePicked(v)}>{v.name}</button>)}
+        {vaults.length < 2 && <p className="muted">Create another vault first.</p>}
+      </div>}
+    </div> : look.toolbar}
     {cats.length > 1 && <div className="bm-chips" role="group" aria-label="Category">
       {["", ...cats].map((c) => <button type="button" key={c} aria-pressed={active === c} onClick={() => setCat(c)}>{c || "All"}</button>)}
     </div>}
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`bm-items ${look.view}`}>
-      {entries.map((e) => e.folder === null ? card(e.items[0]!) : <FolderCard key={e.key} name={e.folder} items={e.items} onOpen={() => setOpenName(e.folder)} />)}
+      {entries.map((e) => e.folder === null ? card(e.items[0]!) : <FolderCard key={e.key} name={e.folder} items={e.items} onOpen={() => { if (!picking) setOpenName(e.folder); }} />)}
     </ul>
     {!ordered.length && !error && <Empty title="No bookmarks yet" hint="Keep the links you want to come back to." action="Add a bookmark" onAction={() => { reset(); setAdding(true); }} />}
     {opened && <FolderDialog key="folder" name={opened.folder!} readOnly={guest} onRename={(next) => rename(opened.folder!, next)} onClose={() => setOpenName(null)}>
