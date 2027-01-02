@@ -30,7 +30,8 @@ async function addNote(name: string, content: string) {
 }
 const csrf = async () => (await (await fetch("/api/v1/auth/session", { cache: "no-store" })).json()).data.csrf_token as string;
 
-export function LibraryPanel() {
+/** `upload` is given to the owner: new files then go to the Drive in Koofr. Guests upload here. */
+export function LibraryPanel({ upload }: { upload?: (file: File, progress: (percent: number) => void) => Promise<void> }) {
   const { guest, can } = useAccess();
   const [files, setFiles] = useStored<LibraryFile[]>("files", []);
   const [usage, setUsage] = useState<{ used: number; limit: number | null } | null>(null);
@@ -80,6 +81,11 @@ export function LibraryPanel() {
   };
   const add = async (list: FileList) => {
     for (const f of Array.from(list)) {
+      if (upload) {
+        try { await upload(f, (p) => setStatus(`${f.name}: ${p}%`)); setStatus(""); setError(""); toast(`${f.name} is in your Drive`); }
+        catch (e) { setStatus(""); setError(`${f.name} was not uploaded. ${e instanceof Error ? e.message : ""}`); }
+        continue;
+      }
       if (isNote(f.name) && can("notes")) {
         try { await addNote(f.name, await f.text()); setStatus(`${f.name} was added to Notes.`); }
         catch { setError(`${f.name} could not be saved as a note.`); }
@@ -88,18 +94,6 @@ export function LibraryPanel() {
       try {
         const token = await csrf();
         const mime = f.type || (f.name.endsWith(".md") ? "text/markdown" : "application/octet-stream");
-        // Books, archives and big files go to Koofr. Above 100 MB the Worker's free plan refuses the request, so those stay on Blob.
-        if (!guest && f.size <= 100e6 && (f.size > 20e6 || /\.(pdf|epub|m4b|zip|7z|rar|tar|gz)$/i.test(f.name))) {
-          setStatus(`Uploading ${f.name}…`);
-          const res = await fetch(`/api/v1/library/koofr?${new URLSearchParams({ name: f.name, mime })}`, { method: "POST", headers: { "X-CSRF-Token": token, "Content-Type": mime }, body: f });
-          if (res.ok) { setStatus(""); setError(""); await load(); continue; }
-          // 503: Koofr is not set up yet, so carry on with Blob.
-          if (res.status !== 503) {
-            setStatus("");
-            setError(`${f.name} was not uploaded. Koofr upload failed (error ${res.status}).`);
-            return;
-          }
-        }
         // The Blob SDK retries rejected uploads from 0%, so stop as soon as progress falls back.
         const stop = new AbortController();
         let best = 0;

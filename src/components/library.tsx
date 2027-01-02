@@ -139,10 +139,10 @@ export function ErrorNote({ text }: { text: string }) {
 }
 
 /** Preview card. Clicking it opens the link, or calls `onOpen` when given. Without a `url` it shows the initial. */
-export function Card({ url, title, sub, image, onOpen, selected, meta, pressed, leaving, children }: { leaving?: boolean; meta?: ReactNode; pressed?: boolean; selected?: boolean; url?: string | null; title: string; sub: ReactNode; image?: string | null; onOpen?: () => void; children: ReactNode }) {
+export function Card({ url, title, sub, image, onOpen, selected, meta, pressed, leaving, art, children }: { art?: ReactNode; leaving?: boolean; meta?: ReactNode; pressed?: boolean; selected?: boolean; url?: string | null; title: string; sub: ReactNode; image?: string | null; onOpen?: () => void; children: ReactNode }) {
   const letter = <b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>;
   const body = <>
-    <span className="tile-shot">{url && /^https?:\/\//i.test(url) && url !== image ? <CardImage url={url} image={image} /> : image ? <img src={image} alt="" loading="lazy" decoding="async" /> : letter}</span>
+    <span className="tile-shot">{url && /^https?:\/\//i.test(url) && url !== image ? <CardImage url={url} image={image} /> : image ? <img src={image} alt="" loading="lazy" decoding="async" /> : art ?? letter}</span>
     <strong>{title}</strong>
     <span className="muted">{sub}</span>
     {meta && <span className="tile-meta">{meta}</span>}

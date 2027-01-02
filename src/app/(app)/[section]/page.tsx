@@ -9,7 +9,7 @@ import { CollectionsPanel } from "@/components/CollectionsPanel";
 import { ControlCenter } from "@/components/infra/ControlCenter";
 import { ThemesPanel } from "@/components/ThemesPanel";
 import { ReadingPanel } from "@/components/ReadingPanel";
-import { LibraryPanel } from "@/components/LibraryPanel";
+import { Library } from "@/components/DrivePanel";
 import { TrashPanel } from "@/components/TrashPanel";
 import { AdminPanel } from "@/components/AdminPanel";
 
@@ -32,7 +32,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (section === "admin") return <Suspense><AdminPanel /></Suspense>;
   if (section === "themes") return <ThemesPanel />;
   if (section === "reading") return <ReadingPanel />;
-  if (section === "library") return <LibraryPanel />;
+  if (section === "library") return <Library />;
   if (section === "trash") return <TrashPanel />;
   if (section === "infrastructure") return <Suspense><ControlCenter /></Suspense>;
   notFound();
