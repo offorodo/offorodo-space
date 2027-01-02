@@ -19,6 +19,7 @@ import { Icon, IconButton } from "./icons";
 import { getApi } from "@/lib/api";
 import { offlineStore, type OfflineNote } from "@/lib/offline/store";
 import { deleteOfflineNote, moveOfflineNotes, refreshVaultCache, saveOfflineNote, syncOfflineNotes } from "@/lib/offline/sync";
+import { VaultSelect } from "./VaultSelect";
 import { pickVault, readVault, saveVault } from "@/lib/vaultChoice";
 import { Button, Field, Skeleton, Empty } from "./ui";
 import { Head, Search, matches, ErrorNote, CopyButton, useHomepageNotes } from "./library";
@@ -41,7 +42,6 @@ export function NotesPanel() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [vaultName, setVaultName] = useState("Personal");
-  const [newVault, setNewVault] = useState(false);
   const [loading, setLoading] = useState(!seen);
   useEffect(() => { if (!guest && vaults.length) lastSeen = { vaults, vaultId, notes }; }, [guest, vaults, vaultId, notes]);
   const [online, setOnline] = useState(true);
@@ -371,7 +371,7 @@ export function NotesPanel() {
     try {
       const vault = await getApi().createVault(vaultName.trim());
       if (!guest) await offlineStore.putVaults([...vaults, vault]);
-      setVaults((old) => [...old, vault]); setVaultId(vault.id); setNewVault(false);
+      setVaults((old) => [...old, vault]); setVaultId(vault.id);
       if (!guest) saveVault(vault.id);
     } catch { setError("Could not create the vault. Check the name and try again."); }
     finally { setBusy(false); }
@@ -525,15 +525,8 @@ export function NotesPanel() {
           {vaults.length < 2 && <p className="muted">Create another vault first.</p>}
         </div>}
       </div> : <div className="notes-bar">
-        <select aria-label="Vault" value={newVault ? "+" : vaultId} onChange={(e) => { setNewVault(e.target.value === "+"); if (e.target.value !== "+") { setVaultId(e.target.value); if (!guest) saveVault(e.target.value); } }}>
-          {vaults.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-          <option value="+">New vault…</option>
-        </select>
+        <VaultSelect vaults={vaults} vaultId={vaultId} guest={guest} onList={setVaults} onSelect={(id) => { setVaultId(id); if (!guest) saveVault(id); }} />
         {notes.length > 5 && <Search value={query} onChange={setQuery} />}
-      </div>}
-      {newVault && !picking && <div>
-        <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
-        <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </div>}
       {error && <ErrorNote text={error} />}
       <ul className={view === "grid" ? "notes grid" : "notes"} ref={masonry}>

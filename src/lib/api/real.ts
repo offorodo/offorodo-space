@@ -179,6 +179,12 @@ export const realApi: SpaceApi = {
     const result = await apiFetch<Envelope<{ id: string; name: string }[]>>("/api/v1/vaults", { signal });
     return result.data;
   },
+  async renameVault(id, name) {
+    await apiFetch<void>(`/api/v1/vaults/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(), body: { name } });
+  },
+  async deleteVault(id) {
+    await apiFetch<void>(`/api/v1/vaults/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf() });
+  },
   async createVault(name, signal) {
     const result = await apiFetch<Envelope<{ id: string; name: string }>>("/api/v1/vaults", {
       method: "POST", headers: await csrf(signal), body: { name }, signal,

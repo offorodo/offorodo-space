@@ -8,7 +8,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import "./bookmarks.css";
-import "./note-views.css";
 import "./bookmark-folders.css";
 import { byPlace, folderOf, freeName, group, move, renumber, tagsOf, userTags, withFolder } from "@/lib/bookmarkFolders";
 import { FolderCard, FolderDialog } from "./BookmarkFolder";
@@ -19,6 +18,7 @@ import { Shot } from "./Shot";
 import { toast } from "./toast";
 import { Head, Modal, thumbnail, useHomepage, useView, ErrorNote } from "./library";
 import { useCreate } from "./Shortcuts";
+import { VaultSelect } from "./VaultSelect";
 import { pickVault, readVault, saveVault } from "@/lib/vaultChoice";
 import { offlineStore } from "@/lib/offline/store";
 import { useAccess } from "./Access";
@@ -86,8 +86,6 @@ export function BookmarksPanel() {
 
   const [vaults, setVaults] = useState<{ id: string; name: string }[]>([]);
   const [vaultId, setVaultId] = useState("");
-  const [newVault, setNewVault] = useState(false);
-  const [vaultName, setVaultName] = useState("");
   const [moving, setMoving] = useState<Bookmark | null>(null);
   useEffect(() => {
     const choose = (list: { id: string; name: string }[]) => { setVaults(list); setVaultId((current) => pickVault(list, current, guest ? "" : readVault(VAULT_KEY))); };
@@ -103,15 +101,6 @@ export function BookmarksPanel() {
   const vaultOf = (x: Bookmark) => pickVault(vaults, x.vault_id ?? "", homeVault);
   const inVault = (x: Bookmark) => !vaultId || vaultOf(x) === vaultId;
   function openVault(id: string) { setVaultId(id); setOpenName(null); if (!guest) saveVault(id, VAULT_KEY); }
-  async function createVault() {
-    setBusy(true); setError("");
-    try {
-      const vault = await getApi().createVault(vaultName.trim());
-      if (!guest) await offlineStore.putVaults([...vaults, vault]);
-      setVaults((old) => [...old, vault]); openVault(vault.id); setNewVault(false); setVaultName("");
-    } catch { setError("Could not create the vault. Check the name and try again."); }
-    finally { setBusy(false); }
-  }
   async function moveTo(item: Bookmark, target: { id: string; name: string }) {
     setMoving(null); setError("");
     try {
@@ -122,7 +111,8 @@ export function BookmarksPanel() {
     } catch { setError("Could not move this bookmark. Check your connection and try again."); }
   }
   const ordered = useMemo(() => items.filter(inVault).sort(byPlace), [items, vaults, vaultId]);
-  const look = useView("BookmarksPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "));
+  const look = useView("BookmarksPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "),
+    vaults.length > 0 && <VaultSelect vaults={vaults} vaultId={vaultId} guest={guest} onList={setVaults} onSelect={openVault} />);
   const [leaving, setLeaving] = useState("");
   const [cat, setCat] = useState("");
   const cats = [...new Set(ordered.map((x) => x.category))];
@@ -270,16 +260,6 @@ export function BookmarksPanel() {
   return <section className="bm">
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}
-    {vaults.length > 0 && <div className="notes-bar">
-      <select aria-label="Vault" value={newVault ? "+" : vaultId} onChange={(e) => { setNewVault(e.target.value === "+"); if (e.target.value !== "+") openVault(e.target.value); }}>
-        {vaults.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-        <option value="+">New vault…</option>
-      </select>
-    </div>}
-    {newVault && <div className="dialog-actions">
-      <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
-      <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
-    </div>}
     {look.toolbar}
     {cats.length > 1 && <div className="bm-chips" role="group" aria-label="Category">
       {["", ...cats].map((c) => <button type="button" key={c} aria-pressed={active === c} onClick={() => setCat(c)}>{c || "All"}</button>)}

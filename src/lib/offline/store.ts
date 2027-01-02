@@ -68,6 +68,7 @@ export const offlineStore = {
       await new Promise<void>((resolve,reject) => {
         const tx = db.transaction("vaults","readwrite");
         const store = tx.objectStore("vaults");
+        store.clear();
         vaults.forEach(v => store.put(v));
         tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
       });

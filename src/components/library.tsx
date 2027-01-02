@@ -177,7 +177,7 @@ export function Card({ url, title, sub, image, onOpen, selected, meta, pressed, 
 type Sortable = { title: string; updated_at: string };
 
 /** Search, sort and grid/list controls. Press "/" to jump to search. */
-export function useView<T extends Sortable>(name: string, items: T[], text: (item: T) => string) {
+export function useView<T extends Sortable>(name: string, items: T[], text: (item: T) => string, lead?: React.ReactNode) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("default");
   const [view, setView] = useState("tiles");
@@ -200,10 +200,11 @@ export function useView<T extends Sortable>(name: string, items: T[], text: (ite
   const shown = items.filter((item) => matches(query, text(item)));
   if (sort === "name") shown.sort((a, b) => a.title.localeCompare(b.title));
   if (sort === "recent") shown.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-  const toolbar = items.length > 0 && <div className="toolbar">
-    <Search value={query} onChange={setQuery} />
+  const toolbar = (items.length > 0 || !!lead) && <div className="toolbar">
+    {lead}
+    {items.length > 0 && <><Search value={query} onChange={setQuery} />
     <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="default">Default</option><option value="recent">Recent</option><option value="name">Name</option></select>
-    <LayoutToggle view={view} onChange={choose} />
+    <LayoutToggle view={view} onChange={choose} /></>}
   </div>;
   return { shown, view, sort, query, toolbar, none: items.length > 0 && !shown.length };
 }
