@@ -61,6 +61,34 @@ async function offlineFallback(cache) {
   return (await cache.match(OFFLINE_PAGE)) || Response.error();
 }
 
+const buildOf = (html) => html.match(/<meta name="build" content="([^"]+)"/)?.[1];
+
+/* Scripts and styles a page needs. Tags give full paths; the page data lists more without "/_next/". */
+async function saveAssets(cache, html) {
+  // Folders like (app) are part of the path.
+  for (const asset of new Set(Array.from(html.matchAll(/static\/(?:chunks|css|media)\/[^"'\\\s<>]+?\.(?:js|css|woff2)/g), (m) => m[0]))) {
+    const assetUrl = new URL(`/_next/${asset}`, self.location.origin).href;
+    if (!(await cache.match(assetUrl, { ignoreVary: true }))) await cache.add(assetUrl).catch(() => {});
+  }
+}
+
+/* A page opened from its saved copy asks whether a newer deploy is out. Save it whole, then say so. */
+async function check(path, build, client) {
+  try {
+    const url = new URL(path, self.location.origin);
+    if (url.origin !== self.location.origin || PRIVATE.test(url.pathname)) return;
+    const response = await fetch(url.href, { credentials: "same-origin", cache: "no-cache", headers: { Accept: "text/html" } });
+    if (!response.ok || response.redirected || response.type !== "basic") return;
+    const html = await response.clone().text();
+    const latest = buildOf(html);
+    if (!latest || latest === build) return;
+    const cache = await caches.open(CACHE_NAME);
+    await saveAssets(cache, html);
+    await cache.put(new Request(url.href), response);
+    client?.postMessage({ type: "updated", build: latest });
+  } catch { /* offline or storage full: the saved copy stays */ }
+}
+
 /* Pages that must open offline. In-app navigation never requests their HTML, so fetch it here. */
 const WARM = ["/dashboard", "/notes", "/projects", "/bookmarks", "/collections", "/reading", "/library", "/admin", "/themes", "/infrastructure", "/settings", "/trash"];
 
@@ -75,17 +103,14 @@ async function warm(extra = []) {
       if (!response.ok || response.redirected || response.type !== "basic") continue;
       const html = await response.clone().text();
       await cache.put(new Request(url), response);
-      // Script tags give full paths; the page data lists more without "/_next/". Folders like (app) are part of the path.
-      for (const asset of new Set(Array.from(html.matchAll(/static\/(?:chunks|css|media)\/[^"'\\\s<>]+?\.(?:js|css|woff2)/g), (m) => m[0]))) {
-        const assetUrl = new URL(`/_next/${asset}`, self.location.origin).href;
-        if (!(await cache.match(assetUrl, { ignoreVary: true }))) await cache.add(assetUrl).catch(() => {});
-      }
+      await saveAssets(cache, html);
     } catch { /* offline or storage full: try again next time */ }
   }
 }
 
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "warm") event.waitUntil(warm(event.data.paths));
+  if (event.data && event.data.type === "check") event.waitUntil(check(event.data.path, event.data.build, event.source));
 });
 
 self.addEventListener("fetch", (event) => {
