@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useStored } from "./useStored";
 import { apiFetch } from "@/lib/api/client";
 import type { Metric, Provider } from "@/lib/infra/monitor";
 import { bytes, type Usage } from "@/lib/stats";
@@ -17,12 +18,12 @@ function Meter({ label, value, limit, unit }: Pick<Metric, "label" | "value" | "
 }
 
 export function UsagePanel() {
-  const [providers, setProviders] = useState<Provider[] | null>();
-  const [store, setStore] = useState<Usage | null>();
+  const [providers, setProviders] = useStored<Provider[] | null | undefined>("usage:providers", undefined);
+  const [store, setStore] = useStored<Usage | null | undefined>("usage:storage", undefined);
 
   useEffect(() => {
     const c = new AbortController();
-    const fail = (set: (v: null) => void) => () => { if (!c.signal.aborted) set(null); };
+    const fail = <T,>(set: (v: (saved: T | null | undefined) => T | null) => void) => () => { if (!c.signal.aborted) set((saved) => saved ?? null); };
     apiFetch<{ data: { providers: Provider[] } }>("/api/v1/infrastructure?range=30d", { signal: c.signal, timeoutMs: 45_000 }).then((r) => setProviders(r.data.providers), fail(setProviders));
     apiFetch<{ data: Usage }>("/api/v1/reading/usage", { signal: c.signal }).then((r) => setStore(r.data), fail(setStore));
     return () => c.abort();

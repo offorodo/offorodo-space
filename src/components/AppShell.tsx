@@ -73,7 +73,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   // Decided before the first paint and before useResume runs: hold Overview back while reopening.
   const [resuming, setResuming] = useState(false);
-  useLayoutEffect(() => { if (isOwnerDevice() && pendingResume(path)) setResuming(true); }, []);
+  useLayoutEffect(() => {
+    if (!isOwnerDevice()) return;
+    // The owner's device opens at once with what it saved; the server's answer follows.
+    setSession((current) => current ?? SAVED);
+    if (pendingResume(path)) setResuming(true);
+  }, []);
   useEffect(() => { if (path !== "/dashboard") setResuming(false); }, [path]);
   useResume(path, !!session && !session.guest);
   const [error, setError] = useState<string | null>(null);
@@ -105,8 +110,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (ready && main.current) return animateNew(main.current); }, [ready, path]);
 
   useEffect(() => {
-    // The owner's device opens at once with what it saved; the server's answer follows.
-    if (isOwnerDevice()) setSession((current) => current ?? SAVED);
     const c = new AbortController();
     getApi().getSession(c.signal).then(async value => {
       // A guest sign-in withdraws the device's offline access to the owner's saved notes.

@@ -113,3 +113,9 @@
 .ov h2{display:flex;align-items:center;gap:10px}
 .ov h2 .icon{width:18px;height:18px;color:var(--ink2)}
 .shell .ov header nav.ov-actions .icon{width:20px;height:20px}
+
+/* Phones: blurring every card makes scrolling stutter, and the entrance should not feel like a wait. */
+@media(max-width:820px){
+  .shell .ov :is(.ov-hero,.ov-card,.ov-tile),.shell .ov header nav.ov-actions>.btn:not(.primary){background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .ov-hero,.ov-tile,.ov-tile:nth-child(n),.ov-card{animation-duration:.2s;animation-delay:0s}
+}

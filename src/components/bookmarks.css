@@ -71,3 +71,6 @@
   .shell .bm-card.leaving{animation:bm-out .32s ease forwards;pointer-events:none}
 }
 @keyframes bm-out{to{opacity:0;scale:.96}}
+
+/* Phones: one blur per bookmark adds up while scrolling. */
+@media(max-width:820px){.shell .bm-card .more summary{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
