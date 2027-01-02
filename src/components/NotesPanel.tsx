@@ -422,7 +422,7 @@ export function NotesPanel() {
     const next = { ...readPlaces() };
     for (const [id, change] of changes) { next[id] = Object.assign({ folder: "", sort: 0 }, next[id], change); markMeta(id, "place"); }
     savePlaces(next);
-    glide(() => setPlaces(next));
+    setPlaces(next);
     void flushNoteMeta();
   }
   const flat = () => group(inPlace(notes, readPlaces())).flatMap((e) => e.items);
