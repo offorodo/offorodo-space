@@ -6,6 +6,7 @@ import "./motion.css";
 import "./glass.css";
 import "./tabbar.css";
 import { themeScript } from "@/lib/theme";
+import { resumeScript } from "@/lib/resumeScript";
 import { ServiceWorker } from "@/components/ServiceWorker";
 
 export const metadata: Metadata = {
@@ -41,6 +42,9 @@ export const metadata: Metadata = {
   },
 };
 
+// Tells a saved page apart from a newer deploy.
+const build = process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID;
+
 // Lets the page reach behind the camera cutout; glass.css keeps the controls clear of it.
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 
@@ -50,10 +54,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="theme-color" content="#f7f5f0" />
+        {build && <meta name="build" content={build} />}
         <meta name="google-site-verification" content="_4b2h_p1JGIXSxL7zS8aazida6p7b2L14jRpMCNw7n8" />
       </head>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: resumeScript }} />
         <ServiceWorker />
         {children}
       </body>

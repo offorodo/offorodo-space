@@ -65,7 +65,7 @@ export function Dashboard() {
         <a className="btn" href="/" target="_blank" rel="noopener"><Icon name="globe" />View site</a>
       </nav>
     </header>
-    {failed && <Notice>The overview could not load ({failed}).</Notice>}
+    {failed && !data && <Notice>The overview could not load ({failed}).</Notice>}
     {!!data?.failed_logins_7d && <Notice>{data.failed_logins_7d} failed sign-in attempt{data.failed_logins_7d === 1 ? "" : "s"} in the last 7 days. <Link href="/settings">Review security</Link></Notice>}
     {!data && !failed && <Skeleton lines={5} />}
     {data && kinds && <div className="ov-grid">
