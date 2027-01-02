@@ -34,8 +34,8 @@ export type LibraryItemType = "project" | "bookmark" | "note";
 export interface Collection { id:string; title:string; description:string; visibility:"private"|"unlisted"|"public"; sort_order:number; created_at:string; updated_at:string; }
 export interface CollectionItem { item_type:LibraryItemType; item_id:string; sort_order:number; created_at:string; item_title:string; }
 export interface CollectionDetail extends Collection { items:CollectionItem[]; }
-export interface Bookmark { id: string; title: string; url: string; description: string; tags_json: string; visibility: "private" | "unlisted" | "public"; category: string; sort_order: number; created_at: string; updated_at: string; }
-export type BookmarkInput = { title: string; url: string; description?: string; tags?: string[]; visibility?: "private" | "unlisted" | "public"; category?: string; sort_order?: number };
+export interface Bookmark { id: string; title: string; url: string; description: string; tags_json: string; visibility: "private" | "unlisted" | "public"; category: string; sort_order: number; created_at: string; updated_at: string; vault_id?: string | null; }
+export type BookmarkInput = { title: string; url: string; description?: string; tags?: string[]; visibility?: "private" | "unlisted" | "public"; category?: string; sort_order?: number; vault_id?: string };
 export interface Project { id: string; title: string; description: string; url: string; repository_url: string | null; preview_url: string | null; category: string; tags_json: string; visibility: "private" | "unlisted" | "public"; sort_order: number; created_at: string; updated_at: string; }
 export type ProjectInput = { title: string; description: string; url: string; repository_url?: string | null; preview_url?: string | null; category?: string; tags?: string[]; visibility?: "private" | "unlisted" | "public"; sort_order?: number };
 export interface Section { id:string; heading:string; body:string; hidden?:boolean; }

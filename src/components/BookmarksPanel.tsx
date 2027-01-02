@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Bookmark, BookmarkInput } from "@/lib/api/types";
 import "./bookmarks.css";
+import "./note-views.css";
 import "./bookmark-folders.css";
 import { byPlace, folderOf, freeName, group, move, renumber, tagsOf, userTags, withFolder } from "@/lib/bookmarkFolders";
 import { FolderCard, FolderDialog } from "./BookmarkFolder";
@@ -18,8 +19,12 @@ import { Shot } from "./Shot";
 import { toast } from "./toast";
 import { Head, Modal, thumbnail, useHomepage, useView, ErrorNote } from "./library";
 import { useCreate } from "./Shortcuts";
+import { pickVault, readVault, saveVault } from "@/lib/vaultChoice";
+import { offlineStore } from "@/lib/offline/store";
 import { useAccess } from "./Access";
 import { LinkPreview } from "./LinkPreview";
+
+const VAULT_KEY = "bookmarks:vault";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
 
@@ -79,7 +84,44 @@ export function BookmarksPanel() {
     return () => controller.abort();
   }, [setItems]);
 
-  const ordered = useMemo(() => [...items].sort(byPlace), [items]);
+  const [vaults, setVaults] = useState<{ id: string; name: string }[]>([]);
+  const [vaultId, setVaultId] = useState("");
+  const [newVault, setNewVault] = useState(false);
+  const [vaultName, setVaultName] = useState("");
+  const [moving, setMoving] = useState<Bookmark | null>(null);
+  useEffect(() => {
+    const choose = (list: { id: string; name: string }[]) => { setVaults(list); setVaultId((current) => pickVault(list, current, guest ? "" : readVault(VAULT_KEY))); };
+    void (async () => {
+      if (!guest) { const cached = await offlineStore.getVaults().catch(() => []); if (cached.length) choose(cached); }
+      try { const fresh = await getApi().getVaults(); if (!guest) await offlineStore.putVaults(fresh); choose(fresh); }
+      catch { /* keep the cached list; without one, every bookmark is shown */ }
+    })();
+  }, [guest]);
+  /** A bookmark with no vault, or a vault that is gone, belongs to the first one. */
+  // The oldest vault, whatever order the list arrives in, so a new vault never takes them over.
+  const homeVault = [...vaults].sort((a, b) => ((a as { created_at?: string }).created_at ?? "").localeCompare((b as { created_at?: string }).created_at ?? ""))[0]?.id ?? "";
+  const vaultOf = (x: Bookmark) => pickVault(vaults, x.vault_id ?? "", homeVault);
+  const inVault = (x: Bookmark) => !vaultId || vaultOf(x) === vaultId;
+  function openVault(id: string) { setVaultId(id); setOpenName(null); if (!guest) saveVault(id, VAULT_KEY); }
+  async function createVault() {
+    setBusy(true); setError("");
+    try {
+      const vault = await getApi().createVault(vaultName.trim());
+      if (!guest) await offlineStore.putVaults([...vaults, vault]);
+      setVaults((old) => [...old, vault]); openVault(vault.id); setNewVault(false); setVaultName("");
+    } catch { setError("Could not create the vault. Check the name and try again."); }
+    finally { setBusy(false); }
+  }
+  async function moveTo(item: Bookmark, target: { id: string; name: string }) {
+    setMoving(null); setError("");
+    try {
+      // The folder belongs to the old vault.
+      const saved = await getApi().updateBookmark(item.id, { vault_id: target.id, tags: userTags(tagsOf(item)) });
+      setItems((current) => current.map((x) => x.id === saved.id ? saved : x));
+      toast(`Moved to ${target.name}`);
+    } catch { setError("Could not move this bookmark. Check your connection and try again."); }
+  }
+  const ordered = useMemo(() => items.filter(inVault).sort(byPlace), [items, vaults, vaultId]);
   const look = useView("BookmarksPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "));
   const [leaving, setLeaving] = useState("");
   const [cat, setCat] = useState("");
@@ -132,7 +174,7 @@ export function BookmarksPanel() {
       }
     });
   }
-  const flat = () => group([...latest.current].sort(byPlace)).flatMap((e) => e.items);
+  const flat = () => group(latest.current.filter(inVault).sort(byPlace)).flatMap((e) => e.items);
   const blockOf = (key: string) => {
     const all = flat();
     return key.startsWith("folder:") ? all.filter((x) => folderOf(x) === key.slice(7)) : all.filter((x) => x.id === key);
@@ -174,6 +216,7 @@ export function BookmarksPanel() {
         {!guest && <button type="button" onClick={() => { setOpenName(null); edit(item); }}><Icon name="edit" />Edit</button>}
         <button type="button" onClick={() => void copy(item.url)}><Icon name="copy" />Copy link</button>
         {!guest && <button type="button" onClick={() => void publish(item)}><Icon name={home.has(item.id) ? "homeOff" : "home"} />{home.has(item.id) ? "Remove from homepage" : "Add to homepage"}</button>}
+        {!guest && vaults.length > 0 && <button type="button" onClick={() => { setOpenName(null); setMoving(item); }}><Icon name="folderOut" />Move to vault</button>}
         {can("reading") && <button type="button" onClick={() => void toReading(item)}><Icon name="book" />Save to Reading</button>}
         {!guest && folderOf(item) !== null && <button type="button" onClick={() => takeOut(item)}><Icon name="folderOut" />Remove from folder</button>}
         {!guest && <button type="button" className="danger" disabled={busy} onClick={() => void remove(item)}><Icon name="trash" />Delete</button>}
@@ -191,7 +234,7 @@ export function BookmarksPanel() {
     const current = items.find((x) => x.id === editing);
     input.tags = withFolder(input.tags!, current ? folderOf(current) : null);
     try {
-      const saved = editing ? await getApi().updateBookmark(editing,input) : await getApi().createBookmark(input);
+      const saved = editing ? await getApi().updateBookmark(editing,input) : await getApi().createBookmark({ ...input, vault_id: vaultId || undefined });
       setItems(current => editing ? current.map(item=>item.id===saved.id?saved:item) : [saved,...current]);
       reset();
     } catch { setError("Could not save this bookmark. Check that its URL starts with http:// or https://."); }
@@ -227,6 +270,16 @@ export function BookmarksPanel() {
   return <section className="bm">
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}
+    {vaults.length > 0 && <div className="notes-bar">
+      <select aria-label="Vault" value={newVault ? "+" : vaultId} onChange={(e) => { setNewVault(e.target.value === "+"); if (e.target.value !== "+") openVault(e.target.value); }}>
+        {vaults.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+        <option value="+">New vault…</option>
+      </select>
+    </div>}
+    {newVault && <div className="dialog-actions">
+      <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
+      <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
+    </div>}
     {look.toolbar}
     {cats.length > 1 && <div className="bm-chips" role="group" aria-label="Category">
       {["", ...cats].map((c) => <button type="button" key={c} aria-pressed={active === c} onClick={() => setCat(c)}>{c || "All"}</button>)}
@@ -239,6 +292,12 @@ export function BookmarksPanel() {
     {opened && <FolderDialog key="folder" name={opened.folder!} readOnly={guest} onRename={(next) => rename(opened.folder!, next)} onClose={() => setOpenName(null)}>
       <ul className="bm-items tiles" data-folder-view>{opened.items.map(card)}</ul>
     </FolderDialog>}
+    {moving && <Modal title="Move to vault" onClose={() => setMoving(null)}>
+      <div className="dialog-actions">
+        {vaults.filter((v) => v.id !== vaultOf(moving)).map((v) => <Button key={v.id} onClick={() => void moveTo(moving, v)}>{v.name}</Button>)}
+        {vaults.length < 2 && <p className="muted">Create another vault first.</p>}
+      </div>
+    </Modal>}
     {(adding || editing) && <Modal title={editing ? "Edit bookmark" : "New bookmark"} onClose={reset}>
       <form onSubmit={save}>{error && <Notice>{error}</Notice>}
       
