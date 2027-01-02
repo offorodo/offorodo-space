@@ -81,6 +81,8 @@
 .shell .bm .toolbar .vault-picker select{flex:1 1 0;width:0;min-width:0;height:38px}
 @media(max-width:600px){.shell .bm .toolbar{gap:6px}.shell .bm .toolbar .vault-picker{flex:0 0 160px}}
 
-.shell .bm .bm-card[data-picked]{outline:3px solid var(--fg);outline-offset:-1px}
+.shell .bm-card[data-picked]{outline:3px solid var(--fg);outline-offset:-1px}
 .shell .bm .pick-bar{margin-bottom:10px}
-.shell .bm .bm-card>a[aria-pressed]{background:transparent;color:var(--fg)}
+.shell .bm-card>a[aria-pressed],.shell .bm-folder>button[aria-pressed]{background:transparent;color:var(--fg)}
+.shell .bm-folder>button.bm-open{position:absolute;top:8px;right:8px;flex:none;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font:600 13px var(--sans)}
+.shell .fold .pick-bar{margin-bottom:10px}

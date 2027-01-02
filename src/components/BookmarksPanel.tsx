@@ -117,15 +117,17 @@ export function BookmarksPanel() {
   useEffect(() => { setPicked([]); }, [vaultId]);
   useEffect(() => {
     if (!picking) return;
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setPicked([]); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".dialog.fold")) setPicked([]); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [picking]);
-  function hold(id: string) {
+  function hold(...ids: string[]) {
     if (guest) return;
-    setOpenName(null);
-    setPicked((old) => old.includes(id) ? old : [...old, id]);
+    setPicked((old) => [...old, ...ids.filter((id) => !old.includes(id))]);
   }
+  /** A folder is selected whole, or cleared if it already is. */
+  const toggleFolder = (ids: string[]) => setPicked((old) => ids.every((id) => old.includes(id))
+    ? old.filter((id) => !ids.includes(id)) : [...old, ...ids.filter((id) => !old.includes(id))]);
   const togglePick = (id: string) => setPicked((old) => old.includes(id) ? old.filter((x) => x !== id) : [...old, id]);
   async function removePicked() {
     const ids = picked;
@@ -138,11 +140,16 @@ export function BookmarksPanel() {
   }
   async function movePicked(target: { id: string; name: string }) {
     const chosen = items.filter((x) => picked.includes(x.id));
+    // A folder picked whole stays a folder in the new vault.
+    const here = items.filter(inVault);
+    const whole = (folder: string) => here.every((x) => folderOf(x) !== folder || picked.includes(x.id));
     setError(""); setPicked([]);
     let failed = 0;
     for (const item of chosen) {
       try {
-        const saved = await getApi().updateBookmark(item.id, { vault_id: target.id, tags: userTags(tagsOf(item)) });
+        const folder = folderOf(item);
+        const tags = withFolder(tagsOf(item), folder !== null && whole(folder) ? folder : null);
+        const saved = await getApi().updateBookmark(item.id, { vault_id: target.id, tags });
         setItems((current) => current.map((x) => x.id === saved.id ? saved : x));
       } catch { failed++; }
     }
@@ -158,8 +165,7 @@ export function BookmarksPanel() {
   const active = cats.includes(cat) ? cat : "";
   const shown = active ? look.shown.filter((x) => x.category === active) : look.shown;
   // Folders show in the normal view. Search and other sort orders list every match on its own.
-  // While picking, folder contents are listed too, so each one can be chosen.
-  const grouped = look.sort === "default" && !look.query.trim() && !picking;
+  const grouped = look.sort === "default" && !look.query.trim();
   // A category shows every folder that holds one of its bookmarks, with all of that folder's contents.
   const entries = grouped
     ? group(look.shown).filter((e) => !active || e.items.some((x) => x.category === active))
@@ -240,12 +246,15 @@ export function BookmarksPanel() {
     arrange(all, new Map(all.filter((x) => folderOf(x) === from).map((x) => [x.id, name])));
     setOpenName((open) => open === from ? name : open);
   }
-  useDragArrange(!guest && grouped && !picking, dropped, (key) => { if (!key.startsWith("folder:") && openName === null) hold(key); });
+  useDragArrange(!guest && grouped && !picking, dropped, (key) => {
+    if (!key.startsWith("folder:")) return hold(key);
+    hold(...blockOf(key).map((x) => x.id));
+  });
 
   const card = (item: Bookmark) => <BookmarkCard key={item.id} item={item} leaving={leaving === item.id} onHome={!guest && home.has(item.id)}
         picking={picking} picked={picked.includes(item.id)} onPick={() => togglePick(item.id)}
         // While cards can be dragged, a finger's long press is the drag's to handle.
-        onHold={(touch) => { if (!(touch && grouped && !picking && openName === null)) hold(item.id); }}>
+        onHold={(touch) => { if (!(touch && grouped && !picking)) hold(item.id); }}>
         {!guest && <button type="button" onClick={() => hold(item.id)}><Icon name="check" />Select</button>}
         {!guest && <button type="button" onClick={() => { setOpenName(null); edit(item); }}><Icon name="edit" />Edit</button>}
         <button type="button" onClick={() => void copy(item.url)}><Icon name="copy" />Copy link</button>
@@ -301,29 +310,32 @@ export function BookmarksPanel() {
   }
   useCreate("bookmark", () => { reset(); setAdding(true); }, !loading);
   if (loading && !items.length) return <><h1>Bookmarks</h1><Skeleton lines={5}/></>;
+  const pickBar = (all: string[]) => <div className="pick-bar" role="toolbar" aria-label="Selected bookmarks">
+    <button type="button" onClick={() => setPicked([])}>Cancel</button>
+    <strong role="status">{picked.length} <span className="pick-word">selected</span></strong>
+    <button type="button" onClick={() => hold(...all)}>Select all</button>
+    <button type="button" aria-label="Move" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)}><Icon name="folderOut" /> <span className="pick-label">Move</span></button>
+    <button type="button" aria-label="Delete" className="danger" onClick={() => void removePicked()}><Icon name="trash" /> <span className="pick-label">Delete</span></button>
+    {choosing && <div className="move-menu" role="group" aria-label="Move to vault">
+      {vaults.filter((v) => v.id !== vaultId).map((v) => <button type="button" key={v.id} onClick={() => void movePicked(v)}>{v.name}</button>)}
+      {vaults.length < 2 && <p className="muted">Create another vault first.</p>}
+    </div>}
+  </div>;
   return <section className={picking ? "bm picking" : "bm"}>
     <Head title="Bookmarks" onAdd={() => { reset(); setAdding(true); }} />
     {error && <ErrorNote text={error} />}
-    {picking ? <div className="pick-bar" role="toolbar" aria-label="Selected bookmarks">
-      <button type="button" onClick={() => setPicked([])}>Cancel</button>
-      <strong role="status">{picked.length} <span className="pick-word">selected</span></strong>
-      <button type="button" onClick={() => setPicked(entries.flatMap((e) => e.folder === null ? [e.items[0]!.id] : e.items.map((x) => x.id)))}>Select all</button>
-      <button type="button" aria-label="Move" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)}><Icon name="folderOut" /> <span className="pick-label">Move</span></button>
-      <button type="button" aria-label="Delete" className="danger" onClick={() => void removePicked()}><Icon name="trash" /> <span className="pick-label">Delete</span></button>
-      {choosing && <div className="move-menu" role="group" aria-label="Move to vault">
-        {vaults.filter((v) => v.id !== vaultId).map((v) => <button type="button" key={v.id} onClick={() => void movePicked(v)}>{v.name}</button>)}
-        {vaults.length < 2 && <p className="muted">Create another vault first.</p>}
-      </div>}
-    </div> : look.toolbar}
+    {picking ? pickBar(entries.flatMap((e) => e.items.map((x) => x.id))) : look.toolbar}
     {cats.length > 1 && <div className="bm-chips" role="group" aria-label="Category">
       {["", ...cats].map((c) => <button type="button" key={c} aria-pressed={active === c} onClick={() => setCat(c)}>{c || "All"}</button>)}
     </div>}
     {look.none && <p className="muted">Nothing matches your search.</p>}
     <ul className={`bm-items ${look.view}`}>
-      {entries.map((e) => e.folder === null ? card(e.items[0]!) : <FolderCard key={e.key} name={e.folder} items={e.items} onOpen={() => { if (!picking) setOpenName(e.folder); }} />)}
+      {entries.map((e) => e.folder === null ? card(e.items[0]!) : <FolderCard key={e.key} name={e.folder} items={e.items} picking={picking} chosen={e.items.filter((x) => picked.includes(x.id)).length}
+        onOpen={() => setOpenName(e.folder)} onPick={guest ? undefined : () => toggleFolder(e.items.map((x) => x.id))} />)}
     </ul>
     {!ordered.length && !error && <Empty title="No bookmarks yet" hint="Keep the links you want to come back to." action="Add a bookmark" onAction={() => { reset(); setAdding(true); }} />}
     {opened && <FolderDialog key="folder" name={opened.folder!} readOnly={guest} onRename={(next) => rename(opened.folder!, next)} onClose={() => setOpenName(null)}>
+      {picking && pickBar(opened.items.map((x) => x.id))}
       <ul className="bm-items tiles" data-folder-view>{opened.items.map(card)}</ul>
     </FolderDialog>}
     {moving && <Modal title="Move to vault" onClose={() => setMoving(null)}>
