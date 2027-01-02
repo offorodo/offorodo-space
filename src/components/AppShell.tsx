@@ -1,4 +1,5 @@
 "use client";
+import { SelectSheet } from "./SelectSheet";
 import { AskHost } from "./ask";
 import { clearCardImages } from "@/lib/cardImages";
 import { clearCache, isOwnerDevice, rememberOwner } from "@/lib/cache";
@@ -154,14 +155,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const signedIn = !!session && session.session.id !== "offline" && !session.guest;
   useEffect(() => {
     if (!signedIn) return;
-    void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ type: "warm" }));
-    // Load the other pages ahead, so moving to one does not wait for the server.
-    NAV.forEach((n) => router.prefetch(n.href));
     const again = () => { void warmData(); void downloadArticles(); };
-    again();
+    // Loading ahead waits until the first screen has had the network and the processor to itself.
+    const later = window.setTimeout(() => {
+      void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ type: "warm" }));
+      again();
+    }, 4000);
+    // Load the other pages ahead, so moving to one does not wait for the server.
+    const ahead = window.setTimeout(() => NAV.forEach((n) => router.prefetch(n.href)), 1200);
     window.addEventListener("online", again);
     const stop = watchSync(() => window.dispatchEvent(new Event("notes-synced")));
-    return () => { window.removeEventListener("online", again); stop(); };
+    return () => { window.clearTimeout(later); window.clearTimeout(ahead); window.removeEventListener("online", again); stop(); };
   }, [signedIn, router]);
 
   // Say so instead of redirecting, so nothing half-typed is thrown away.
@@ -276,6 +280,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Shortcuts path={path} />
       <Toaster />
       <AskHost />
+      <SelectSheet />
       <Motion />
     </div></AccessProvider>
   );

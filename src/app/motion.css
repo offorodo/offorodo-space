@@ -74,3 +74,11 @@ body:has(.shell){--bg:#f5f5f7;--surface:#fff;--accent:#0071e3;interpolate-size:a
   .shell .note-card:hover{box-shadow:0 14px 32px rgba(0,0,0,.1)}
 }
 .shell :is(.segments button,.btn,.button):active:not(:disabled){scale:.97}
+
+/* Touch screens: shorter entrances, and no blur of the whole page behind a popup, which is costly to animate. */
+@media(pointer:coarse){
+  .shell :is(.scrim,.npop-scrim,.pin-scrim,.scrim.fold-scrim){-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(0,0,0,.38)}
+  .shell .main>*,.shell .ov-card,.shell :is(.sec,.panel-card,.theme-card,.theme-big,.shelf,.cc-section,.cc-block,.vz-panel,.block,.storage,.settings>*){animation-duration:.28s;animation-delay:0s}
+  .shell .dialog:not(.fold){animation-duration:.3s}
+  .shell :is(button,a,select,summary,label){touch-action:manipulation}
+}
