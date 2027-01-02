@@ -1,42 +1,6 @@
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { decode, head, meta, safe } from "@/lib/linkPreviewServer";
 
 export const runtime = "nodejs";
-
-const PRIVATE = /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|192\.0\.0\.|198\.1[89]\.|22[4-9]\.|2[345]\d\.|::|64:ff9b:|2002:|f[cd]|fe[89ab]|ff)/i;
-
-async function safe(url: URL) {
-  if (!/^https?:$/.test(url.protocol) || url.port || url.username || url.password || isIP(url.hostname) || url.hostname.startsWith("[")) return false;
-  const found = await lookup(url.hostname, { all: true });
-  return found.length > 0 && found.every((a) => !PRIVATE.test(a.address));
-}
-
-async function head(res: Response) {
-  const reader = res.body?.getReader();
-  if (!reader) return "";
-  const decoder = new TextDecoder();
-  let html = "", size = 0;
-  while (size < 512_000) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    html += decoder.decode(value, { stream: true });
-    if (html.includes("</head>")) break;
-  }
-  await reader.cancel();
-  return html;
-}
-
-const decode = (s: string) => s.replace(/&(amp|quot|#39|#x27|lt|gt);/g, (_, e: string) => ({ amp: "&", quot: '"', "#39": "'", "#x27": "'", lt: "<", gt: ">" })[e] ?? "").trim();
-
-function meta(html: string, name: string) {
-  for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
-    if (!new RegExp(`(?:property|name)=["']${name}["']`, "i").test(tag)) continue;
-    const content = tag.match(/content=(["'])([\s\S]*?)\1/i)?.[2];
-    if (content) return decode(content);
-  }
-  return "";
-}
 
 /** For the owner's link check. Only a missing page or unknown host counts as broken. */
 async function check(target: string): Promise<{ state: "ok" | "broken" | "unknown"; detail: string }> {

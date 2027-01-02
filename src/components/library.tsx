@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { getApi, type HomepageConfig } from "@/lib/api";
-import { Shot } from "./Shot";
+import { CardImage } from "./CardImage";
 import { IconButton, LayoutToggle, type IconName } from "./icons";
 import { toast } from "./toast";
 import { useAccess } from "./Access";
@@ -138,31 +138,11 @@ export function ErrorNote({ text }: { text: string }) {
   return <div role="alert" className="notice">{text}{text.startsWith("Could not load") && <button type="button" className="btn" onClick={() => window.location.reload()}>Try again</button>}</div>;
 }
 
-type Thumb = { image?: string };
-const thumbs = new Map<string, Promise<Thumb>>();
-export function thumbnail(url: string) {
-  let found = thumbs.get(url);
-  if (!found) {
-    found = fetch(`/link-preview?url=${encodeURIComponent(url)}`)
-      .then((res) => (res.ok ? (res.json() as Promise<Thumb>) : Promise.reject(new Error())))
-      .catch(() => { thumbs.delete(url); return {}; });
-    thumbs.set(url, found);
-  }
-  return found;
-}
-
 /** Preview card. Clicking it opens the link, or calls `onOpen` when given. Without a `url` it shows the initial. */
 export function Card({ url, title, sub, image, onOpen, selected, meta, pressed, leaving, children }: { leaving?: boolean; meta?: ReactNode; pressed?: boolean; selected?: boolean; url?: string | null; title: string; sub: ReactNode; image?: string | null; onOpen?: () => void; children: ReactNode }) {
-  const [found, setFound] = useState<Thumb>({});
-  useEffect(() => {
-    let live = true;
-    setFound({});
-    if (url && !image) void thumbnail(url).then((next) => { if (live) setFound(next); });
-    return () => { live = false; };
-  }, [url, image]);
   const letter = <b aria-hidden="true">{title.charAt(0).toUpperCase()}</b>;
   const body = <>
-    <span className="tile-shot">{url ? <Shot url={url} image={image || found.image} fallback={letter} /> : letter}</span>
+    <span className="tile-shot">{url && /^https?:\/\//i.test(url) && url !== image ? <CardImage url={url} image={image} /> : image ? <img src={image} alt="" loading="lazy" decoding="async" /> : letter}</span>
     <strong>{title}</strong>
     <span className="muted">{sub}</span>
     {meta && <span className="tile-meta">{meta}</span>}

@@ -1,4 +1,5 @@
 "use client";
+import { clearCardImages } from "@/lib/cardImages";
 import { clearCache, isOwnerDevice, rememberOwner } from "@/lib/cache";
 import { animateNew } from "./animateNew";
 import Link from "next/link";
@@ -223,7 +224,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     // The unsaved draft and offline trust belong to the owner, so a guest signing out leaves them alone.
     try { if (!access.guest) localStorage.removeItem("notes:draft"); } catch { /* storage blocked */ }
     if (!access.guest) { clearCache(); await clearArticles(); forgetPlace(); await offlineStore.setPreference("offline:trusted-device", false).catch(() => {}); }
-    await getApi().logout().catch(() => {}); router.replace("/login");
+    await getApi().logout().catch(() => {}); await clearCardImages(); router.replace("/login");
   }
 
   return (

@@ -14,9 +14,9 @@ import { FolderCard, FolderDialog } from "./BookmarkFolder";
 import { useDragArrange, type Drop } from "./useDragArrange";
 import { Button, Field, Notice, Skeleton, Empty } from "./ui";
 import { Icon, More } from "./icons";
-import { Shot } from "./Shot";
+import { CardImage, SiteIcon } from "./CardImage";
 import { toast } from "./toast";
-import { Head, Modal, thumbnail, useHomepage, useView, ErrorNote } from "./library";
+import { Head, Modal, useHomepage, useView, ErrorNote } from "./library";
 import { useCreate } from "./Shortcuts";
 import { VaultSelect } from "./VaultSelect";
 import { pickVault, readVault, saveVault } from "@/lib/vaultChoice";
@@ -28,32 +28,20 @@ const VAULT_KEY = "bookmarks:vault";
 
 const blank: BookmarkInput = { title: "", url: "", description: "", category: "General", tags: [], visibility: "private" };
 
-function parts(url: string) {
-  try {
-    const u = new URL(url);
-    return { host: u.hostname.replace(/^www\./, ""), icon: /^https?:$/.test(u.protocol) ? `${u.origin}/favicon.ico` : "" };
-  } catch { return { host: url, icon: "" }; }
+function hostOf(url: string) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
 }
 
-/** Preview, title and source. The whole card is the link; everything else sits in one menu. */
+/** Picture, title and source. The whole card is the link; everything else sits in one menu. */
 function BookmarkCard({ item, leaving, onHome, children }: { item: Bookmark; leaving: boolean; onHome: boolean; children: React.ReactNode }) {
-  const [image, setImage] = useState("");
-  const [noIcon, setNoIcon] = useState(false);
-  useEffect(() => {
-    let live = true;
-    setImage(""); setNoIcon(false);
-    void thumbnail(item.url).then((found) => { if (live) setImage(found.image ?? ""); });
-    return () => { live = false; };
-  }, [item.url]);
-  const { host, icon } = parts(item.url);
-  const letter = <b aria-hidden="true">{(host.charAt(0) || "?").toUpperCase()}</b>;
+  const host = hostOf(item.url);
   return <li className={`bm-card${leaving ? " leaving" : ""}`} data-drag={item.id}>
     <a href={item.url} target="_blank" rel="noopener noreferrer">
-      <span className="bm-shot"><Shot url={item.url} image={image} fallback={letter} /></span>
+      <span className="bm-shot"><CardImage url={item.url} /></span>
       <span className="bm-text">
         <strong>{item.title}</strong>
         <span className="bm-source">
-          {icon && !noIcon ? <img src={icon} alt="" width={16} height={16} loading="lazy" referrerPolicy="no-referrer" onError={() => setNoIcon(true)} /> : <Icon name="globe" />}
+          <SiteIcon url={item.url} />
           <span>{host}</span>
           {onHome && <span className="bm-home" title="On your homepage" role="img" aria-label="On your homepage"><Icon name="home" /></span>}
         </span>

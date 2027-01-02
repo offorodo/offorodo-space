@@ -1,0 +1,13 @@
+/* Layout only: the frosted glass, blur and motion come from .dialog, as in the Add Bookmark popup. */
+.shell .dialog.vault-dialog{width:min(100%,400px);padding:24px}
+.shell .vault-dialog .dialog-head{align-items:center}
+.shell .vault-dialog h2{margin:0;font:600 21px/1.25 var(--sans);letter-spacing:-.02em}
+.shell .vault-dialog .dialog-head .btn{width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--fg) 8%,transparent);font-size:18px}
+.shell .vault-dialog .vault-hint{margin:6px 0 20px;color:var(--muted);font-size:14px}
+.shell .vault-dialog .field{margin:0}
+.shell .vault-dialog .field input{min-height:48px;border-color:transparent;border-radius:14px;background:color-mix(in srgb,var(--fg) 7%,transparent);font-size:16px;transition:border-color .2s,box-shadow .2s}
+.shell .vault-dialog .field input:focus{border-color:var(--accent);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.shell .vault-dialog .dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.shell .vault-dialog .dialog-actions>*{width:100%;min-height:44px}
+.shell .vault-dialog .dialog-actions>.destructive{border-color:transparent;background:#d9362f;color:#fff}
+@media(max-width:600px){.shell .dialog.vault-dialog{width:100%;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}}
