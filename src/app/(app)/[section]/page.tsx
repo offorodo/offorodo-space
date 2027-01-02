@@ -9,7 +9,7 @@ import { CollectionsPanel } from "@/components/CollectionsPanel";
 import { ControlCenter } from "@/components/infra/ControlCenter";
 import { ThemesPanel } from "@/components/ThemesPanel";
 import { ReadingPanel } from "@/components/ReadingPanel";
-import { Library } from "@/components/DrivePanel";
+import { Library } from "@/components/files/Library";
 import { TrashPanel } from "@/components/TrashPanel";
 import { AdminPanel } from "@/components/AdminPanel";
 

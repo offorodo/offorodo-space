@@ -671,11 +671,5 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .fl > article { padding: .25rem 1rem .5rem !important; }
 .fl .fl-row input { max-width: 7rem; min-height: 32px !important; padding: 4px 10px !important; margin-top: 4px; }
 /* Drive: the Library's file manager. */
-.drive-modes{width:fit-content;max-width:100%;margin-bottom:12px}
-.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-bottom:10px}
-.crumbs span{display:inline-flex;align-items:center;gap:2px;min-width:0}
-.shell .crumbs button{padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;cursor:pointer;overflow-wrap:anywhere}
-.shell .crumbs button[aria-current=page]{color:var(--fg);font-weight:600}
-.drive .tile-shot .icon{width:36px;height:36px;fill:none;stroke:var(--muted);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .dav{min-width:0;overflow-wrap:anywhere}
 .move-list{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;margin-bottom:12px}
