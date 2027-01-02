@@ -181,10 +181,9 @@ export function useView<T extends Sortable>(name: string, items: T[], text: (ite
   if (sort === "name") shown.sort((a, b) => a.title.localeCompare(b.title));
   if (sort === "recent") shown.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   const toolbar = (items.length > 0 || !!lead) && <div className="toolbar">
-    {lead}
-    {items.length > 0 && <><Search value={query} onChange={setQuery} />
-    <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="default">Default</option><option value="recent">Recent</option><option value="name">Name</option></select>
-    <LayoutToggle view={view} onChange={choose} /></>}
+    {items.length > 0 && <Search value={query} onChange={setQuery} />}
+    {lead || <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}><option value="default">Default</option><option value="recent">Recent</option><option value="name">Name</option></select>}
+    {items.length > 0 && <LayoutToggle view={view} onChange={choose} />}
   </div>;
   return { shown, view, sort, query, toolbar, none: items.length > 0 && !shown.length };
 }

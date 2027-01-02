@@ -90,6 +90,10 @@ export interface SpaceApi {
   updateProject(id: string, input: Partial<ProjectInput>, signal?: AbortSignal): Promise<Project>;
   deleteProject(id: string, signal?: AbortSignal): Promise<void>;
   getVaults(signal?: AbortSignal): Promise<{ id: string; name: string }[]>;
+  getBookmarkVaults(): Promise<{ id: string; name: string }[]>;
+  createBookmarkVault(name: string): Promise<{ id: string; name: string }>;
+  renameBookmarkVault(id: string, name: string): Promise<void>;
+  deleteBookmarkVault(id: string): Promise<void>;
   renameVault(id: string, name: string): Promise<void>;
   deleteVault(id: string): Promise<void>;
   createVault(name: string, signal?: AbortSignal): Promise<{ id: string; name: string }>;

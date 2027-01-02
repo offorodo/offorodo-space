@@ -179,6 +179,18 @@ export const realApi: SpaceApi = {
     const result = await apiFetch<Envelope<{ id: string; name: string }[]>>("/api/v1/vaults", { signal });
     return result.data;
   },
+  async getBookmarkVaults() {
+    return (await apiFetch<Envelope<{ id: string; name: string }[]>>("/api/v1/bookmark-vaults")).data;
+  },
+  async createBookmarkVault(name) {
+    return (await apiFetch<Envelope<{ id: string; name: string }>>("/api/v1/bookmark-vaults", { method: "POST", headers: await csrf(), body: { name } })).data;
+  },
+  async renameBookmarkVault(id, name) {
+    await apiFetch<void>(`/api/v1/bookmark-vaults/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(), body: { name } });
+  },
+  async deleteBookmarkVault(id) {
+    await apiFetch<void>(`/api/v1/bookmark-vaults/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf() });
+  },
   async renameVault(id, name) {
     await apiFetch<void>(`/api/v1/vaults/${encodeURIComponent(id)}`, { method: "PATCH", headers: await csrf(), body: { name } });
   },

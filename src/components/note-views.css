@@ -58,3 +58,6 @@
 .shell .notes .note-card{transition:outline-color .15s,transform .25s,box-shadow .25s}
 @keyframes bar-in{from{opacity:0;translate:0 -6px}}
 @media(prefers-reduced-motion:reduce){.notes-bar,.pick-bar{animation:none}}
+
+.shell .notes-bar>.vault-picker{flex:0 1 220px}
+.shell .notes-bar{position:relative;z-index:20}

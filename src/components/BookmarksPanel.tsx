@@ -19,9 +19,8 @@ import { CardImage, SiteIcon } from "./CardImage";
 import { toast } from "./toast";
 import { Head, Modal, useHomepage, useView, ErrorNote } from "./library";
 import { useCreate } from "./Shortcuts";
-import { VaultSelect } from "./VaultSelect";
+import { VaultSelect, type VaultStore } from "./VaultSelect";
 import { pickVault, readVault, saveVault } from "@/lib/vaultChoice";
-import { offlineStore } from "@/lib/offline/store";
 import { useAccess } from "./Access";
 import { LinkPreview } from "./LinkPreview";
 
@@ -73,18 +72,20 @@ export function BookmarksPanel() {
     return () => controller.abort();
   }, [setItems]);
 
-  const [vaults, setVaults] = useState<{ id: string; name: string }[]>([]);
   const [vaultId, setVaultId] = useState("");
   const [moving, setMoving] = useState<Bookmark | null>(null);
-  useEffect(() => {
-    const choose = (list: { id: string; name: string }[]) => { setVaults(list); setVaultId((current) => pickVault(list, current, guest ? "" : readVault(VAULT_KEY))); };
-    void (async () => {
-      if (!guest) { const cached = await offlineStore.getVaults().catch(() => []); if (cached.length) choose(cached); }
-      try { const fresh = await getApi().getVaults(); if (!guest) await offlineStore.putVaults(fresh); choose(fresh); }
-      catch { /* keep the cached list; without one, every bookmark is shown */ }
-    })();
-  }, [guest]);
-  /** A bookmark with no vault, or a vault that is gone, belongs to the first one. */
+  const [cachedVaults, keepVaults] = useStored<{ id: string; name: string }[]>("bookmark-vaults", []);
+  useEffect(() => { getApi().getBookmarkVaults().then(keepVaults).catch(() => { /* keep the cached list */ }); }, [keepVaults]);
+  const vaults = cachedVaults;
+  useEffect(() => { setVaultId((current) => pickVault(vaults, current, guest ? "" : readVault(VAULT_KEY))); }, [vaults, guest]);
+  const store: VaultStore = {
+    create: (name) => getApi().createBookmarkVault(name),
+    rename: (id, name) => getApi().renameBookmarkVault(id, name),
+    remove: (id) => getApi().deleteBookmarkVault(id),
+    keep: async () => {},
+    deleteNote: "Its bookmarks move to your oldest remaining vault.",
+    refused: "You cannot delete your only vault.",
+  };
   // The oldest vault, whatever order the list arrives in, so a new vault never takes them over.
   const homeVault = [...vaults].sort((a, b) => ((a as { created_at?: string }).created_at ?? "").localeCompare((b as { created_at?: string }).created_at ?? ""))[0]?.id ?? "";
   const vaultOf = (x: Bookmark) => pickVault(vaults, x.vault_id ?? "", homeVault);
@@ -101,7 +102,7 @@ export function BookmarksPanel() {
   }
   const ordered = useMemo(() => items.filter(inVault).sort(byPlace), [items, vaults, vaultId]);
   const look = useView("BookmarksPanel", ordered, x => [x.title, x.url, x.category, x.description, x.tags_json].join(" "),
-    vaults.length > 0 && <VaultSelect vaults={vaults} vaultId={vaultId} guest={guest} onList={setVaults} onSelect={openVault} />);
+    vaults.length > 0 && <VaultSelect vaults={vaults} vaultId={vaultId} guest={guest} store={store} onList={keepVaults} onSelect={openVault} />);
   const [leaving, setLeaving] = useState("");
   const [cat, setCat] = useState("");
   const cats = [...new Set(ordered.map((x) => x.category))];
