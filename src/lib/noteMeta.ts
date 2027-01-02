@@ -27,6 +27,17 @@ export const saveTint = (id: string, tint: string) => write(TINTS_KEY, { ...read
 export const readPlaces = () => read<Record<string, Place>>(PLACES_KEY);
 export const savePlaces = (places: Record<string, Place>) => write(PLACES_KEY, places);
 
+/** Forgets a note's folder and position, including a change still waiting to be sent. */
+export function clearPlace(id: string) {
+  const places = readPlaces();
+  delete places[id];
+  savePlaces(places);
+  const pending = read<Pending>(PENDING_KEY);
+  delete pending[id]?.place;
+  if (pending[id] && !Object.keys(pending[id]!).length) delete pending[id];
+  write(PENDING_KEY, pending);
+}
+
 export function markMeta(id: string, field: Field) {
   const pending = read<Pending>(PENDING_KEY);
   pending[id] = { ...pending[id], [field]: `${Date.now()}-${Math.random()}` };

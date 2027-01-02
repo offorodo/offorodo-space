@@ -94,5 +94,6 @@ export interface SpaceApi {
   getNotes(vaultId: string, signal?: AbortSignal): Promise<({ id: string; name: string; content: string; updated_at: string } & import("../noteMeta").ServerMeta)[]>;
   updateNote(id: string, content: string, title?: string, signal?: AbortSignal): Promise<void>;
   deleteNote(id: string, signal?: AbortSignal): Promise<void>;
+  moveNote(id: string, vaultId: string, signal?: AbortSignal): Promise<void>;
   createNote(vaultId: string, title: string, content: string, signal?: AbortSignal): Promise<{ id: string; path: string; content: string }>;
 }

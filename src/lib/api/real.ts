@@ -206,6 +206,9 @@ export const realApi: SpaceApi = {
   async deleteMark(id, signal) {
     await apiFetch<unknown>(`/api/v1/marks/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });
   },
+  async moveNote(id, vaultId, signal) {
+    await apiFetch<void>(`/api/v1/notes/${encodeURIComponent(id)}/vault`, { method: "PATCH", headers: await csrf(signal), body: { vault_id: vaultId }, signal });
+  },
   async deleteNote(id, signal) {
     await apiFetch<void>(`/api/v1/notes/${encodeURIComponent(id)}`, { method: "DELETE", headers: await csrf(signal), signal });
   },

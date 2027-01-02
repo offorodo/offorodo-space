@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getApi } from "@/lib/api";
 import { ApiError } from "@/lib/api/types";
 import type { OfflineNote, PendingChange } from "./store";
-import { deleteOfflineNote, refreshVaultCache, saveOfflineNote, syncOfflineNotes } from "./sync";
+import { deleteOfflineNote, moveOfflineNotes, refreshVaultCache, saveOfflineNote, syncOfflineNotes } from "./sync";
 
 const db = vi.hoisted(() => ({ notes: new Map<string, unknown>(), outbox: new Map<string, unknown>() }));
 vi.mock("@/lib/api", () => ({ getApi: vi.fn() }));
@@ -24,7 +24,7 @@ let next = 0;
 const refuse = (status: number) => new ApiError("client", "refused", status);
 const taken = (name: string, except?: string) => [...server.values()].some(n => n.name === name && n.id !== except);
 const api = {
-  createNote: vi.fn(), updateNote: vi.fn(), deleteNote: vi.fn(),
+  createNote: vi.fn(), updateNote: vi.fn(), deleteNote: vi.fn(), moveNote: vi.fn(),
   getNotes: vi.fn(async () => [...server.values()].map(n => ({ ...n }))),
 };
 function behave() {
@@ -183,5 +183,33 @@ describe("refreshing the cache", () => {
     const result = await refreshVaultCache("v");
     expect(result.notes.map(n => n.id)).toEqual(["unsent"]);
     expect(local("old")).toBeUndefined();
+  });
+});
+
+describe("moving notes to another vault", () => {
+  it("sends pending edits first, then moves the cached copy", async () => {
+    await saveOfflineNote(draft("a"));
+    await syncOfflineNotes();
+    await saveOfflineNote({ ...local("a")!, content: "two" });
+    expect(await moveOfflineNotes(["a"], "w")).toEqual({ moved: ["a"], failed: [] });
+    expect(api.updateNote.mock.invocationCallOrder[0]).toBeLessThan(api.moveNote.mock.invocationCallOrder[0]!);
+    expect(api.moveNote).toHaveBeenCalledWith("srv-1", "w");
+    expect(local("a")).toMatchObject({ vault_id: "w", content: "two", server_id: "srv-1" });
+  });
+
+  it("leaves a note that never reached the server", async () => {
+    await saveOfflineNote(draft("a"));
+    api.createNote.mockRejectedValue(new ApiError("network", "down"));
+    expect(await moveOfflineNotes(["a"], "w")).toEqual({ moved: [], failed: ["unsynced"] });
+    expect(api.moveNote).not.toHaveBeenCalled();
+    expect(local("a")!.vault_id).toBe("v");
+  });
+
+  it("keeps the note in place when the server refuses the title", async () => {
+    await saveOfflineNote(draft("a"));
+    await syncOfflineNotes();
+    api.moveNote.mockRejectedValue(refuse(409));
+    expect(await moveOfflineNotes(["a"], "w")).toEqual({ moved: [], failed: ["conflict"] });
+    expect(local("a")!.vault_id).toBe("v");
   });
 });

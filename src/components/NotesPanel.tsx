@@ -18,7 +18,8 @@ import { TINTS } from "@/lib/noteTints";
 import { Icon, IconButton } from "./icons";
 import { getApi } from "@/lib/api";
 import { offlineStore, type OfflineNote } from "@/lib/offline/store";
-import { deleteOfflineNote, refreshVaultCache, saveOfflineNote, syncOfflineNotes } from "@/lib/offline/sync";
+import { deleteOfflineNote, moveOfflineNotes, refreshVaultCache, saveOfflineNote, syncOfflineNotes } from "@/lib/offline/sync";
+import { pickVault, readVault, saveVault } from "@/lib/vaultChoice";
 import { Button, Field, Skeleton, Empty } from "./ui";
 import { Head, Search, matches, ErrorNote, CopyButton, useHomepageNotes } from "./library";
 import { useCreate } from "./Shortcuts";
@@ -130,6 +131,9 @@ export function NotesPanel() {
     return () => window.removeEventListener("keydown", key);
   }, [picking]);
   useEffect(() => { setPicked([]); }, [vaultId]);
+  // The list of vaults to move the selection to.
+  const [choosing, setChoosing] = useState(false);
+  useEffect(() => { if (!picking) setChoosing(false); }, [picking]);
   useEffect(() => () => clearTimeout(press.current.timer), []);
   // Pins and the unsaved new note stay in this browser; the API has no field for them.
   const [pins, setPins] = useState<string[]>([]);
@@ -185,11 +189,13 @@ export function NotesPanel() {
   }, [guest]);
   const refreshVaults = useCallback(async () => {
     const cached = guest ? [] : await offlineStore.getVaults().catch(() => []);
-    if (cached.length) { setVaults(cached); setVaultId(current => current || cached[0]!.id); setLoading(false); }
+    // The note being reopened decides first, then the vault last used here.
+    const choose = (list: Vault[]) => setVaultId(current => pickVault(list, reopen.current?.vault, guest ? "" : readVault(), current));
+    if (cached.length) { setVaults(cached); choose(cached); setLoading(false); }
     try {
       const fresh = await getApi().getVaults();
       if (!guest) await offlineStore.putVaults(fresh);
-      setVaults(fresh); setVaultId(current => current || fresh[0]?.id || "");
+      setVaults(fresh); choose(fresh);
     } catch {
       if (!cached.length) setError(guest ? "Could not load vaults." : "Connect to the internet once to load your vaults.");
     } finally { setLoading(false); }
@@ -313,6 +319,30 @@ export function NotesPanel() {
     for (const id of gone) await home.unpublish(id);
     if (gone.length < chosen.length) setError(`Could not delete ${chosen.length - gone.length} of the notes.`);
   }
+  async function movePicked(target: Vault) {
+    if (guest) return;
+    const ids = notes.filter((n) => picked.includes(n.id) && !isLocked(n.id)).map((n) => n.id);
+    setChoosing(false);
+    if (!ids.length) return;
+    // The message sits at the top of the page.
+    const tell = (message: string) => { setError(message); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    if (!navigator.onLine) return tell("You're offline. Connect to the internet to move notes.");
+    setError("");
+    setPicked([]);
+    try {
+      const { moved, failed } = await moveOfflineNotes(ids, target.id);
+      setPlaces(readPlaces());
+      await Promise.all(moved.map((id) => leave(id, 0)));
+      glide(() => setNotes((old) => old.filter((n) => !moved.includes(n.id))));
+      const why = {
+        unsynced: "not synced yet. Wait for syncing to finish, then try again",
+        conflict: `“${target.name}” already has a note with the same title`,
+        network: "could not reach the server",
+        failed: "the move failed",
+      };
+      if (failed.length) tell(`${failed.length} of ${ids.length} not moved: ${[...new Set(failed)].map((f) => why[f]).join("; ")}.`);
+    } catch { tell("Could not move the notes. Try again."); }
+  }
   async function togglePublish(note: Note) {
     if (guest) return;
     setError("");
@@ -342,6 +372,7 @@ export function NotesPanel() {
       const vault = await getApi().createVault(vaultName.trim());
       if (!guest) await offlineStore.putVaults([...vaults, vault]);
       setVaults((old) => [...old, vault]); setVaultId(vault.id); setNewVault(false);
+      if (!guest) saveVault(vault.id);
     } catch { setError("Could not create the vault. Check the name and try again."); }
     finally { setBusy(false); }
   }
@@ -485,11 +516,16 @@ export function NotesPanel() {
     </section> : <>
       {picking ? <div className="pick-bar" role="toolbar" aria-label="Selected notes">
         <button type="button" onClick={() => setPicked([])}>Cancel</button>
-        <strong role="status">{picked.length} selected</strong>
+        <strong role="status">{picked.length} <span className="pick-word">selected</span></strong>
         <button type="button" onClick={() => setPicked(entries.flatMap((e) => e.folder === null && !isLocked(e.key) ? [e.key] : []))}>Select all</button>
-        <button type="button" className="danger" onClick={() => void removePicked()}><Icon name="trash" /> Delete</button>
+        <button type="button" aria-label="Move" aria-expanded={choosing} onClick={() => setChoosing((open) => !open)}><Icon name="folderOut" /> <span className="pick-label">Move</span></button>
+        <button type="button" aria-label="Delete" className="danger" onClick={() => void removePicked()}><Icon name="trash" /> <span className="pick-label">Delete</span></button>
+        {choosing && <div className="move-menu" role="group" aria-label="Move to vault">
+          {vaults.filter((v) => v.id !== vaultId).map((v) => <button type="button" key={v.id} onClick={() => void movePicked(v)}>{v.name}</button>)}
+          {vaults.length < 2 && <p className="muted">Create another vault first.</p>}
+        </div>}
       </div> : <div className="notes-bar">
-        <select aria-label="Vault" value={newVault ? "+" : vaultId} onChange={(e) => { setNewVault(e.target.value === "+"); if (e.target.value !== "+") setVaultId(e.target.value); }}>
+        <select aria-label="Vault" value={newVault ? "+" : vaultId} onChange={(e) => { setNewVault(e.target.value === "+"); if (e.target.value !== "+") { setVaultId(e.target.value); if (!guest) saveVault(e.target.value); } }}>
           {vaults.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
           <option value="+">New vault…</option>
         </select>
@@ -499,6 +535,7 @@ export function NotesPanel() {
         <Field id="new-vault" label="Vault name" value={vaultName} onChange={(e) => setVaultName(e.target.value)} />
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </div>}
+      {error && <ErrorNote text={error} />}
       <ul className={view === "grid" ? "notes grid" : "notes"} ref={masonry}>
         {entries.map((e) => e.folder === null ? noteCard(e.items[0]!.note)
           : <NoteFolderCard key={e.key} name={e.folder} onOpen={() => { if (!picking) setOpenName(e.folder); }}

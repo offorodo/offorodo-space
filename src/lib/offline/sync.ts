@@ -1,6 +1,6 @@
 import { getApi } from "@/lib/api";
 import { ApiError } from "@/lib/api/types";
-import { applyServerMeta, flushNoteMeta, moveMeta } from "@/lib/noteMeta";
+import { applyServerMeta, clearPlace, flushNoteMeta, moveMeta } from "@/lib/noteMeta";
 import { offlineStore, type OfflineNote, type PendingChange } from "./store";
 
 const id = () => typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -159,6 +159,36 @@ async function pass() {
 }
 
 export const syncOfflineNotes = (): Promise<{ synced:number; pending:number }> => network(pass);
+
+export type MoveFailure = "unsynced" | "conflict" | "network" | "failed";
+
+/**
+ * Moves notes to another vault. Holds the sync lock, so no pass or cache refresh can interleave.
+ * Pending edits go first, and a note with anything still unsent stays where it is.
+ */
+export function moveOfflineNotes(noteIds: string[], vaultId: string) {
+  return network(async () => {
+    await pass();
+    await flushNoteMeta();
+    const moved: string[] = [];
+    const failed: MoveFailure[] = [];
+    for (const noteId of noteIds) {
+      try {
+        const note = await offlineStore.getNote(noteId);
+        const waiting = (await offlineStore.getOutbox()).some(c => c.note_id === noteId);
+        if (waiting || (note && !note.server_id)) { failed.push("unsynced"); continue; }
+        await getApi().moveNote(note?.server_id ?? noteId, vaultId);
+        moved.push(noteId);
+        clearPlace(noteId);
+        // The server has moved it: if this write fails, the next refresh puts the cache right.
+        if (note) await local(async () => offlineStore.putNote({ ...((await offlineStore.getNote(noteId)) ?? note), vault_id: vaultId })).catch(() => {});
+      } catch (error) {
+        failed.push(status(error) === 409 ? "conflict" : error instanceof ApiError && error.kind === "network" ? "network" : "failed");
+      }
+    }
+    return { moved, failed };
+  });
+}
 
 /**
  * Replaces the cached copy of a vault with the server's, keeping anything not yet synced.
