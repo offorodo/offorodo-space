@@ -94,7 +94,11 @@ export function LibraryPanel() {
           const res = await fetch(`/api/v1/library/koofr?${new URLSearchParams({ name: f.name, mime })}`, { method: "POST", headers: { "X-CSRF-Token": token, "Content-Type": mime }, body: f });
           if (res.ok) { setStatus(""); setError(""); await load(); continue; }
           // 503: Koofr is not set up yet, so carry on with Blob.
-          if (res.status !== 503) throw new Error();
+          if (res.status !== 503) {
+            setStatus("");
+            setError(`${f.name} was not uploaded. Koofr upload failed (error ${res.status}).`);
+            return;
+          }
         }
         // The Blob SDK retries rejected uploads from 0%, so stop as soon as progress falls back.
         const stop = new AbortController();
