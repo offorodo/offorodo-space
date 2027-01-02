@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "./ask";
 import { NavSettings } from "./NavSettings";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -21,7 +22,7 @@ function RecoveryCodes({ onChange }: { onChange: () => void }) {
 
   async function create(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError("");
-    if (remaining && !window.confirm("Your old codes will stop working. Make new ones?")) return;
+    if (remaining && !(await askConfirm("Make new codes?", { message: "Your old codes will stop working.", ok: "Make new codes" }))) return;
     setBusy(true);
     try {
       const made = await getApi().createRecoveryCodes(password);
@@ -98,7 +99,7 @@ function BackupControls() {
   };
   useEffect(() => { void load(); }, []);
   const run = async () => {
-    if (!window.confirm("Start a full D1, Blob and Koofr Library backup now?")) return;
+    if (!(await askConfirm("Start a full backup now?", { message: "This covers D1, Blob and the Koofr Library.", ok: "Start backup" }))) return;
     setBusy(true); setError("");
     try { const session = await fetch("/api/v1/auth/session", { cache: "no-store" }).then((r) => r.json()); const response = await fetch("/api/v1/backups/run", { method: "POST", headers: { "X-CSRF-Token": session.data.csrf_token } }); if (!response.ok) throw new Error("Could not queue the backup. Check the GitHub Actions connection."); toast("Backup queued. Refresh history to see its progress."); await load(); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not start backup."); }
@@ -159,13 +160,13 @@ export function SettingsPanel() {
   }
 
   async function revoke(id: string) {
-    if (!window.confirm("Sign out this session?")) return;
+    if (!(await askConfirm("Sign out this session?", { ok: "Sign out", danger: true }))) return;
     try { await getApi().revokeSession(id); toast("Session signed out"); await loadSecurity(); }
     catch { setError("Could not sign out that session."); }
   }
 
   async function revokeOthers() {
-    if (!window.confirm("Sign out every other session?")) return;
+    if (!(await askConfirm("Sign out every other session?", { ok: "Sign out", danger: true }))) return;
     setError("");
     try {
       for (const s of sessions ?? []) if (!s.current) await getApi().revokeSession(s.id);

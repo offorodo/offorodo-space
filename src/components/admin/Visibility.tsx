@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "../ask";
 import { readLocks } from "@/lib/noteLock";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -99,8 +100,8 @@ export function Visibility() {
     if (done) toast(done === 1 ? (on ? "Now public" : "Now private") : `${done} items are now private`);
     setBusy(false);
   }
-  function toggle(item: Item) {
-    if (!item.live && !window.confirm(`Make “${item.title}” public? Anyone can see it.${item.kind === "note" ? " Notes show the first 2000 characters as plain text." : ""}`)) return;
+  async function toggle(item: Item) {
+    if (!item.live && !(await askConfirm(`Make “${item.title}” public?`, { message: `Anyone can see it.${item.kind === "note" ? " Notes show the first 2000 characters as plain text." : ""}`, ok: "Make public" }))) return;
     void change([item], !item.live);
   }
 
@@ -113,7 +114,7 @@ export function Visibility() {
     {error && <Notice>{error}</Notice>}
     <div className="bar">
       <p className="muted">{open.length} of {data.items.length} items are not private. See them on <a href="/shared" target="_blank" rel="noreferrer">your shared page</a>.</p>
-      <Button disabled={busy || !open.length} onClick={() => { if (window.confirm(`Make all ${open.length} items private?`)) void change(open, false); }}>Make all private</Button>
+      <Button disabled={busy || !open.length} onClick={() => void askConfirm(`Make all ${open.length} items private?`, { ok: "Make private" }).then((yes) => { if (yes) void change(open, false); })}>Make all private</Button>
     </div>
     <div className="segments tabs" role="group" aria-label="Kind">{GROUPS.map((g) => <button type="button" key={g} aria-pressed={group === g} onClick={() => setGroup(g)}>{g}</button>)}</div>
     <div className="toolbar"><Search value={query} onChange={setQuery} /></div>

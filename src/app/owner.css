@@ -65,7 +65,7 @@ body:has(.shell,.center){--bg:#f7f7f8;--surface:#fff;--soft:#eeeef1;--fg:#1d1d1f
 .dialog{width:min(100%,540px);max-height:90vh;overflow-y:auto;padding:28px;border-radius:20px;background:var(--bg);color:var(--fg);box-shadow:var(--shadow);animation:rise .25s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
 .dialog-head,.dialog-actions{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.dialog-actions{justify-content:flex-end;margin-top:20px}
+.dialog-actions{flex-wrap:wrap;justify-content:flex-end;margin-top:20px}
 .dialog .inline-actions{margin:8px 0 20px}
 .center{display:grid;place-items:center;min-height:100vh;padding:24px}
 .center .card{width:100%;max-width:360px}

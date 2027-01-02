@@ -154,6 +154,11 @@ self.addEventListener("fetch", (event) => {
     cache.match(key, navigation ? { ignoreVary: true } : undefined)
   );
   const networkPromise = cachePromise.then(async (cache) => {
+    // Build files carry a hash in their name and never change, so a saved copy needs no second download.
+    if (url.pathname.startsWith("/_next/static/")) {
+      const saved = await cachedPromise;
+      if (saved) return saved;
+    }
     const response = await fetch(request);
     return cacheResponse(request, cache, response);
   }).catch(() => null);

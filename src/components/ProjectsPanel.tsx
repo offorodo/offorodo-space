@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "./ask";
 import { useStored } from "./useStored";
 import { readCache } from "@/lib/cache";
 
@@ -167,9 +168,9 @@ export function ProjectsPanel() {
 
   const duplicate = (p: Project) => run(() => getApi().createProject({ title: `${p.title} copy`.slice(0, 160), description: p.description, url: p.url, repository_url: p.repository_url, preview_url: p.preview_url, category: p.category, tags: JSON.parse(p.tags_json || "[]") as string[], visibility: "private" }), "Duplicated as private", "Could not duplicate this project.");
 
-  const setVisibility = (p: Project) => {
+  const setVisibility = async (p: Project) => {
     const visibility = p.visibility === "public" ? "private" : "public";
-    if (visibility === "public" && !window.confirm(`Make “${p.title}” visible to everyone?`)) return;
+    if (visibility === "public" && !(await askConfirm(`Make “${p.title}” public?`, { message: "Everyone will be able to see it.", ok: "Make public" }))) return;
     return run(() => getApi().updateProject(p.id, { visibility }), `Now ${visibility}`, "Could not change visibility.");
   };
 
@@ -183,7 +184,7 @@ export function ProjectsPanel() {
 
   async function publish(project: Project) {
     if (!home.has(project.id) && project.visibility !== "public") {
-      if (!window.confirm(`Make “${project.title}” public and show it on your homepage?`)) return;
+      if (!(await askConfirm(`Make “${project.title}” public?`, { message: "It will show on your homepage.", ok: "Make public" }))) return;
       try {
         await getApi().updateProject(project.id, { title: project.title, description: project.description, url: project.url, repository_url: project.repository_url, preview_url: project.preview_url, category: project.category, sort_order: project.sort_order, tags: JSON.parse(project.tags_json || "[]") as string[], visibility: "public" });
         await refresh();

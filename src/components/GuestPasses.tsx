@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "./ask";
 import { useEffect, useState } from "react";
 import { ApiError, getApi, type GuestPass } from "@/lib/api";
 import { GUEST_SECTIONS } from "@/lib/access";
@@ -40,7 +41,7 @@ export function GuestPasses({ onChange }: { onChange: () => void }) {
   }
 
   async function cancel(pass: GuestPass) {
-    if (!window.confirm(`Cancel “${pass.label}”? Anyone signed in with it loses access now.`)) return;
+    if (!(await askConfirm(`Cancel “${pass.label}”?`, { message: "Anyone signed in with it loses access now.", ok: "Cancel pass", danger: true }))) return;
     setError("");
     try { await getApi().cancelGuestPass(pass.id); toast("Temporary password cancelled"); await load(); onChange(); }
     catch { setError("Could not cancel that password. Try again."); }

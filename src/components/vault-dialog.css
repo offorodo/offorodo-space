@@ -11,3 +11,6 @@
 .shell .vault-dialog .dialog-actions>*{width:100%;min-height:44px}
 .shell .vault-dialog .dialog-actions>.destructive{border-color:transparent;background:#d9362f;color:#fff}
 @media(max-width:600px){.shell .dialog.vault-dialog{width:100%;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}}
+/* Confirmations sit above whatever asked, including an open note. */
+.shell .scrim.ask-scrim{z-index:1200}
+.shell .vault-dialog form>.field:first-child{margin-top:16px}

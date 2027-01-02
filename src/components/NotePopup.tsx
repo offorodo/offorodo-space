@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm, askText } from "./ask";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Reader } from "./Reader";
@@ -107,7 +108,7 @@ export function NotePopup(props: Props) {
     if (!props.readOnly) timer.current = window.setTimeout(() => void save(), 900);
   }
   async function close() {
-    if (!lockedOut && !(await save(true)) && !window.confirm("Your latest changes are not saved. Close anyway?")) return;
+    if (!lockedOut && !(await save(true)) && !(await askConfirm("Close without saving?", { message: "Your latest changes are not saved.", ok: "Close anyway", danger: true }))) return;
     aim();
     props.onClose(stored.current, changed.current ? first.current : null);
   }
@@ -138,9 +139,15 @@ export function NotePopup(props: Props) {
 
   const editing = useNoteEditing(dialog, body, edited);
   const run = (command: string, value?: string) => { body.current?.focus(); document.execCommand(command, false, value); edited(); editing.read(); };
-  const link = () => {
-    const url = window.prompt("Link address", "https://");
-    if (url && /^(https?:\/\/|mailto:)\S+$/.test(url)) run("createLink", url);
+  const link = async () => {
+    // Typing in the dialog drops the selection, so keep it to put back.
+    const picked = window.getSelection();
+    const range = picked?.rangeCount ? picked.getRangeAt(0).cloneRange() : null;
+    const url = await askText("Link address", "https://", "Add link");
+    if (!url || !/^(https?:\/\/|mailto:)\S+$/.test(url)) return;
+    body.current?.focus();
+    if (range) { const now = window.getSelection(); now?.removeAllRanges(); now?.addRange(range); }
+    run("createLink", url);
   };
   // Each inner list is one group on the toolbar, set apart by a separator.
   const format: [React.ReactNode, string, () => void][][] = [

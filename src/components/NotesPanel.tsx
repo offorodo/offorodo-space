@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "./ask";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { flushSync } from "react-dom";
 import { NotePopup } from "./NotePopup";
@@ -301,7 +302,7 @@ export function NotesPanel() {
   async function removePicked() {
     if (guest) return;
     const chosen = notes.filter((n) => picked.includes(n.id) && !isLocked(n.id));
-    if (!chosen.length || !window.confirm(`Delete ${chosen.length} note${chosen.length === 1 ? "" : "s"}?`)) return;
+    if (!chosen.length || !(await askConfirm(`Delete ${chosen.length} note${chosen.length === 1 ? "" : "s"}?`, { ok: "Delete", danger: true }))) return;
     setError("");
     setPicked([]);
     const gone: string[] = [];
@@ -349,7 +350,7 @@ export function NotesPanel() {
     if (home.has(note.id)) return home.unpublish(note.id);
     const name = note.name.replace(/\.md$/i, "");
     const cut = plainText(note.content).length > MAX_BODY ? ` Only the first ${MAX_BODY} characters will be shown.` : "";
-    if (!window.confirm(`Publish “${name}” to your public homepage? Anyone can read it.${cut}`)) return;
+    if (!(await askConfirm(`Publish “${name}”?`, { message: `It goes on your public homepage, where anyone can read it.${cut}`, ok: "Publish" }))) return;
     await home.publish(note);
   }
   function download(note: Note) {

@@ -1,4 +1,5 @@
 "use client";
+import { askConfirm } from "./ask";
 import { useStored } from "./useStored";
 import { readCache } from "@/lib/cache";
 import { useRouter } from "next/navigation";
@@ -235,7 +236,7 @@ export function BookmarksPanel() {
   }
   async function publish(item: Bookmark) {
     if (!home.has(item.id) && item.visibility !== "public") {
-      if (!window.confirm(`Make “${item.title}” public and show it on your homepage?`)) return;
+      if (!(await askConfirm(`Make “${item.title}” public?`, { message: "It will show on your homepage.", ok: "Make public" }))) return;
       try {
         const saved = await getApi().updateBookmark(item.id, { title: item.title, url: item.url, description: item.description, category: item.category, tags: JSON.parse(item.tags_json || "[]") as string[], visibility: "public" });
         setItems(current => current.map(x => x.id === saved.id ? saved : x));

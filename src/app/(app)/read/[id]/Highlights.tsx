@@ -1,5 +1,6 @@
 "use client";
 
+import { askText } from "@/components/ask";
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { csrf } from "@/lib/api/real";
@@ -77,8 +78,8 @@ export function Highlights({ id, body, ready, slot, readOnly }: { id: string; bo
     }
     return !!await send("POST", `bookmarks/${id}/annotations`, { body: text, highlight_id: target.id });
   }
-  function note(m: Mark) {
-    const text = window.prompt("Note", m.note ?? "");
+  async function note(m: Mark) {
+    const text = await askText("Note", m.note ?? "");
     if (text === null) return;
     if (!text.trim()) { if (m.note_id) void send("DELETE", `annotations/${m.note_id}`); return; }
     void (m.note_id ? send("PATCH", `annotations/${m.note_id}`, { body: text }) : send("POST", `bookmarks/${id}/annotations`, { body: text, highlight_id: m.id }));
@@ -95,7 +96,7 @@ export function Highlights({ id, body, ready, slot, readOnly }: { id: string; bo
         {m.note && <p>{m.note}</p>}
         {!!ready && !find(m) && <p><em>This passage is no longer in the article.</em></p>}
         <button onClick={() => { dismiss(); jump(m); }}>Show in article</button>
-        {!readOnly && <><button onClick={() => note(m)}>{m.note ? "Edit note" : "Add note"}</button>
+        {!readOnly && <><button onClick={() => void note(m)}>{m.note ? "Edit note" : "Add note"}</button>
         {COLORS.filter((c) => c !== m.color).map((c) => <button key={c} className={`dot ${c}`} aria-label={`Change to ${c}`} onClick={() => void send("PATCH", `highlights/${m.id}`, { color: c })} />)}
         <button onClick={() => void send("DELETE", `highlights/${m.id}`)}>Delete</button></>}
       </article>)}

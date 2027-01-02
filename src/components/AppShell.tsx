@@ -1,4 +1,5 @@
 "use client";
+import { AskHost } from "./ask";
 import { clearCardImages } from "@/lib/cardImages";
 import { clearCache, isOwnerDevice, rememberOwner } from "@/lib/cache";
 import { animateNew } from "./animateNew";
@@ -274,6 +275,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {!access.guest && <CommandPalette />}
       <Shortcuts path={path} />
       <Toaster />
+      <AskHost />
       <Motion />
     </div></AccessProvider>
   );

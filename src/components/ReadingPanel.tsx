@@ -1,4 +1,5 @@
 "use client";
+import { askText } from "./ask";
 import { useStored } from "./useStored";
 import { readCache } from "@/lib/cache";
 
@@ -96,7 +97,7 @@ export function ReadingPanel() {
     if (kind === "finish") await bulk((i) => send("PATCH", `reading/bookmarks/${i.id}/progress`, { progress: 1 }));
     if (kind === "move") await bulk((i) => send("PATCH", `reading/bookmarks/${i.id}`, { folder_id: arg || null }));
     if (kind === "tag" || kind === "untag") {
-      const name = window.prompt(kind === "tag" ? "Add which tag?" : "Remove which tag?")?.trim();
+      const name = (await askText(kind === "tag" ? "Add which tag?" : "Remove which tag?", "", kind === "tag" ? "Add" : "Remove"))?.trim();
       if (name) await bulk((i) => send("PATCH", `reading/bookmarks/${i.id}`, { tags: kind === "tag" ? [...new Set([...tagsOf(i), name])] : tagsOf(i).filter((t) => t !== name) }));
     }
     if (kind === "trash") await bulk((i) => send("DELETE", `reading/bookmarks/${i.id}`));
@@ -107,7 +108,7 @@ export function ReadingPanel() {
       if (how === "delete") {
         await send("DELETE", `reading/folders/${folder}`); setFolder("");
       } else {
-        const name = window.prompt("Folder name", how === "rename" ? current!.name : "")?.trim();
+        const name = (await askText("Folder name", how === "rename" ? current!.name : ""))?.trim();
         if (!name) return;
         await send(how === "new" ? "POST" : "PATCH", how === "new" ? "reading/folders" : `reading/folders/${folder}`, { name });
       }
@@ -116,7 +117,7 @@ export function ReadingPanel() {
   }
 
   async function add() {
-    const url = window.prompt("Paste the link of the article")?.trim();
+    const url = (await askText("Paste the link of the article", "", "Save"))?.trim();
     if (!url) return;
     setMessage("Fetching the article…");
     try { router.push(`/read/${await saveToReading(url)}`); } catch (e) { setMessage((e as Error).message); }

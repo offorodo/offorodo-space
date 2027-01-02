@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "./ask";
 import { useEffect,useMemo,useState } from "react";
 import { getApi } from "@/lib/api";
 import type { Collection,CollectionDetail,LibraryItemType } from "@/lib/api/types";
@@ -91,7 +92,7 @@ export function CollectionsPanel(){
   }
   async function publish(item:(typeof collections)[number]){
     if(!home.has(item.id)&&item.visibility!=="public"){
-      if(!window.confirm(`Make “${item.title}” public and show it on your homepage?`))return;
+      if(!(await askConfirm(`Make “${item.title}” public?`, { message: "It will show on your homepage.", ok: "Make public" })))return;
       try{const saved=await getApi().updateCollection(item.id,{title:item.title,description:item.description,visibility:"public"});setCollections(old=>old.map(x=>x.id===saved.id?saved:x));}
       catch{setError("Could not make this public.");return;}
     }
