@@ -44,3 +44,16 @@ export function FolderDialog({ name, readOnly, onRename, onClose, children }: {
     {children}
   </Modal>;
 }
+
+type Preview = { id: string; title: string; tint: string };
+
+export function NoteFolderCard({ name, notes, onOpen }: { name: string; notes: Preview[]; onOpen: () => void }) {
+  const count = `${notes.length} ${notes.length === 1 ? "note" : "notes"}`;
+  return <li className="note-card note-folder" data-drag={`folder:${name}`} data-size="m">
+    <button type="button" className="note-main" onClick={onOpen} aria-haspopup="dialog" aria-label={`Open folder ${name}, ${count}`}>
+      <span className="note-mosaic">{notes.slice(0, 4).map((n) => <span key={n.id} data-tint={n.tint}>{n.title}</span>)}</span>
+      <strong>{name}</strong>
+      <small className="note-date">{count}</small>
+    </button>
+  </li>;
+}

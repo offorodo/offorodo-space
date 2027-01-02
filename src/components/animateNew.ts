@@ -13,6 +13,8 @@ export function animateNew(root: HTMLElement) {
     for (const [list, entries] of added) {
       // A list filling for the first time, or being redrawn whole, is not news.
       if (entries.length >= list.children.length) continue;
+      // Nor is a list that was just rearranged by dragging.
+      if ((list as HTMLElement).dataset.still) continue;
       entries.filter((e) => e.isConnected).forEach((entry, i) => entry.animate([
         { opacity: 0, translate: "0 -16px", scale: .94, boxShadow: "0 0 0 0 transparent" },
         { opacity: 1, translate: "0 0", scale: 1, boxShadow: "0 0 0 4px color-mix(in srgb, currentColor 22%, transparent)", offset: .55 },

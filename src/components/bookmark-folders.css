@@ -19,14 +19,8 @@
 .shell .bm-ghost .bm-card{scale:1.04;box-shadow:0 18px 40px rgba(0,0,0,.28);opacity:.96}
 .shell .bm-ghost.out .bm-card{scale:.92;opacity:.7}
 .shell .bm-ghost .more{display:none}
-/* Where it will land: a line beside the card, or a ring around it to make a folder. */
+/* A ring around a card means dropping here makes or fills a folder. */
 .shell .bm-card[data-drop=into]{scale:1.05;outline:2px solid var(--accent);outline-offset:3px}
-.shell .bm-card[data-drop=before]::before,.shell .bm-card[data-drop=after]::before{content:"";position:absolute;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--accent)}
-.shell .bm-card[data-drop=before]::before{left:-10px}
-.shell .bm-card[data-drop=after]::before{right:-10px}
-.shell .bm-items.rows .bm-card[data-drop=before]::before,.shell .bm-items.rows .bm-card[data-drop=after]::before{left:8px;right:8px;width:auto;height:3px}
-.shell .bm-items.rows .bm-card[data-drop=before]::before{top:-6px;bottom:auto}
-.shell .bm-items.rows .bm-card[data-drop=after]::before{top:auto;bottom:-6px}
 
 /* The open folder: a frosted panel over a blurred, slightly dimmed page. */
 .shell .scrim.fold-scrim{padding:20px;place-items:center;background:rgba(15,13,10,.34);-webkit-backdrop-filter:blur(16px) saturate(120%);backdrop-filter:blur(16px) saturate(120%)}
@@ -66,3 +60,20 @@
 @keyframes fold-in{from{opacity:0;transform:scale(.86) translateY(12px)}}
 @keyframes fold-out{to{opacity:0;transform:scale(.9) translateY(8px)}}
 .shell .dialog.fold:focus{outline:0}
+
+/* Notes: the same folders, drawn as a note card holding up to four small ones. */
+.note-mosaic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:54px;gap:6px}
+.note-mosaic>span{overflow:hidden;padding:7px 8px;border:1px solid var(--line);border-radius:9px;background:var(--tint,color-mix(in srgb,var(--fg) 6%,transparent));color:var(--fg);font-size:11px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
+.shell .notes [data-drag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.shell .notes .dragging{opacity:.25}
+.shell .notes.drag-ghost{position:fixed;top:0;left:0;z-index:90;display:block;margin:0;padding:0;list-style:none;pointer-events:none;will-change:transform}
+.shell .notes.drag-ghost>.note-card{margin:0;scale:1.04;box-shadow:0 18px 40px rgba(0,0,0,.28);opacity:.96}
+.shell .notes.drag-ghost.out>.note-card{scale:.92;opacity:.7}
+.shell .notes .note-card[data-drop]{position:relative}
+.shell .notes .note-card[data-drop=into]{scale:1.04;outline:2px solid var(--accent);outline-offset:3px}
+.shell .fold .notes{flex:1;min-height:0;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));align-content:start;margin:0;padding:8px 20px 16px;overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:600px){
+  .shell .fold .notes{padding:6px 12px 12px}
+  .shell .fold .notes.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shell .fold .notes:not(.grid){grid-template-columns:minmax(0,1fr)}
+}
