@@ -41,3 +41,7 @@ input,textarea,select,progress{accent-color:var(--accent)}
 img,video{max-width:100%}
 button:not(:disabled):active{scale:.97}
 .stat strong,table,time{font-variant-numeric:tabular-nums}
+
+/* Feels like an app: no bounce or pull-to-reload, and holding a button or tab does not select its text. */
+html:has(.shell){overscroll-behavior-y:none}
+.shell :is(.btn,.tabbar,.side){-webkit-user-select:none;user-select:none}

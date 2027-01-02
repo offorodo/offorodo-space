@@ -113,12 +113,35 @@ self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "check") event.waitUntil(check(event.data.path, event.data.build, event.source));
 });
 
+/* Slow internet: a tab change waits this long, then the saved page opens instead. */
+const SLOW_MS = 2000;
+
+async function switchPage(request, path) {
+  const cache = await caches.open(CACHE_NAME);
+  const saved = await cache.match(new Request(new URL(path, self.location.origin).href), { ignoreVary: true });
+  // Nothing saved to fall back on, so keep waiting for the network.
+  if (!saved) return fetch(request);
+  let timer;
+  const slow = new Promise((resolve) => { timer = setTimeout(() => resolve(Response.error()), SLOW_MS); });
+  // A failed reply makes the app load the page itself, which is answered from the saved copy
+  // and refreshed in the background.
+  try { return await Promise.race([fetch(request), slow]); }
+  catch { return Response.error(); }
+  finally { clearTimeout(timer); }
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   // API responses, authentication endpoints and private files are always online-only.
   if (PRIVATE.test(url.pathname)) return;
+
+  // Moving between tabs asks for page data, not a whole page. Loading ahead is left alone.
+  if (request.headers.get("RSC") === "1" && !request.headers.get("Next-Router-Prefetch")) {
+    event.respondWith(switchPage(request, url.pathname));
+    return;
+  }
 
   const navigation = request.mode === "navigate";
   const staticAsset = STATIC_EXACT.has(url.pathname) ||

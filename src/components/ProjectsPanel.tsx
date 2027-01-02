@@ -1,5 +1,6 @@
 "use client";
 import { useStored } from "./useStored";
+import { readCache } from "@/lib/cache";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -94,7 +95,7 @@ export function ProjectsPanel() {
   useEffect(() => {
     const controller = new AbortController();
     getApi().getProjects(controller.signal).then(setProjects)
-      .catch(() => { if (!controller.signal.aborted) setError("Could not load your projects."); })
+      .catch(() => { if (!controller.signal.aborted && !readCache<unknown[]>("projects")?.length) setError("Could not load your projects."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [setProjects]);

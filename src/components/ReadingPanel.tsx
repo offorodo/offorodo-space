@@ -1,5 +1,6 @@
 "use client";
 import { useStored } from "./useStored";
+import { readCache } from "@/lib/cache";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -59,7 +60,7 @@ export function ReadingPanel() {
     try {
       const [a, b, c] = await Promise.all([get<Item[]>("reading/library"), get<Mark[]>("reading/marks"), get<Folder[]>("reading/folders")]);
       setItems(a); setMarks(b); setFolders(c); setMessage(""); setLoaded(true);
-    } catch (e) { setMessage((e as Error).message); }
+    } catch (e) { setMessage(readCache<Item[]>("reading:items")?.length ? "" : (e as Error).message); }
   }, [setItems, setMarks, setFolders]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => setShown(40), [view, query, folder, tag, sort, dupes]);

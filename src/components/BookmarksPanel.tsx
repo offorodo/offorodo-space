@@ -1,5 +1,6 @@
 "use client";
 import { useStored } from "./useStored";
+import { readCache } from "@/lib/cache";
 import { useRouter } from "next/navigation";
 import { saveToReading } from "@/lib/saveToReading";
 
@@ -73,7 +74,7 @@ export function BookmarksPanel() {
   useEffect(() => {
     const controller = new AbortController();
     getApi().getBookmarks(controller.signal).then(setItems)
-      .catch(() => { if (!controller.signal.aborted) setError("Could not load your bookmarks."); })
+      .catch(() => { if (!controller.signal.aborted && !readCache<Bookmark[]>("bookmarks")?.length) setError("Could not load your bookmarks."); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [setItems]);

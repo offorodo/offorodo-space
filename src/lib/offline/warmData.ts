@@ -23,6 +23,7 @@ export async function warmData() {
       keep(["projects", "home:projects"], () => api.getProjects()),
       keep(["bookmarks", "home:bookmarks"], () => api.getBookmarks()),
       keep(["reading:items"], () => data("reading/library")),
+      keep(["home:reading"], async () => (await data<{ archived_at: string | null }[]>("reading/library")).filter((i) => !i.archived_at)),
       keep(["reading:marks"], () => data("reading/marks")),
       keep(["reading:folders"], () => data("reading/folders")),
       keep(["files"], () => data("library")),
@@ -38,7 +39,9 @@ export async function warmData() {
         try {
           const vaults = await api.getVaults();
           await offlineStore.putVaults(vaults);
-          for (const vault of vaults) await refreshVaultCache(vault.id);
+          const notes = [];
+          for (const vault of vaults) notes.push(...(await refreshVaultCache(vault.id)).notes);
+          writeCache("home:notes", notes.map(({ id, name, content, updated_at }) => ({ id, name, content: content.slice(0, 400), updated_at })));
         } catch { /* next time */ }
       })(),
     ]);

@@ -44,7 +44,7 @@ export function CollectionsPanel(){
         ...bookmarks.map(x=>({type:"bookmark" as const,id:x.id,title:x.title})),
         ...notes.flat().map(x=>({type:"note" as const,id:x.id,title:x.name.replace(/\.md$/i,"")}))
       ]);
-    }).catch(()=>{if(!controller.signal.aborted)setError("Could not load your library items.");})
+    }).catch(()=>{if(!controller.signal.aborted&&!readCache<unknown[]>("collections")?.length)setError("Could not load your library items.");})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return()=>controller.abort();
   },[can]);
