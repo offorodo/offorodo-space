@@ -9,14 +9,14 @@ const SLOP = 8;       // moving further first means the person is scrolling
 const EDGE = 72;      // dragging this close to an edge scrolls
 
 /** Drag and drop for cards marked `data-drag="<key>"`, by mouse, pen or finger. */
-export function useDragArrange(enabled: boolean, onDrop: (drop: Drop) => void) {
-  const latest = useRef(onDrop);
-  latest.current = onDrop;
+export function useDragArrange(enabled: boolean, onDrop: (drop: Drop) => void, onHold?: (key: string) => void) {
+  const latest = useRef({ onDrop, onHold });
+  latest.current = { onDrop, onHold };
 
   useEffect(() => {
     if (!enabled) return;
     let card: HTMLElement | null = null, ghost: HTMLElement | null = null, hinted: HTMLElement | null = null;
-    let timer = 0, frame = 0, pointer = -1, x = 0, y = 0, startX = 0, startY = 0, grabX = 0, grabY = 0, drop: Drop | null = null;
+    let timer = 0, frame = 0, pointer = -1, x = 0, y = 0, startX = 0, startY = 0, grabX = 0, grabY = 0, drop: Drop | null = null, travelled = false;
 
     const hint = (next: HTMLElement | null, place = "") => {
       if (hinted && hinted !== next) delete hinted.dataset.drop;
@@ -32,7 +32,10 @@ export function useDragArrange(enabled: boolean, onDrop: (drop: Drop) => void) {
         const over = under?.closest<HTMLElement>("[data-drag]");
         if (!over || over === card || over.closest("[data-folder-view]") !== folder) hint(null);
         else {
-          const box = over.getBoundingClientRect(), rows = !!over.closest(".rows");
+          const box = over.getBoundingClientRect();
+          // Cards as wide as their list are stacked, so before and after mean above and below.
+          const rows = box.width > over.parentElement!.clientWidth * 0.6;
+          over.dataset.axis = rows ? "y" : "x";
           const at = rows ? (y - box.top) / box.height : (x - box.left) / box.width;
           // The middle of a card makes or fills a folder; its sides reorder. Folders only reorder.
           const merge = !folder && !from.startsWith("folder:") && at > 0.22 && at < 0.78;
@@ -57,13 +60,17 @@ export function useDragArrange(enabled: boolean, onDrop: (drop: Drop) => void) {
       const box = card.getBoundingClientRect();
       grabX = startX - box.left; grabY = startY - box.top;
       const list = document.createElement("ul");
-      list.className = `${card.parentElement!.className} bm-ghost`;
+      list.className = `${card.parentElement!.className} bm-ghost drag-ghost`;
       list.style.width = `${box.width}px`;
-      list.append(card.cloneNode(true));
+      const copy = card.cloneNode(true) as HTMLElement;
+      copy.removeAttribute("data-note"); // note animations look cards up by it
+      copy.style.gridRowEnd = "";
+      list.append(copy);
       list.setAttribute("aria-hidden", "true");
       (document.querySelector(".shell") ?? document.body).append(list);
       ghost = list;
       card.classList.add("dragging");
+      travelled = false;
       document.documentElement.classList.add("bm-dragging");
       getSelection()?.removeAllRanges();
       navigator.vibrate?.(12);
@@ -72,7 +79,7 @@ export function useDragArrange(enabled: boolean, onDrop: (drop: Drop) => void) {
     };
     const end = (commit: boolean) => {
       clearTimeout(timer); cancelAnimationFrame(frame);
-      const dragged = !!ghost, done = drop;
+      const dragged = !!ghost, done = drop, key = card?.dataset.drag;
       ghost?.remove(); card?.classList.remove("dragging"); hint(null);
       document.documentElement.classList.remove("bm-dragging");
       ghost = card = null; drop = null; pointer = -1;
@@ -81,12 +88,14 @@ export function useDragArrange(enabled: boolean, onDrop: (drop: Drop) => void) {
       const swallow = (e: Event) => { e.preventDefault(); e.stopPropagation(); };
       window.addEventListener("click", swallow, { capture: true, once: true });
       window.setTimeout(() => window.removeEventListener("click", swallow, true), 50);
-      if (commit && done) latest.current(done);
+      if (!commit) return;
+      if (!travelled && key) latest.current.onHold?.(key); // held and let go without moving
+      else if (done) latest.current.onDrop(done);
     };
 
     const down = (e: PointerEvent) => {
       const target = e.target as Element;
-      if (pointer !== -1 || e.button !== 0 || !e.isPrimary || target.closest(".more")) return;
+      if (pointer !== -1 || e.button !== 0 || !e.isPrimary || target.closest(".more, .note-foot")) return;
       card = target.closest<HTMLElement>("[data-drag]");
       if (!card) return;
       pointer = e.pointerId; x = startX = e.clientX; y = startY = e.clientY;
@@ -100,6 +109,7 @@ export function useDragArrange(enabled: boolean, onDrop: (drop: Drop) => void) {
         if (e.pointerType !== "mouse") return end(false); // a scroll, not a drag
         lift();
       }
+      if (Math.hypot(x - startX, y - startY) >= SLOP) travelled = true;
       follow(); aim();
     };
     const up = (e: PointerEvent) => { if (e.pointerId === pointer) end(true); };

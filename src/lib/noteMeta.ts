@@ -5,12 +5,14 @@ import { offlineStore } from "./offline/store";
 
 /** null: never set on the server. "": cleared. Missing: an API that cannot store them yet. */
 /** A temporary guest gets `locked` in place of the lock itself, and no text. */
-export type ServerMeta = { color?: string | null; lock_salt?: string | null; lock_hash?: string | null; locked?: boolean };
-type Field = "color" | "lock";
+export type ServerMeta = { color?: string | null; lock_salt?: string | null; lock_hash?: string | null; locked?: boolean; folder?: string | null; sort?: number | null };
+type Field = "color" | "lock" | "place";
+/** A note's folder ("" for none) and hand-arranged position (0 for never arranged). */
+export type Place = { folder: string; sort: number };
 /** Changes not yet accepted by the server, each stamped so a newer edit is not forgotten. */
 type Pending = Record<string, Partial<Record<Field, string>>>;
 
-const TINTS_KEY = "notes:tints", LOCKS_KEY = "notes:locks", PENDING_KEY = "notes:meta-pending";
+const TINTS_KEY = "notes:tints", LOCKS_KEY = "notes:locks", PENDING_KEY = "notes:meta-pending", PLACES_KEY = "notes:places";
 
 function read<T>(key: string): T {
   try { return JSON.parse(localStorage.getItem(key) ?? "{}") as T; } catch { return {} as T; }
@@ -22,6 +24,9 @@ function write(key: string, value: unknown) {
 export const readTints = () => read<Record<string, string>>(TINTS_KEY);
 export const saveTint = (id: string, tint: string) => write(TINTS_KEY, { ...readTints(), [id]: tint });
 
+export const readPlaces = () => read<Record<string, Place>>(PLACES_KEY);
+export const savePlaces = (places: Record<string, Place>) => write(PLACES_KEY, places);
+
 export function markMeta(id: string, field: Field) {
   const pending = read<Pending>(PENDING_KEY);
   pending[id] = { ...pending[id], [field]: `${Date.now()}-${Math.random()}` };
@@ -30,7 +35,7 @@ export function markMeta(id: string, field: Field) {
 
 /** A note that gets a new id takes its colour, lock and unsent changes along. */
 export function moveMeta(from: string, to: string) {
-  for (const key of [TINTS_KEY, PENDING_KEY]) {
+  for (const key of [TINTS_KEY, PENDING_KEY, PLACES_KEY]) {
     const all = read<Record<string, unknown>>(key);
     if (!(from in all)) continue;
     all[to] = all[from];
@@ -49,6 +54,12 @@ export function applyServerMeta(id: string, meta: ServerMeta) {
     if (meta.color === null) { if (tints[id]) markMeta(id, "color"); }
     else if ((tints[id] ?? "") !== meta.color) saveTint(id, meta.color);
   }
+  if (meta.folder !== undefined && !waiting?.place) {
+    const places = readPlaces();
+    // Never set on the server: send up what was arranged here before the API could store it.
+    if (meta.folder === null && (meta.sort ?? null) === null) { if (places[id]) markMeta(id, "place"); }
+    else savePlaces({ ...places, [id]: { folder: meta.folder ?? "", sort: meta.sort ?? 0 } });
+  }
   if (meta.lock_hash !== undefined && !waiting?.lock) {
     const locks = readLocks();
     if (meta.lock_hash === null) { if (locks[id]) markMeta(id, "lock"); }
@@ -65,17 +76,22 @@ async function send() {
   for (const [id, fields] of queue) {
     const row = await offlineStore.getNote(id).catch(() => undefined);
     if (row && !row.server_id) continue; // Made offline: wait until the note itself is on the server.
-    const body = {
+    const url = `/api/v1/notes/${encodeURIComponent(row?.server_id ?? id)}/meta`;
+    const patch = async (body: object) => {
+      try { await apiFetch<void>(url, { method: "PATCH", headers: { "X-CSRF-Token": data.csrf_token }, body }); return true; }
+      catch (error) { return (error as { status?: number }).status === 404; } // Otherwise keep it for the next pass.
+    };
+    const done: Field[] = [];
+    const look = {
       ...(fields.color ? { color: readTints()[id] ?? "" } : {}),
       ...(fields.lock ? { lock: readLocks()[id] ?? null } : {}),
     };
-    try {
-      await apiFetch<void>(`/api/v1/notes/${encodeURIComponent(row?.server_id ?? id)}/meta`, { method: "PATCH", headers: { "X-CSRF-Token": data.csrf_token }, body });
-    } catch (error) {
-      if ((error as { status?: number }).status !== 404) continue; // Keep it for the next pass.
-    }
+    if ((fields.color || fields.lock) && await patch(look)) done.push("color", "lock");
+    // Sent on its own: an API without folders refuses it, and it stays queued.
+    const place = readPlaces()[id];
+    if (fields.place && (!place || await patch(place))) done.push("place");
     const latest = read<Pending>(PENDING_KEY);
-    for (const field of ["color", "lock"] as const) if (latest[id]?.[field] === fields[field]) delete latest[id]![field];
+    for (const field of done) if (latest[id]?.[field] === fields[field]) delete latest[id]![field];
     if (latest[id] && !Object.keys(latest[id]!).length) delete latest[id];
     write(PENDING_KEY, latest);
   }

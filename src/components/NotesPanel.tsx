@@ -9,7 +9,11 @@ import { LockedPreview } from "./LockedPreview";
 import { addLock, readLocks, removeLock, type Locks } from "@/lib/noteLock";
 import "./note-tints.css";
 import "./note-views.css";
-import { flushNoteMeta, markMeta, readTints, saveTint } from "@/lib/noteMeta";
+import "./bookmark-folders.css";
+import { FolderDialog, NoteFolderCard } from "./BookmarkFolder";
+import { useDragArrange, type Drop } from "./useDragArrange";
+import { byPlace, folderOf, freeName, group, move, renumber } from "@/lib/bookmarkFolders";
+import { flushNoteMeta, markMeta, readTints, saveTint, readPlaces, savePlaces, type Place } from "@/lib/noteMeta";
 import { TINTS } from "@/lib/noteTints";
 import { Icon, IconButton } from "./icons";
 import { getApi } from "@/lib/api";
@@ -104,7 +108,7 @@ export function NotesPanel() {
   }
   // Long press (or right click) starts picking notes; taps then add and remove them.
   const [picked, setPicked] = useState<string[]>([]);
-  const press = useRef({ timer: 0, x: 0, y: 0, held: false });
+  const press = useRef({ timer: 0, x: 0, y: 0, held: false, touch: false });
   const cancelPress = () => clearTimeout(press.current.timer);
   function hold(id: string) {
     cancelPress();
@@ -141,6 +145,12 @@ export function NotesPanel() {
     markMeta(id, "color");
     void flushNoteMeta();
   }
+  // Folders and hand-arranged order sync the same way.
+  const [places, setPlaces] = useState<Record<string, Place>>({});
+  useEffect(() => { if (!guest) setPlaces(readPlaces()); }, [guest]);
+  const [openName, setOpenName] = useState<string | null>(null);
+  const returnTo = useRef<string | null>(null);
+  useEffect(() => { setOpenName(null); returnTo.current = null; }, [vaultId]);
   const [restored, setRestored] = useState(false);
   useEffect(() => {
     // Pins and drafts in this browser belong to the owner.
@@ -206,11 +216,13 @@ export function NotesPanel() {
         if (signal?.aborted) return;
         const nextTints: Record<string, string> = {};
         const nextLocks: Record<string, boolean> = {};
+        const nextPlaces: Record<string, Place> = {};
         for (const n of fresh) {
           if (n.color) nextTints[n.id] = n.color;
           if (n.locked) nextLocks[n.id] = true;
+          if (n.folder || n.sort) nextPlaces[n.id] = { folder: n.folder ?? "", sort: n.sort ?? 0 };
         }
-        setTints(nextTints); setGuestLocks(nextLocks);
+        setTints(nextTints); setGuestLocks(nextLocks); setPlaces(nextPlaces);
         setNotes(fresh.map((n) => ({ id: n.id, name: n.name, content: n.content, updated_at: n.updated_at })));
         setError("");
       } catch {
@@ -225,7 +237,7 @@ export function NotesPanel() {
       const fresh = await refreshVaultCache(id, editing.current, signal);
       if (signal?.aborted) return;
       follow(fresh.renamed);
-      setTints(readTints()); setLocks(readLocks());
+      setTints(readTints()); setLocks(readLocks()); setPlaces(readPlaces());
       void flushNoteMeta();
       setNotes(fresh.notes.map(asNote));
       setError("");
@@ -353,6 +365,110 @@ export function NotesPanel() {
 
   useCreate("note", startNote, !loading && vaults.length > 0);
   const shown = notes.filter(x => matches(query, x.name, isLocked(x.id) ? "" : x.content)).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id)));
+  const noteCard = (note: Note) => <li data-note={note.id} data-drag={note.id} data-picked={picked.includes(note.id) || undefined} className="note-card" data-size={isLocked(note.id) ? "m" : note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
+          <button type="button" className="note-main" aria-pressed={picking ? picked.includes(note.id) : undefined}
+            onPointerDown={(e) => {
+              cancelPress();
+              press.current = { timer: 0, x: e.clientX, y: e.clientY, held: false, touch: e.pointerType !== "mouse" };
+              // While cards can be dragged, a finger's long press is the drag's to handle.
+              if (!guest && e.button === 0 && !(dragging && press.current.touch) && openName === null) press.current.timer = window.setTimeout(() => hold(note.id), 450);
+            }}
+            onPointerMove={(e) => { if (Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) cancelPress(); }}
+            onPointerUp={cancelPress} onPointerCancel={cancelPress} onPointerLeave={cancelPress}
+            onContextMenu={(e) => { if (!guest) { e.preventDefault(); if (!(dragging && press.current.touch) && openName === null) hold(note.id); } }}
+            onClick={() => {
+              // The click that ends a long press has already been handled.
+              if (press.current.held) { press.current.held = false; return; }
+              if (picking) togglePick(note.id);
+              else openNote(note.id);
+            }}>
+            {pins.includes(note.id) && <span className="note-pinned" aria-label="Pinned"><Icon name="pin" /></span>}
+            <strong>{note.name.replace(/\.md$/i, "")}</strong>
+            {isLocked(note.id) ? <LockedPreview /> : <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>}
+            <small className="note-date">{new Date(note.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}{home.has(note.id) && " · On homepage"}</small>
+          </button>
+          <div className="note-foot">
+            <span className="note-actions">
+              {!guest && <IconButton icon="pin" label={pins.includes(note.id) ? "Unpin" : "Pin to top"} aria-pressed={pins.includes(note.id)} onClick={() => togglePin(note.id)} />}
+              {!isLocked(note.id) && <>
+                {!guest && <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />}
+                <CopyButton text={note.content} label="Copy text" icon="copy" />
+                {!guest && <IconButton icon="edit" label="Edit" onClick={() => openNote(note.id)} />}
+                <IconButton icon="download" label="Export .md" onClick={() => download(note)} />
+                {!guest && !!places[note.id]?.folder && <IconButton icon="folderOut" label="Remove from folder" onClick={() => takeOut(note.id)} />}
+                {!guest && <IconButton icon="trash" label="Delete" className="danger" onClick={() => void remove(note)} />}
+              </>}
+            </span>
+          </div>
+        </li>;
+
+  // The bookmark folder rules, fed with each note's saved place. Unarranged notes keep their usual order.
+  const foldable = (list: Note[], from: Record<string, Place>) => list.map((note) => ({
+    id: note.id, note, category: "", updated_at: "", sort_order: from[note.id]?.sort ?? 0,
+    tags_json: from[note.id]?.folder ? JSON.stringify([`folder:${from[note.id]!.folder}`]) : "[]",
+  }));
+  const inPlace = (list: Note[], from: Record<string, Place>) =>
+    foldable(list, from).sort(byPlace).sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id)));
+  const all = group(inPlace(notes, places));
+  const names = all.flatMap((e) => e.folder === null ? [] : [e.folder]);
+  const searching = !!query.trim();
+  const entries = searching ? inPlace(shown, places).map((x) => ({ key: x.id, folder: null, items: [x] })) : group(inPlace(shown, places));
+  const opened = openName === null ? null : all.find((e) => e.folder === openName) ?? null;
+  const dragging = !guest && !searching && !picking;
+
+  function arrange(changes: Map<string, Partial<Place>>) {
+    if (guest || !changes.size) return;
+    // Read the saved copy, so quick successive drags build on each other.
+    const next = { ...readPlaces() };
+    for (const [id, change] of changes) { next[id] = Object.assign({ folder: "", sort: 0 }, next[id], change); markMeta(id, "place"); }
+    savePlaces(next);
+    glide(() => setPlaces(next));
+    void flushNoteMeta();
+  }
+  const flat = () => group(inPlace(notes, readPlaces())).flatMap((e) => e.items);
+  /** The changes that put these ids in this order. */
+  function ordering(ids: string[], list: ReturnType<typeof flat>) {
+    const byId = new Map(list.map((x) => [x.id, x]));
+    return new Map<string, Partial<Place>>([...renumber(ids.map((id) => byId.get(id)!))].map(([id, sort]) => [id, { sort }]));
+  }
+  function dropped(drop: Drop) {
+    const list = flat(), ids = list.map((x) => x.id);
+    const block = (key: string) => list.filter((x) => key.startsWith("folder:") ? folderOf(x) === key.slice(7) : x.id === key);
+    const moving = block(drop.from).map((x) => x.id);
+    if (!moving.length) return;
+    if (drop.place === "out") return takeOut(drop.from);
+    const target = block(drop.to), targets = target.map((x) => x.id);
+    if (!target.length) return;
+    if (drop.place !== "into") return arrange(ordering(move(ids, moving, targets, drop.place === "after"), list));
+    const into = folderOf(target[0]!), name = into ?? freeName("New folder", names);
+    // Only a list that was already arranged by hand needs new positions.
+    const changes = list.some((x) => x.sort_order) ? ordering(move(ids, moving, targets, true), list) : new Map<string, Partial<Place>>();
+    for (const id of [...targets, ...moving]) changes.set(id, { ...changes.get(id), folder: name });
+    arrange(changes);
+    if (!into) setOpenName(name);
+  }
+  /** Out of its folder, to just after it. */
+  function takeOut(id: string) {
+    const list = flat(), item = list.find((x) => x.id === id);
+    if (!item) return;
+    const rest = list.filter((x) => x.id !== id && folderOf(x) === folderOf(item)).map((x) => x.id);
+    const changes = rest.length && list.some((x) => x.sort_order) ? ordering(move(list.map((x) => x.id), [id], rest, true), list) : new Map<string, Partial<Place>>();
+    changes.set(id, { ...changes.get(id), folder: "" });
+    arrange(changes);
+    if (!rest.length) setOpenName(null);
+  }
+  function rename(from: string, wanted: string) {
+    const name = freeName(wanted, names.filter((n) => n !== from));
+    arrange(new Map(flat().filter((x) => folderOf(x) === from).map((x) => [x.id, { folder: name }])));
+    setOpenName((open) => open === from ? name : open);
+  }
+  useDragArrange(dragging, dropped, (key) => { if (!key.startsWith("folder:") && openName === null) hold(key); });
+  /** A note opened from a folder returns to it when closed. */
+  function openNote(id: string) {
+    returnTo.current = openName;
+    setOpenName(null);
+    setUnlocked(""); setOpenId(id);
+  }
   if (loading) return <><h1>Notes</h1><Skeleton lines={5} /></>;
   return <div className={picking ? "notes-page picking" : "notes-page"}>
     <Head title="Notes" onAdd={startNote}>
@@ -370,7 +486,7 @@ export function NotesPanel() {
       {picking ? <div className="pick-bar" role="toolbar" aria-label="Selected notes">
         <button type="button" onClick={() => setPicked([])}>Cancel</button>
         <strong role="status">{picked.length} selected</strong>
-        <button type="button" onClick={() => setPicked(shown.filter((n) => !isLocked(n.id)).map((n) => n.id))}>Select all</button>
+        <button type="button" onClick={() => setPicked(entries.flatMap((e) => e.folder === null && !isLocked(e.key) ? [e.key] : []))}>Select all</button>
         <button type="button" className="danger" onClick={() => void removePicked()}><Icon name="trash" /> Delete</button>
       </div> : <div className="notes-bar">
         <select aria-label="Vault" value={newVault ? "+" : vaultId} onChange={(e) => { setNewVault(e.target.value === "+"); if (e.target.value !== "+") setVaultId(e.target.value); }}>
@@ -384,42 +500,14 @@ export function NotesPanel() {
         <Button disabled={busy || !vaultName.trim()} onClick={createVault}>Create vault</Button>
       </div>}
       <ul className={view === "grid" ? "notes grid" : "notes"} ref={masonry}>
-        {shown.map(note => <li data-note={note.id} data-picked={picked.includes(note.id) || undefined} className="note-card" data-size={isLocked(note.id) ? "m" : note.content.length < 120 ? "s" : note.content.length < 500 ? "m" : "l"} data-tint={tints[note.id] ?? ""} key={note.id}>
-          <button type="button" className="note-main" aria-pressed={picking ? picked.includes(note.id) : undefined}
-            onPointerDown={(e) => {
-              cancelPress();
-              press.current = { timer: 0, x: e.clientX, y: e.clientY, held: false };
-              if (!guest && e.button === 0) press.current.timer = window.setTimeout(() => hold(note.id), 450);
-            }}
-            onPointerMove={(e) => { if (Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) cancelPress(); }}
-            onPointerUp={cancelPress} onPointerCancel={cancelPress} onPointerLeave={cancelPress}
-            onContextMenu={(e) => { if (!guest) { e.preventDefault(); hold(note.id); } }}
-            onClick={() => {
-              // The click that ends a long press has already been handled.
-              if (press.current.held) { press.current.held = false; return; }
-              if (picking) togglePick(note.id);
-              else { setUnlocked(""); setOpenId(note.id); }
-            }}>
-            {pins.includes(note.id) && <span className="note-pinned" aria-label="Pinned"><Icon name="pin" /></span>}
-            <strong>{note.name.replace(/\.md$/i, "")}</strong>
-            {isLocked(note.id) ? <LockedPreview /> : <span className="note-text">{plainText(note.content.slice(0, 900)) || "Empty note"}</span>}
-            <small className="note-date">{new Date(note.updated_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}{home.has(note.id) && " · On homepage"}</small>
-          </button>
-          <div className="note-foot">
-            <span className="note-actions">
-              {!guest && <IconButton icon="pin" label={pins.includes(note.id) ? "Unpin" : "Pin to top"} aria-pressed={pins.includes(note.id)} onClick={() => togglePin(note.id)} />}
-              {!isLocked(note.id) && <>
-                {!guest && <IconButton icon={home.has(note.id) ? "homeOff" : "home"} label={home.has(note.id) ? "Remove from homepage" : "Publish to homepage"} aria-pressed={home.has(note.id)} disabled={home.busy} onClick={() => void togglePublish(note)} />}
-                <CopyButton text={note.content} label="Copy text" icon="copy" />
-                {!guest && <IconButton icon="edit" label="Edit" onClick={() => setOpenId(note.id)} />}
-                <IconButton icon="download" label="Export .md" onClick={() => download(note)} />
-                {!guest && <IconButton icon="trash" label="Delete" className="danger" onClick={() => void remove(note)} />}
-              </>}
-            </span>
-          </div>
-        </li>)}
+        {entries.map((e) => e.folder === null ? noteCard(e.items[0]!.note)
+          : <NoteFolderCard key={e.key} name={e.folder} onOpen={() => { if (!picking) setOpenName(e.folder); }}
+              notes={e.items.map(({ note }) => ({ id: note.id, title: note.name.replace(/\.md$/i, ""), tint: tints[note.id] ?? "" }))} />)}
       </ul>
       {notes.length > 0 && !notes.some(x => matches(query, x.name, isLocked(x.id) ? "" : x.content)) && <p className="muted">Nothing matches your search.</p>}
+      {opened && !current && <FolderDialog name={opened.folder!} readOnly={guest} onRename={(next) => rename(opened.folder!, next)} onClose={() => setOpenName(null)}>
+        <ul className={view === "grid" ? "notes grid" : "notes"} ref={masonry} data-folder-view>{opened.items.map((x) => noteCard(x.note))}</ul>
+      </FolderDialog>}
       {current && <NotePopup key={adding ? "new" : current.id} note={current} readOnly={guest} pinned={pins.includes(current.id)} tint={tints[current.id] ?? ""} onTint={(t) => setTint(current.id, t)} published={home.has(current.id)}
         locked={isLocked(current.id)} onLock={() => isLocked(current.id) ? unlockForGood(current.id) : setAsking(current)}
         sealed={isLocked(current.id) && unlocked !== current.id} onUnlock={() => setUnlocked(current.id)}
@@ -454,7 +542,7 @@ export function NotesPanel() {
           }
           setNotes((old) => old.some((n) => n.id === saved.id) ? old.map((n) => n.id === saved.id ? saved : n) : [saved, ...old]);
         }}
-        onClose={(saved, oldName) => { saveOpenNote(null); setUnlocked(""); setOpenId(""); setAdding(false); if (!guest && oldName) void home.sync(saved, oldName); }} />}
+        onClose={(saved, oldName) => { saveOpenNote(null); setUnlocked(""); setOpenId(""); setAdding(false); setOpenName(returnTo.current); returnTo.current = null; if (!guest && oldName) void home.sync(saved, oldName); }} />}
       {!guest && asking && <PinDialog name={asking.name.replace(/\.md$/i, "")} onDone={(pin) => void pinEntered(pin)} onClose={() => setAsking(null)} />}
       {!notes.length && <Empty title="No notes yet" hint="Write in Markdown or import a .md file." action="Write a note" onAction={startNote} />}
     </>}
